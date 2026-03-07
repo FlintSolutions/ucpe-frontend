@@ -2,6 +2,8 @@ import { useEffect, useState } from "react"
 import Navbar from "./component/Navbar"
 import Hero from "./home/hero"
 import Section2 from "./home/section2"
+import Section3 from "./home/section3"
+import Section4 from "./home/section4"
 
 function App() {
   const [zoom, setZoom] = useState(1)
@@ -25,7 +27,6 @@ function App() {
 
   return (
     <>
-
       <div
         className="bg-[#FAFAFA]"
         style={{
@@ -37,6 +38,8 @@ function App() {
         <Navbar />
         <Hero />
         <Section2 />
+        <Section3 />
+        <Section4 />
       </div>
     </>
   )

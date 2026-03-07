@@ -1,56 +1,21 @@
-import { useEffect, useRef } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+// import s1 from "../assets/section2_1.png";
 import s1 from "../assets/section2_1.webp";
+// import s2 from "../assets/section2_2.png";
 import s2 from "../assets/section2_2.webp";
+// import s3 from "../assets/section2_3.png";
 import s3 from "../assets/section2_3.webp";
+// import s4 from "../assets/section2_4.png";
 import s4 from "../assets/section2_4.webp";
+// import s5 from "../assets/section2_5.png";
 import s5 from "../assets/section2_5.webp";
 
-gsap.registerPlugin(ScrollTrigger);
-
 const Section2 = () => {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const card1Ref = useRef<HTMLDivElement>(null);
-  const card2Ref = useRef<HTMLDivElement>(null);
-  const card3Ref = useRef<HTMLDivElement>(null);
-  const card4Ref = useRef<HTMLDivElement>(null);
-  const card5Ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(headerRef.current, {
-        scrollTrigger: { trigger: headerRef.current, start: "top 88%", once: true },
-        y: 30,
-        autoAlpha: 0,
-        duration: 1,
-        ease: "power2.out",
-      });
-
-      gsap.from(
-        [card1Ref.current, card2Ref.current, card3Ref.current, card4Ref.current, card5Ref.current],
-        {
-          scrollTrigger: { trigger: card1Ref.current, start: "top 88%", once: true },
-          y: 50,
-          autoAlpha: 0,
-          duration: 0.9,
-          ease: "power2.out",
-          stagger: 0.1,
-          immediateRender: false,
-        }
-      );
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
-    <div ref={sectionRef} className="w-full" style={{ background: "#010302" }}>
+    <div className="w-full" style={{ background: "#010302" }}>
       <div className="max-w-[1400px] mx-auto py-28 flex flex-col items-center gap-20">
 
         {/* Header */}
-        <div ref={headerRef} className="max-w-[768px] flex flex-col items-center gap-6 text-center" style={{ willChange: "transform, opacity" }}>
+        <div className="max-w-[768px] flex flex-col items-center gap-6 text-center">
           <h2 className="text-white text-6xl font-bold leading-[72px]">
             Équipements pour tous les événements
           </h2>
@@ -62,11 +27,10 @@ const Section2 = () => {
         {/* Cards grid */}
         <div className="w-full flex justify-start items-start gap-8">
 
-          {/* LEFT: Mobilier */}
+          {/* LEFT: Mobilier — tall card, section2_1 */}
           <div
-            ref={card1Ref}
             className="w-[540px] shrink-0 self-stretch p-12 rounded-lg flex flex-col justify-center items-start gap-8 relative overflow-hidden"
-            style={{ backgroundImage: `url(${s1})`, backgroundSize: "cover", backgroundPosition: "center", willChange: "transform, opacity" }}
+            style={{ backgroundImage: `url(${s1})`, backgroundSize: "cover", backgroundPosition: "center" }}
           >
             <div className="absolute inset-0 bg-black/50 rounded-lg" />
             <div className="relative flex flex-col gap-6">
@@ -83,10 +47,9 @@ const Section2 = () => {
           {/* RIGHT: 2×2 grid */}
           <div className="flex-1 flex flex-col gap-8" style={{ height: "704px" }}>
 
-            {/* Top row */}
+            {/* Top row: section2_2 | section2_3 */}
             <div className="flex gap-8 flex-1">
               <div
-                ref={card2Ref}
                 className="flex-1 p-6 rounded-lg flex flex-col justify-between relative overflow-hidden"
                 style={{ backgroundImage: `url(${s2})`, backgroundSize: "cover", backgroundPosition: "center" }}
               >
@@ -103,7 +66,6 @@ const Section2 = () => {
               </div>
 
               <div
-                ref={card3Ref}
                 className="flex-1 p-6 rounded-lg flex flex-col justify-between relative overflow-hidden"
                 style={{ backgroundImage: `url(${s3})`, backgroundSize: "cover", backgroundPosition: "center" }}
               >
@@ -120,10 +82,9 @@ const Section2 = () => {
               </div>
             </div>
 
-            {/* Bottom row */}
+            {/* Bottom row: section2_4 | section2_5 */}
             <div className="flex gap-8 flex-1">
               <div
-                ref={card4Ref}
                 className="flex-1 p-6 rounded-lg flex flex-col justify-between relative overflow-hidden"
                 style={{ backgroundImage: `url(${s4})`, backgroundSize: "cover", backgroundPosition: "center" }}
               >
@@ -140,7 +101,6 @@ const Section2 = () => {
               </div>
 
               <div
-                ref={card5Ref}
                 className="flex-1 p-6 rounded-lg flex flex-col justify-between relative overflow-hidden"
                 style={{ backgroundImage: `url(${s5})`, backgroundSize: "cover", backgroundPosition: "center" }}
               >
