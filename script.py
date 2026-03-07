@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 # ── Config ────────────────────────────────────────────────────────────────────
-ROOT = Path(__file__).parent          # root of the React app
-ASSETS_DIR = ROOT / "src"            # we search for images everywhere under src too
+ROOT = Path(__file__).parent 
+ASSETS_DIR = ROOT / "src"
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"}
 # ─────────────────────────────────────────────────────────────────────────────
 
