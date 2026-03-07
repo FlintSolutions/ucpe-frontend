@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import Navbar from "./component/Navbar"
 import Hero from "./home/hero"
+import Section2 from "./home/section2"
 
 function App() {
   const [zoom, setZoom] = useState(1)
@@ -35,6 +36,7 @@ function App() {
       >
         <Navbar />
         <Hero />
+        <Section2 />
       </div>
     </>
   )

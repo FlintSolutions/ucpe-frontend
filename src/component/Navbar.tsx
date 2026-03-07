@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import logo from "../assets/logo.png";
+// import logo from "../assets/logo.png";
+import logo from "../assets/logo.webp";
 
 interface SubCategory {
   name: string;
@@ -160,7 +161,7 @@ export default function Navbar() {
       )}
 
       <nav ref={navRef} className="fixed top-0 left-0 right-0 z-50 bg-[#1A1C1B] border-b border-[#2e3330]">
-        <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="w-[1400px] mx-auto  h-16 flex items-center justify-between">
 
           {/* LEFT: Logo */}
           <a href="#">
