@@ -1,13 +1,22 @@
 import { useState, useEffect, useRef } from "react";
+// import Wedding from "../assets/Wedding.jpg";
+import Wedding from "../assets/Wedding.webp";
+// import fest from "../assets/fest.jpg";
+import fest from "../assets/fest.webp";
+import salon from "../assets/salon.webp";
+// import gala from "../assets/gala.jpg";
+import gala from "../assets/gala.webp";
+// import entreprise from "../assets/entreprise.png";
+import entreprise from "../assets/entreprise.webp";
 
 const DURATION = 4000; // ms per slide
 
 const slides = [
-  { title: "Mariage", bg: "https://images.unsplash.com/photo-1519741497674-611481863552?w=1920&q=80" },
-  { title: "Soirée Gala", bg: "https://images.unsplash.com/photo-1478145046317-39f10e56b5e9?w=1920&q=80" },
-  { title: "Soirée Entreprise", bg: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1920&q=80" },
-  { title: "Salon & Exposition", bg: "https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=1920&q=80" },
-  { title: "Festival", bg: "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=1920&q=80" },
+  { title: "Mariage", bg: Wedding },
+  { title: "Soirée Gala", bg: gala },
+  { title: "Soirée Entreprise", bg: entreprise },
+  { title: "Salon & Exposition", bg: salon },
+  { title: "Festival", bg: fest },
 ];
 
 const Section4 = () => {
@@ -78,7 +87,7 @@ const Section4 = () => {
 
         {/* Slide title */}
         <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 2 }}>
-          <h2 className="text-white font-bold text-center" style={{ fontSize: "80px", lineHeight: 1.1 }}>
+          <h2 className="text-white font-bold text-center" style={{ fontSize: "60px", lineHeight: 1.1 }}>
             {slides[current].title}
           </h2>
         </div>
@@ -119,16 +128,18 @@ const Section4 = () => {
             <div className="flex items-center gap-3">
               <button
                 onClick={prev}
-                className="px-2.5 py-2.5 rounded-xl border border-white/40 text-white text-sm font-medium hover:bg-white/10 transition-colors flex items-center gap-2"
+                className="px-5 py-2.5 rounded-xl border border-white/40 text-white text-sm font-medium hover:bg-white/10 transition-colors flex items-center gap-2"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
+                Précédent
               </button>
               <button
                 onClick={next}
-                className="px-2.5 py-2.5 rounded-xl border border-white/40 text-white text-sm font-medium hover:bg-white/10 transition-colors flex items-center gap-2"
+                className="px-5 py-2.5 rounded-xl border border-white/40 text-white text-sm font-medium hover:bg-white/10 transition-colors flex items-center gap-2"
               >
+                Suivant
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="9 18 15 12 9 6" />
                 </svg>
