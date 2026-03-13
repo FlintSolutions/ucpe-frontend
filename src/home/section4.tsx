@@ -1,6 +1,6 @@
 import { useTheme } from "../context/ThemeContext";
 // import rose from "../assets/rose.png";
-import rose from "../assets/rose.webp";
+import rose from "../assets/rose.png";
 
 const Section4 = () => {
   const { t } = useTheme();
