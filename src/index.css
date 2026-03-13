@@ -3,19 +3,38 @@
 @tailwind utilities;
 
 
-/* @font-face {
-  font-family: "MalintonTrialVersion";
-  src: url("./assets/LEMONMILK-Medium.otf") format("opentype");
-  font-weight: 500;
+@font-face {
+  font-family: "Urbanist";
+  src: url("./assets/Urbanist-Medium.ttf") format("truetype");
+  /* font-weight: 500; */
   font-style: normal;
 }
 
-html, body,
-a, p, span, button, div,
-input, textarea, select, label,
-h1, h2, h3, h4, h5, h6,
-li, ul, ol,
-section, article, nav, header, footer,
+html,
+body,
+a,
+p,
+span,
+button,
+div,
+input,
+textarea,
+select,
+label,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+ul,
+ol,
+section,
+article,
+nav,
+header,
+footer,
 * {
-  font-family: "MalintonTrialVersion", sans-serif;
-} */
+  font-family: "Urbanist", sans-serif;
+}
