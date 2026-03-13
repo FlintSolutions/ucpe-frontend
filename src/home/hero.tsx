@@ -151,8 +151,7 @@ export default function Hero() {
           border-radius: 6px;
           border: 1px solid ${t.text};
           color: ${t.bg};
-          font-weight: 500;
-          line-height: 27px;
+          font-weight: 700;
           cursor: pointer;
           white-space: nowrap;
           transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
@@ -173,7 +172,6 @@ export default function Hero() {
           border: 1px solid ${t.line};
           color: ${t.text};
           font-weight: 500;
-          line-height: 27px;
           cursor: pointer;
           white-space: nowrap;
           transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
@@ -238,10 +236,10 @@ export default function Hero() {
         {/* ════════ DESKTOP ════════ */}
         <div className="hero-desktop" style={{ width: "100%", position: "relative", height: "680px", minHeight: "700px" }}>
           <div
-          className="mt-[-5%]" style={{
-            width: "1542px", position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)",
-            height: "100%", display: "grid", gridTemplateColumns: "1fr 1fr  2fr  1fr 1fr", gap: "8px",
-          }}>
+            className="mt-[-10%]" style={{
+              width: "1542px", position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)",
+              height: "100%", display: "grid", gridTemplateColumns: "1fr 1fr  2fr  1fr 1fr", gap: "8px",
+            }}>
             <CarouselUp images={[hero1, hero2, hero3, hero4]} />
             <CarouselDown images={[hero5, hero6, hero7, hero8]} />
             {/* <CarouselUp images={[hero17, hero18, hero19, hero20]} /> */}
@@ -260,21 +258,39 @@ export default function Hero() {
               {/* Zone 2 — text */}
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 48px" }}>
                 <h1 style={{ textAlign: "center", margin: "0 0 20px", lineHeight: 1.03 }}>
-                  <span style={{ color: t.text, fontSize: "32px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+                  <span style={{
+                    color: t.text,
+                    fontSize: "42px",
+                    fontFamily: "Urbanist, sans-serif",
+                    fontWeight: 200,
+                    textTransform: "uppercase",
+                    display: "inline",
+                    transition: "color 0.3s",
+                    letterSpacing: "0.04em",
+                  }}>
                     Location de
                   </span>{" "}
-                  <span style={{ color: t.text, fontSize: "32px", fontFamily: "Urbanist, sans-serif", fontWeight: 700, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+                  <span style={{
+                    color: t.text,
+                    fontSize: "42px",
+                    fontFamily: "Urbanist, sans-serif",
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                    display: "inline",
+                    transition: "color 0.3s",
+                    letterSpacing: "0.01em",
+                  }}>
                     matériel événementiel
                   </span>
                 </h1>
                 <p style={{ textAlign: "center", margin: "0 0 28px", maxWidth: "440px", lineHeight: 1.5 }}>
-                  <span style={{ color: t.muted, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
+                  <span style={{ color: t.muted, fontSize: "15px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
                     Mobilier, son, lumière et structures pour tous{" "}
                   </span>
-                  <span style={{ color: t.text, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 700, transition: "color 0.3s" }}>
+                  <span style={{ color: t.text, fontSize: "15px", fontFamily: "Inter, sans-serif", fontWeight: 700, transition: "color 0.3s" }}>
                     vos événements
                   </span>
-                  <span style={{ color: t.muted, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
+                  <span style={{ color: t.muted, fontSize: "15px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
                     . Nous équipons les plus grands événements d&apos;Europe avec fiabilité et expertise.
                   </span>
                 </p>
@@ -324,10 +340,10 @@ export default function Hero() {
           {/* Text zone */}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "40px 24px 32px" }}>
             <h1 style={{ textAlign: "center", margin: "0 0 16px", lineHeight: 1.05 }}>
-              <span style={{ color: t.text, fontSize: "30px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+              <span style={{ color: t.text, fontSize: "31px", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
                 Location de
               </span>{" "}
-              <span style={{ color: t.text, fontSize: "30px", fontFamily: "Urbanist, sans-serif", fontWeight: 700, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+              <span style={{ color: t.text, fontSize: "31px", fontWeight: 700, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
                 matériel événementiel
               </span>
             </h1>
