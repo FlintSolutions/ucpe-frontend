@@ -90,7 +90,7 @@ const Section4 = () => {
         </div>
 
         {/* ── Image block with absolute labels ── */}
-        <div style={{ position: "relative", paddingBottom: 80, marginTop: 50, overflow: "hidden" }}>
+        <div style={{ position: "relative", paddingBottom: 80, marginTop: 80 }}>
 
           {/* Luxe — top left */}
           <div style={{ position: "absolute", top: "-13%", left: "15%", display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
