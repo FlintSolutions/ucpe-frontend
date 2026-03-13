@@ -16,7 +16,7 @@ const Section4 = () => {
         background: t.bg,
         height: 996,
         paddingTop: 100,
-        overflowX: "hidden",
+        overflow: "hidden",
       }}>
         <img src={rose} alt="" style={{ position: "absolute", top: 20, left: -550, width: 983, height: "auto" }} />
 
@@ -52,7 +52,7 @@ const Section4 = () => {
         position: "relative",
         width: "100%",
         background: t.bg,
-        overflowX: "hidden",
+        overflow: "hidden",
       }}>
 
         {/* ── TOP HALF: text ── */}
@@ -81,9 +81,6 @@ const Section4 = () => {
             <span style={{ color: t.text, fontSize: 30, fontWeight: 700, textTransform: "uppercase", lineHeight: "1.1" }}>événementiel</span>
           </div>
 
-          {/* Accent line */}
-          {/* <div style={{ position: "relative", zIndex: 1, width: 40, height: 2, background: ACCENT, borderRadius: 2, marginBottom: 18 }} /> */}
-
           {/* Description */}
           <div style={{ position: "relative", zIndex: 1, textAlign: "center", maxWidth: 300 }}>
             <span style={{ color: t.text, fontSize: 14, fontWeight: 300, lineHeight: "22px" }}>Nous avons équipé plus de{" "}</span>
@@ -93,7 +90,7 @@ const Section4 = () => {
         </div>
 
         {/* ── Image block with absolute labels ── */}
-        <div style={{ position: "relative", paddingBottom: 80, marginTop: 50 }}>
+        <div style={{ position: "relative", paddingBottom: 80, marginTop: 50, overflow: "hidden" }}>
 
           {/* Luxe — top left */}
           <div style={{ position: "absolute", top: "-13%", left: "15%", display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
