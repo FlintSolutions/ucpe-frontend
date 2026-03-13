@@ -146,7 +146,7 @@ export default function Hero() {
         }
 
         .hero-btn-primary {
-          padding: 10px 20px;
+          padding: 5px 10px;
           background: ${t.text};
           border-radius: 6px;
           border: 1px solid ${t.text};
@@ -167,7 +167,7 @@ export default function Hero() {
         .hero-btn-primary:active { transform: translateY(0); }
 
         .hero-btn-secondary {
-          padding: 10px 20px;
+          padding: 5px 10px;
           background: transparent;
           border-radius: 6px;
           border: 1px solid ${t.line};
@@ -240,11 +240,11 @@ export default function Hero() {
           <div
           className="mt-[-5%]" style={{
             width: "1542px", position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)",
-            height: "100%", display: "grid", gridTemplateColumns: "1fr 1fr 1fr 2fr 1fr 1fr 1fr", gap: "8px",
+            height: "100%", display: "grid", gridTemplateColumns: "1fr 1fr  2fr  1fr 1fr", gap: "8px",
           }}>
             <CarouselUp images={[hero1, hero2, hero3, hero4]} />
             <CarouselDown images={[hero5, hero6, hero7, hero8]} />
-            <CarouselUp images={[hero17, hero18, hero19, hero20]} />
+            {/* <CarouselUp images={[hero17, hero18, hero19, hero20]} /> */}
 
             {/* CENTER */}
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
@@ -260,10 +260,10 @@ export default function Hero() {
               {/* Zone 2 — text */}
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 48px" }}>
                 <h1 style={{ textAlign: "center", margin: "0 0 20px", lineHeight: 1.03 }}>
-                  <span style={{ color: t.text, fontSize: "22px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+                  <span style={{ color: t.text, fontSize: "32px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
                     Location de
                   </span>{" "}
-                  <span style={{ color: t.text, fontSize: "22px", fontFamily: "Urbanist, sans-serif", fontWeight: 700, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+                  <span style={{ color: t.text, fontSize: "32px", fontFamily: "Urbanist, sans-serif", fontWeight: 700, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
                     matériel événementiel
                   </span>
                 </h1>
@@ -282,12 +282,12 @@ export default function Hero() {
                   <button className="hero-btn-primary ">Demander un devis</button>
                   <button className="hero-btn-secondary">Voir le catalogue</button>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "16px", marginTop: "32px" }}>
+                {/* <div style={{ display: "flex", alignItems: "center", gap: "16px", marginTop: "32px" }}>
                   <a href="#" className="hero-social" aria-label="Facebook"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg></a>
                   <a href="#" className="hero-social" aria-label="Instagram"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" /></svg></a>
                   <a href="#" className="hero-social" aria-label="LinkedIn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect x="2" y="9" width="4" height="12" /><circle cx="4" cy="4" r="2" /></svg></a>
                   <a href="#" className="hero-social" aria-label="YouTube"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.54C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z" /><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none" /></svg></a>
-                </div>
+                </div> */}
               </div>
 
               {/* Zone 3 */}
@@ -299,7 +299,7 @@ export default function Hero() {
                 <img src={hero16} alt="" style={centerImg} />
               </div>
             </div>
-            <CarouselDown images={[hero5, hero6, hero7, hero8]} />
+            {/* <CarouselDown images={[hero5, hero6, hero7, hero8]} /> */}
             <CarouselUp images={[hero17, hero18, hero19, hero20]} />
             <CarouselDown images={[hero21, hero22, hero23, hero24]} />
           </div>
