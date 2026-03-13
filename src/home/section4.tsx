@@ -1,6 +1,7 @@
 import { useTheme } from "../context/ThemeContext";
 import rose from "../assets/rose.webp";
-import mainimg from "../assets/section4/mainimg.png";
+// import mainimg from "../assets/section4/mainimg.png";
+import mainimg from "../assets/section4/mainimg.webp";
 
 const ACCENT = "#E3177B";
 
