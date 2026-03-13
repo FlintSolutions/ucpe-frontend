@@ -69,7 +69,7 @@ const carouselImg: React.CSSProperties = {
 };
 
 function CarouselUp({ images }: { images: string[] }) {
-  const doubled = [...images, ...images];
+  const doubled = [...images, ...images, ...images];
   return (
     <div style={{ overflow: "hidden", height: "100%", position: "relative" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "32px", animation: "scrollUp 22s linear infinite" }}>
@@ -80,7 +80,7 @@ function CarouselUp({ images }: { images: string[] }) {
 }
 
 function CarouselDown({ images }: { images: string[] }) {
-  const doubled = [...images, ...images];
+  const doubled = [...images, ...images, ...images];
   return (
     <div style={{ overflow: "hidden", height: "100%", position: "relative" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "32px", animation: "scrollDown 22s linear infinite" }}>
@@ -151,7 +151,6 @@ export default function Hero() {
           border-radius: 6px;
           border: 1px solid ${t.text};
           color: ${t.bg};
-          font-size: 18px;
           font-weight: 500;
           line-height: 27px;
           cursor: pointer;
@@ -173,7 +172,6 @@ export default function Hero() {
           border-radius: 6px;
           border: 1px solid ${t.line};
           color: ${t.text};
-          font-size: 18px;
           font-weight: 500;
           line-height: 27px;
           cursor: pointer;
@@ -238,13 +236,15 @@ export default function Hero() {
       <section style={{ width: "100%", backgroundColor: t.bg, position: "relative", overflow: "hidden", paddingTop: "64px", transition: "background-color 0.3s ease" }}>
 
         {/* ════════ DESKTOP ════════ */}
-        <div className="hero-desktop" style={{ width: "100%", position: "relative", height: "1003px", minHeight: "700px" }}>
-          <div style={{
+        <div className="hero-desktop" style={{ width: "100%", position: "relative", height: "680px", minHeight: "700px" }}>
+          <div
+          className="mt-[-5%]" style={{
             width: "1542px", position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)",
-            height: "100%", display: "grid", gridTemplateColumns: "1fr 1fr 2fr 1fr 1fr", gap: "8px",
+            height: "100%", display: "grid", gridTemplateColumns: "1fr 1fr 1fr 2fr 1fr 1fr 1fr", gap: "8px",
           }}>
             <CarouselUp images={[hero1, hero2, hero3, hero4]} />
             <CarouselDown images={[hero5, hero6, hero7, hero8]} />
+            <CarouselUp images={[hero17, hero18, hero19, hero20]} />
 
             {/* CENTER */}
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
@@ -260,25 +260,25 @@ export default function Hero() {
               {/* Zone 2 — text */}
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 48px" }}>
                 <h1 style={{ textAlign: "center", margin: "0 0 20px", lineHeight: 1.03 }}>
-                  <span style={{ color: t.text, fontSize: "clamp(36px, 3.8vw, 56px)", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+                  <span style={{ color: t.text, fontSize: "22px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
                     Location de
                   </span>{" "}
-                  <span style={{ color: t.text, fontSize: "clamp(36px, 3.8vw, 56px)", fontFamily: "Urbanist, sans-serif", fontWeight: 700, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
+                  <span style={{ color: t.text, fontSize: "22px", fontFamily: "Urbanist, sans-serif", fontWeight: 700, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>
                     matériel événementiel
                   </span>
                 </h1>
                 <p style={{ textAlign: "center", margin: "0 0 28px", maxWidth: "440px", lineHeight: 1.5 }}>
-                  <span style={{ color: t.muted, fontSize: "16px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
+                  <span style={{ color: t.muted, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
                     Mobilier, son, lumière et structures pour tous{" "}
                   </span>
-                  <span style={{ color: t.text, fontSize: "16px", fontFamily: "Inter, sans-serif", fontWeight: 700, transition: "color 0.3s" }}>
+                  <span style={{ color: t.text, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 700, transition: "color 0.3s" }}>
                     vos événements
                   </span>
-                  <span style={{ color: t.muted, fontSize: "16px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
+                  <span style={{ color: t.muted, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 300, transition: "color 0.3s" }}>
                     . Nous équipons les plus grands événements d&apos;Europe avec fiabilité et expertise.
                   </span>
                 </p>
-                <div className="text-[18px]" style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+                <div className="text-[14px]" style={{ display: "flex", gap: "16px", alignItems: "center" }}>
                   <button className="hero-btn-primary ">Demander un devis</button>
                   <button className="hero-btn-secondary">Voir le catalogue</button>
                 </div>
@@ -299,16 +299,16 @@ export default function Hero() {
                 <img src={hero16} alt="" style={centerImg} />
               </div>
             </div>
-
+            <CarouselDown images={[hero5, hero6, hero7, hero8]} />
             <CarouselUp images={[hero17, hero18, hero19, hero20]} />
             <CarouselDown images={[hero21, hero22, hero23, hero24]} />
           </div>
 
           {/* Desktop gradient overlays — all use t.bg to match navbar */}
-          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "220px", background: `linear-gradient(180deg,  ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
+          <div style={{ position: "absolute", top: -15, left: 0, right: 0, height: "220px", background: `linear-gradient(180deg,  ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
           <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "220px", background: `linear-gradient(0deg,   ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
-          <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "80px", background: `linear-gradient(90deg,  ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
-          <div style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: "80px", background: `linear-gradient(270deg, ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
+          {/* <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "80px", background: `linear-gradient(90deg,  ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
+          <div style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: "80px", background: `linear-gradient(270deg, ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} /> */}
         </div>
 
         {/* ════════ MOBILE ════════ */}
