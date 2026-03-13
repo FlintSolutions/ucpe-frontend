@@ -44,8 +44,8 @@ function AutoCarousel({ fadeColor }: { fadeColor: string }) {
   return (
     <div style={{ width: "100%", overflow: "hidden", position: "relative" }}>
       {/* Edge fades */}
-      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "120px", background: `linear-gradient(90deg, ${fadeColor} 0%, transparent 100%)`, zIndex: 2, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "120px", background: `linear-gradient(270deg, ${fadeColor} 0%, transparent 100%)`, zIndex: 2, pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "10%", background: `linear-gradient(90deg, ${fadeColor} 0%, transparent 100%)`, zIndex: 2, pointerEvents: "none" }} />
+      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "10%", background: `linear-gradient(270deg, ${fadeColor} 0%, transparent 100%)`, zIndex: 2, pointerEvents: "none" }} />
 
       <div
         ref={trackRef}
