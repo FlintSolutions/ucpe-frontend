@@ -628,13 +628,13 @@ const Section4 = () => {
           <div style={{}}>
 
             {/* Row 1 — logos 0..3 */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", marginBottom: 28 }}>
-              {logos.slice(0, 4).map((logo, i) => (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", marginBottom: 28 }}>
+              {logos.slice(0, 3).map((logo, i) => (
                 <div
                   key={i}
                   onMouseEnter={() => setHoveredMarquee(i)}
                   onMouseLeave={() => setHoveredMarquee(null)}
-                  style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.55)", transformOrigin: "center" }}
+                  style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.75)", transformOrigin: "center" }}
                 >
                   {hoveredMarquee === i ? logosHover[i] : logo}
                 </div>
@@ -642,15 +642,30 @@ const Section4 = () => {
             </div>
 
             {/* Row 2 — logos 4..7 */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr" }}>
-              {logos.slice(4, 8).map((logo, i) => {
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr" , marginBottom: 28 }}>
+              {logos.slice(3, 6).map((logo, i) => {
                 const idx = i + 4;
                 return (
                   <div
                     key={idx}
                     onMouseEnter={() => setHoveredMarquee(idx)}
                     onMouseLeave={() => setHoveredMarquee(null)}
-                    style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.55)", transformOrigin: "center" }}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.75)", transformOrigin: "center" }}
+                  >
+                    {hoveredMarquee === idx ? logosHover[idx] : logo}
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr" }}>
+              {logos.slice(6, 8).map((logo, i) => {
+                const idx = i + 4;
+                return (
+                  <div
+                    key={idx}
+                    onMouseEnter={() => setHoveredMarquee(idx)}
+                    onMouseLeave={() => setHoveredMarquee(null)}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.75)", transformOrigin: "center" }}
                   >
                     {hoveredMarquee === idx ? logosHover[idx] : logo}
                   </div>
