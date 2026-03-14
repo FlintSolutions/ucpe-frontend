@@ -111,7 +111,7 @@ function MegaMenu({ item, visible }: { item: NavItem; visible: boolean }) {
   return (
     <div
       className={`fixed left-0 right-0 border-t shadow-2xl transition-all duration-200 ${visible ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
-      style={{ top: "56px", zIndex: 100, backgroundColor: t.surface, borderColor: t.line }}
+      style={{ top: "56px", zIndex: 2002, backgroundColor: t.surface, borderColor: t.line }}
     >
       <div style={{ width: "72.91%", margin: "0 auto", padding: "28px 0 32px" }}>
         <div className="grid gap-x-6 gap-y-6"

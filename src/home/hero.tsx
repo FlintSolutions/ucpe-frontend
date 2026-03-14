@@ -156,6 +156,16 @@ export default function Hero() {
           white-space: nowrap;
           transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
         }
+        .hero-btn-primary-sec4 {
+          padding: 5px 10px;
+          border-radius: 6px;
+          border: 1px solid ${t.text};
+          color: ${t.text};
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+        }
         .hero-btn-primary:hover {
           background: transparent;
           border-color: ${t.text};
@@ -170,6 +180,16 @@ export default function Hero() {
           background: transparent;
           border-radius: 6px;
           border: 1px solid ${t.line};
+          color: ${t.text};
+          font-weight: 500;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+        }
+        .hero-btn-secondary-sec4 {
+          padding: 5px 10px;
+          background: transparent;
+          border-radius: 6px;
           color: ${t.text};
           font-weight: 500;
           cursor: pointer;

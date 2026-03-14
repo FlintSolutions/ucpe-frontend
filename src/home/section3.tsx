@@ -68,23 +68,23 @@ const Section3 = () => {
   const { t } = useTheme();
 
   return (
-    <section style={{ width: "100%", backgroundColor: t.bg2, padding: "80px 0 100px", overflow: "hidden", transition: "background-color 0.3s ease" }}>
+    <section style={{ width: "100%", backgroundColor: t.bg2, padding: "40px 0 80px", overflow: "hidden", transition: "background-color 0.3s ease" }}>
 
       {/* ══════ DESKTOP ══════ */}
       <div className="hidden sm:block">
         <div style={{ width: "72.91%", margin: "0 auto", textAlign: "center", marginBottom: "16px", position: "relative" }}>
-          <svg width="40" height="40" style={{ position: "absolute", top: "16px", left: 0 }} fill="none">
+          <svg width="40" height="40" style={{ position: "absolute", top: "0px", left: 0 }} fill="none">
             <rect x="12" y="12" width="28" height="28" rx="9" fill="#E3177B" />
             <rect width="12" height="12" rx="5" fill="#E3177B" />
           </svg>
           <h2 style={{ margin: 0, lineHeight: 1.03 }}>
-            <span style={{ color: t.text, fontSize: "62px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", transition: "color 0.3s" }}>À propos</span>
-            <span style={{ color: t.text, fontSize: "62px", fontFamily: "Urbanist, sans-serif", fontWeight: 600, textTransform: "uppercase", transition: "color 0.3s" }}>{" "}de nous</span>
+            <span style={{ color: t.text, fontSize: "42px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", transition: "color 0.3s" }}>À propos</span>
+            <span style={{ color: t.text, fontSize: "42px", fontFamily: "Urbanist, sans-serif", fontWeight: 600, textTransform: "uppercase", transition: "color 0.3s" }}>{" "}de nous</span>
           </h2>
         </div>
 
         <div style={{ width: "72.91%", margin: "0 auto", textAlign: "center", marginBottom: "56px" }}>
-          <p style={{ color: t.muted, fontSize: "16px", fontFamily: "Inter, sans-serif", fontWeight: 300, lineHeight: "24px", maxWidth: "440px", margin: "0 auto", transition: "color 0.3s" }}>
+          <p style={{ color: t.muted, fontSize: "15px", fontFamily: "Inter, sans-serif", fontWeight: 300, lineHeight: "24px", maxWidth: "440px", margin: "0 auto", transition: "color 0.3s" }}>
             Depuis plus de vingt ans, UCPE équipe les plus beaux événements de France et d&apos;Europe. Notre expertise couvre les événements corporate, les mariages prestigieux et les grands festivals.
           </p>
         </div>

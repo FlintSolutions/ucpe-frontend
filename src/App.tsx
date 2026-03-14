@@ -5,6 +5,7 @@ import Hero from "./home/hero"
 import Section2 from "./home/section2"
 import Section3 from "./home/section3"
 import Section4 from "./home/section4"
+import Footer from "./home/Footer";
 
 const MOBILE_BREAKPOINT = 768
 const BASE_WIDTH = 1440
@@ -91,6 +92,7 @@ function AppInner() {
           <Section2 />
           <Section3 />
           <Section4 />
+          <Footer />
         </div>
       </div>
     </>
