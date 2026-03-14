@@ -1,6 +1,7 @@
 import { useTheme } from "../context/ThemeContext";
 import logoDark from "../assets/logodark.webp";
 import logoLight from "../assets/logolight.webp";
+
 const Footer = () => {
     const { theme, t } = useTheme();
     const logo = theme === "dark" ? logoDark : logoLight;
@@ -9,15 +10,17 @@ const Footer = () => {
 
     return (
         <div style={{ width: "100%", backgroundColor: t.bg }}>
-            <div style={{ width: "1108px", margin: "0 auto", padding: "60px 0 40px" }}>
 
-                {/* ── TOP ROW: 4 columns ── */}
+            {/* ── DESKTOP ── */}
+            <div className="hidden md:block" style={{ width: "1108px", margin: "0 auto", padding: "60px 0 40px" }}>
+
+                {/* TOP ROW: 4 columns */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 48 }}>
 
                     {/* Col 1 — Logo + description */}
                     <div style={{ width: 450 }}>
                         <img src={logo} alt="UCPE" style={{ width: 127, height: 54, marginBottom: 24, objectFit: "contain" }} />
-                        <p style={{ ...textStyle, maxWidth: 315, fontSize: 14, fontWeight: 500, lineHeight: "21px", margin: 0 }}>
+                        <p style={{ ...textStyle, fontSize: 14, fontWeight: 500, width: 315, lineHeight: "21px", margin: 0 }}>
                             Nos bureaux et nos ateliers nous permettent d&apos;intervenir sur toute la France.
                         </p>
                     </div>
@@ -35,7 +38,7 @@ const Footer = () => {
                     {/* Col 3 — Nous suivre */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                         <span style={{ ...textStyle, fontSize: 16, fontWeight: 700, textTransform: "uppercase", lineHeight: "24px" }}>Nous suivre</span>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 12.5 }}>
                             {[
                                 { label: "Facebook", icon: <FacebookIcon color={t.text} /> },
                                 { label: "Instagram", icon: <InstagramIcon color={t.text} /> },
@@ -62,19 +65,99 @@ const Footer = () => {
 
                 </div>
 
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
 
-                <div className="mt-32" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                    <span style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px" }}>
-                        © 2026 UCPE. Tous droits réservés.
-                    </span>
-                    <span style={{ ...textStyle, fontSize: 12, fontWeight: 300, lineHeight: "18px", color: t.muted }}>
-                        Réalisé par Flint solutions
-                    </span>
-                    <div style={{ display: "flex", width: 550, flexShrink: 0, justifyContent: "space-between", gap: 32 }}>
+                    {/* Left: copyright stacked above Flint */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <span style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px" }}>
+                            © 2026 UCPE. Tous droits réservés.
+                        </span>
+                        <a
+                            href="https://flint.ma"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ textDecoration: "none", fontSize: 12, fontWeight: 500, lineHeight: "18px" }}
+                        >
+                            <span style={{ color: t.text }}>Réalisé par </span>
+                            <span style={{ color: "#E3458F" }}>Flint solutions</span>
+                        </a>
+                    </div>
+
+                    {/* Right: legal links */}
+                    <div style={{ display: "flex", width: 550, flexShrink: 0, justifyContent: "space-between" }}>
                         {["Politique de confidentialité", "Conditions d'utilisation", "Paramètres des cookies"].map((item) => (
                             <span key={item} style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px", textDecoration: "underline", cursor: "pointer" }}>{item}</span>
                         ))}
                     </div>
+
+                </div>
+            </div>
+
+            {/* ── MOBILE ── */}
+            {/* ── MOBILE ── */}
+            <div className="md:hidden" style={{ padding: "32px 24px 28px", backgroundColor: t.bg }}>
+
+                {/* Logo + tagline */}
+                <div className="" style={{ marginBottom: 24 }}>
+                    <img src={logo} alt="UCPE" style={{ width: 90, height: 36, objectFit: "contain", marginBottom: 14 }} />
+                    <p style={{ ...textStyle, fontSize: 13, lineHeight: "1.6", margin: 0, maxWidth: 240, color: t.muted }}>
+                        Nos bureaux et ateliers nous permettent d&apos;intervenir sur toute la France.
+                    </p>
+                </div>
+
+                <div style={{ height: 1, backgroundColor: t.line, marginBottom: 24 }} />
+
+                {/* Nav grid */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted }}>Équipements</span>
+                        {["Mobilier", "Écologique", "Technique", "Signalétique & stands", "Tentes et chauffage"].map(item => (
+                            <span key={item} style={{ ...textStyle, fontSize: 13, cursor: "pointer" }}>{item}</span>
+                        ))}
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted }}>Service client</span>
+                        <span style={{ ...textStyle, fontSize: 13, textDecoration: "underline", cursor: "pointer" }}>Groupe sans limites</span>
+                        <span style={{ ...textStyle, fontSize: 13, cursor: "pointer" }}>Newsletter</span>
+                    </div>
+                </div>
+
+                <div style={{ height: 1, backgroundColor: t.line, marginBottom: 24 }} />
+
+                {/* Social icons */}
+                <div style={{ marginBottom: 24 }}>
+                    <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted, display: "block", marginBottom: 14 }}>Nous suivre</span>
+                    <div style={{ display: "flex", gap: 12 }}>
+                        {[
+                            { label: "Facebook", icon: <FacebookIcon color={t.text} /> },
+                            { label: "Instagram", icon: <InstagramIcon color={t.text} /> },
+                            { label: "X", icon: <XIcon color={t.text} /> },
+                            { label: "LinkedIn", icon: <LinkedInIcon color={t.text} /> },
+                            { label: "YouTube", icon: <YouTubeIcon color={t.text} /> },
+                        ].map(({ label, icon }) => (
+                            <div key={label} title={label} style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                                {icon}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div style={{ height: 1, backgroundColor: t.line, marginBottom: 20 }} />
+
+                {/* Copyright */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
+                    <span style={{ fontSize: 13, color: t.muted }}>© 2026 UCPE. Tous droits réservés.</span>
+                    <a href="https://flint.ma" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", fontSize: 13 }}>
+                        <span style={{ color: t.muted }}>Réalisé par </span>
+                        <span style={{ color: "#E3458F", fontWeight: 500 }}>Flint solutions</span>
+                    </a>
+                </div>
+
+                {/* Legal links */}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px" }}>
+                    {["Confidentialité", "Conditions d'utilisation", "Cookies"].map(item => (
+                        <span key={item} style={{ fontSize: 11, color: t.muted, textDecoration: "underline", cursor: "pointer" }}>{item}</span>
+                    ))}
                 </div>
 
             </div>

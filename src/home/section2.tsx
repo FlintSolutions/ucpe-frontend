@@ -99,11 +99,11 @@ const Section2 = () => {
             }}>
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.7) 100%)", pointerEvents: "none" }} />
               <div style={{ position: "relative", zIndex: 2, padding: "14px 14px 0" }}>
-                <h3 style={{ color: "white", fontSize: "13px", fontFamily: "Urbanist, sans-serif", fontWeight: 700, margin: "0 0 3px" }}>{card.title}</h3>
-                <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "9px", fontFamily: "Inter, sans-serif", lineHeight: "13px", margin: 0, maxWidth: "160px" }}>{card.description}</p>
+                <h3 style={{ color: "white", fontSize: "25px", fontFamily: "Urbanist, sans-serif", fontWeight: 700, margin: "0 0 3px" }}>{card.title}</h3>
+                <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "13px", fontFamily: "Inter, sans-serif", lineHeight: "13px", margin: 0, maxWidth: "200px" }}>{card.description}</p>
               </div>
               <div style={{ position: "relative", zIndex: 2, padding: "0 14px 14px" }}>
-                <button style={{ padding: "3px 8px", background: "transparent", border: "1px solid rgba(255,255,255,0.4)", borderRadius: "5px", color: "white", fontSize: "10px", fontFamily: "Inter, sans-serif", fontWeight: 500, cursor: "pointer" }}>
+                <button style={{ padding: "3px 8px", background: "transparent", border: "1px solid rgba(255,255,255,0.4)", borderRadius: "5px", color: "white", fontSize: "15px", fontFamily: "Inter, sans-serif", fontWeight: 500, cursor: "pointer" }}>
                   Explorer
                 </button>
               </div>
