@@ -781,7 +781,6 @@ export default function LoginPage() {
                     Bon retour.
                   </h1>
                   <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }}>
-                    Connectez-vous pour accéder à votre espace.
                   </p>
 
                   {error && <ErrorBanner message={error} />}
@@ -836,7 +835,6 @@ export default function LoginPage() {
                     Créez votre compte.
                   </h1>
                   <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }}>
-                    Accédez à nos services de location événementielle.
                   </p>
 
                   {error && <ErrorBanner message={error} />}
@@ -844,8 +842,8 @@ export default function LoginPage() {
                   <SideBySideInputs
                     t={t}
                     fields={[
-                      { name: "firstName", label: "Prénom", type: "text", placeholder: "Jean"   },
-                      { name: "lastName",  label: "Nom",    type: "text", placeholder: "Dupont" },
+                      { name: "firstName", label: "Prénom", type: "text", placeholder: "Prénom"   },
+                      { name: "lastName",  label: "Nom",    type: "text", placeholder: "Nom" },
                     ]}
                   />
 
@@ -868,7 +866,7 @@ export default function LoginPage() {
                   <GroupedInputs
                     t={t}
                     fields={[
-                      { name: "address", label: "Adresse", type: "text", placeholder: "12 rue de la Paix, Paris" },
+                      { name: "address", label: "Adresse", type: "text", placeholder: "adress" },
                     ]}
                   />
 

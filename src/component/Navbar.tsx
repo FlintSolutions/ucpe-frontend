@@ -125,12 +125,12 @@ function MegaMenu({ item, visible }: { item: NavItem; visible: boolean }) {
               <ul className="space-y-[7px]">
                 {col.items.map((sub, si) => (
                   <li key={si}>
-                    <a href="#" className="transition-colors block"
+                    <Link to="#" className="transition-colors block"
                       style={{ fontSize: "12px", color: t.muted }}
                       onMouseEnter={e => (e.currentTarget.style.color = t.text)}
                       onMouseLeave={e => (e.currentTarget.style.color = t.muted)}>
                       {sub}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -482,7 +482,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                           <div style={{ display: "flex", flexWrap: "wrap" }}>
                             {col.items.map((sub, si) => (
                               <span key={si} style={{ display: "flex", alignItems: "center" }}>
-                                <a href="#" style={{
+                                <Link to="#" style={{
                                   fontSize: "12px", color: t.muted,
                                   textDecoration: "none", fontFamily: "inherit",
                                   transition: "color 0.15s",
@@ -491,7 +491,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                                   onMouseLeave={e => { e.currentTarget.style.color = t.muted; }}
                                 >
                                   {sub}
-                                </a>
+                                </Link>
                                 {si < col.items.length - 1 && (
                                   <span style={{ margin: "0 8px", color: t.line, fontSize: "10px" }}>·</span>
                                 )}
@@ -509,7 +509,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             {/* Static links */}
             {["Inspiration", "Contact"].map((label) => (
               <div key={label} style={{ borderBottom: `1px solid ${t.line}` }}>
-                <a href="#" style={{
+                <Link to="#" style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
                   padding: "15px 0", textDecoration: "none", fontFamily: "inherit",
                   fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em",
@@ -520,7 +520,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <line x1="5" y1="12" x2="19" y2="12" />
                     <polyline points="12 5 19 12 12 19" />
                   </svg>
-                </a>
+                </Link>
               </div>
             ))}
 
@@ -605,7 +605,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               </Link>
 
               {/* Cart */}
-              <a href="#" style={{
+              <Link to="#" style={{
                 color: t.muted, display: "flex", alignItems: "center",
                 marginLeft: "16px", flexShrink: 0, transition: "color 0.15s",
               }}
@@ -613,7 +613,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                 onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
               >
                 <CartIcon color="currentColor" />
-              </a>
+              </Link>
             </div>
           ) : (
             <div style={{ display: "flex" }}>
@@ -634,7 +634,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                 <UserIcon color="currentColor" />
                 Se connecter
               </Link>
-              <a href="#" style={{
+              <Link to="#" style={{
                 flex: "0 0 50%", display: "flex", alignItems: "center",
                 justifyContent: "center", gap: "8px", padding: "18px 0",
                 fontSize: "11px", fontWeight: 500, letterSpacing: "0.06em",
@@ -646,7 +646,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               >
                 <CartIcon color="currentColor" />
                 Panier
-              </a>
+              </Link>
             </div>
           )}
         </div>
@@ -710,12 +710,12 @@ export default function Navbar() {
               </div>
             ))}
             {["Inspiration", "Contact"].map((label) => (
-              <a key={label} href="#" className="px-1 py-2 font-medium transition-colors"
+              <Link key={label} to="#" className="px-1 py-2 font-medium transition-colors"
                 style={{ fontSize: "12px", color: t.text, textDecoration: "none" }}
                 onMouseEnter={e => (e.currentTarget.style.color = t.muted)}
                 onMouseLeave={e => (e.currentTarget.style.color = t.text)}>
                 {label}
-              </a>
+              </Link>
             ))}
           </div>
 
@@ -745,9 +745,9 @@ export default function Navbar() {
         {/* ── Mobile ── */}
         <div className="flex lg:hidden items-center justify-between"
           style={{ width: "90%", margin: "0 auto", height: "56px" }}>
-          <a href="#" style={{ lineHeight: 0 }}>
+          <Link to="#" style={{ lineHeight: 0 }}>
             <img src={logo} alt="UCPE" style={{ height: "28px", width: "auto" }} />
-          </a>
+          </Link>
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <ThemeToggle />
             <Hamburger open={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)} />
