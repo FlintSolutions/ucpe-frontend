@@ -9,7 +9,7 @@ const Footer = () => {
     const textStyle = { color: t.text, wordWrap: "break-word" as const };
 
     return (
-        <div style={{ width: "100%", backgroundColor: t.bg }}>
+        <div style={{ width: "100%", backgroundColor: t.bg, position: "relative", zIndex: 20 }}>
 
             {/* ── DESKTOP ── */}
             <div className="hidden md:block" style={{ width: "1108px", margin: "0 auto", padding: "60px 0 40px" }}>
@@ -94,11 +94,10 @@ const Footer = () => {
             </div>
 
             {/* ── MOBILE ── */}
-            {/* ── MOBILE ── */}
             <div className="md:hidden" style={{ padding: "32px 24px 28px", backgroundColor: t.bg }}>
 
                 {/* Logo + tagline */}
-                <div className="" style={{ marginBottom: 24 }}>
+                <div style={{ marginBottom: 24 }}>
                     <img src={logo} alt="UCPE" style={{ width: 90, height: 36, objectFit: "contain", marginBottom: 14 }} />
                     <p style={{ ...textStyle, fontSize: 13, lineHeight: "1.6", margin: 0, maxWidth: 240, color: t.muted }}>
                         Nos bureaux et ateliers nous permettent d&apos;intervenir sur toute la France.

@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { useTheme } from "../context/ThemeContext";
-// import logoDark from "../assets/logodark.png";
+import { useAuth } from "../context/AuthContext";
 import logoDark from "../assets/logodark.webp";
-// import logoLight from "../assets/logolight.png";
 import logoLight from "../assets/logolight.webp";
+import { Link, useNavigate } from "react-router-dom";
 
 interface SubCategory {
   name: string;
@@ -118,22 +118,17 @@ function MegaMenu({ item, visible }: { item: NavItem; visible: boolean }) {
           style={{ gridTemplateColumns: `repeat(${Math.min(item.columns.length, 10)}, minmax(0, 1fr))` }}>
           {item.columns.map((col, ci) => (
             <div key={ci}>
-              <h4
-                className="font-semibold uppercase tracking-widest mb-3 pb-2 border-b"
-                style={{ fontSize: "11px", color: t.text, borderColor: t.line }}
-              >
+              <h4 className="font-semibold uppercase tracking-widest mb-3 pb-2 border-b"
+                style={{ fontSize: "11px", color: t.text, borderColor: t.line }}>
                 {col.name}
               </h4>
               <ul className="space-y-[7px]">
                 {col.items.map((sub, si) => (
                   <li key={si}>
-                    <a
-                      href="#"
-                      className="transition-colors block"
+                    <a href="#" className="transition-colors block"
                       style={{ fontSize: "12px", color: t.muted }}
                       onMouseEnter={e => (e.currentTarget.style.color = t.text)}
-                      onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
-                    >
+                      onMouseLeave={e => (e.currentTarget.style.color = t.muted)}>
                       {sub}
                     </a>
                   </li>
@@ -152,13 +147,8 @@ function MegaMenu({ item, visible }: { item: NavItem; visible: boolean }) {
 function ThemeToggle() {
   const { theme, toggleTheme, t } = useTheme();
   return (
-    <button
-      onClick={toggleTheme}
-      style={{
-        position: "relative", display: "flex", alignItems: "center", justifyContent: "center",
-        width: "24px", height: "24px", background: "none", border: "none", padding: 0,
-        color: t.muted, cursor: "pointer", flexShrink: 0, transition: "color 0.2s",
-      }}
+    <button onClick={toggleTheme}
+      style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "24px", height: "24px", background: "none", border: "none", padding: 0, color: t.muted, cursor: "pointer", flexShrink: 0, transition: "color 0.2s" }}
       onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = t.text)}
       onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = t.muted)}
     >
@@ -194,10 +184,179 @@ function Hamburger({ open, onClick }: { open: boolean; onClick: () => void }) {
   );
 }
 
+// ─── User Dropdown (desktop, logged in) ──────────────────────────────────────
+
+function UserDropdown() {
+  const { t } = useTheme();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  async function handleLogout() {
+    await logout();
+    setOpen(false);
+    navigate("/");
+  }
+
+  const initials = `${user!.firstName[0]}${user!.lastName[0]}`.toUpperCase();
+
+  return (
+    <div ref={ref} style={{ position: "relative" }}>
+      {/* Avatar trigger */}
+      <button
+        onClick={() => setOpen((o) => !o)}
+        style={{
+          width: "28px", height: "28px", borderRadius: "50%",
+          background: t.surface, border: `1px solid ${t.line}`,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          cursor: "pointer", fontSize: "10px", fontWeight: 600,
+          color: t.text, fontFamily: "inherit", letterSpacing: "0.04em",
+          transition: "border-color 0.2s",
+        }}
+        onMouseEnter={e => ((e.currentTarget as HTMLElement).style.borderColor = t.muted)}
+        onMouseLeave={e => ((e.currentTarget as HTMLElement).style.borderColor = t.line)}
+      >
+        {initials}
+      </button>
+
+      {open && (
+        <div style={{
+          position: "absolute", top: "calc(100% + 10px)", right: 0,
+          width: "210px", background: t.surface,
+          border: `1px solid ${t.line}`, borderRadius: "10px",
+          overflow: "hidden", zIndex: 3000,
+          boxShadow: "0 8px 24px rgba(0,0,0,0.10)",
+        }}>
+
+          {/* User info */}
+          <div style={{ padding: "14px 16px 12px", borderBottom: `1px solid ${t.line}` }}>
+            <p style={{ margin: 0, fontSize: "12px", fontWeight: 600, color: t.text, fontFamily: "inherit" }}>
+              {user!.firstName} {user!.lastName}
+            </p>
+            <p style={{ margin: "2px 0 0", fontSize: "10px", color: t.muted, fontFamily: "inherit" }}>
+              {user!.email}
+            </p>
+            {user!.role === "admin" && (
+              <span style={{
+                display: "inline-block", marginTop: "6px",
+                fontSize: "9px", fontWeight: 600, letterSpacing: "0.08em",
+                textTransform: "uppercase", color: t.surface,
+                background: t.text, borderRadius: "4px", padding: "2px 6px",
+                fontFamily: "inherit",
+              }}>
+                Admin
+              </span>
+            )}
+          </div>
+
+          {/* Nav links */}
+          <div style={{ padding: "6px 0" }}>
+
+            {user!.role === "admin" && (
+              <Link to="/admin" onClick={() => setOpen(false)}
+                style={menuItemStyle(t)}
+                onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = t.bg2)}
+                onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "transparent")}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+                  <rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
+                </svg>
+                Dashboard admin
+              </Link>
+            )}
+
+            <Link to="dashboard/profile" onClick={() => setOpen(false)}
+              style={menuItemStyle(t)}
+              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = t.bg2)}
+              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "transparent")}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+              </svg>
+              Mon profil
+            </Link>
+
+            <Link to="/devis" onClick={() => setOpen(false)}
+              style={menuItemStyle(t)}
+              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = t.bg2)}
+              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "transparent")}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10 9 9 9 8 9" />
+              </svg>
+              Mes demandes de devis
+            </Link>
+
+            <Link to="/wishlist" onClick={() => setOpen(false)}
+              style={menuItemStyle(t)}
+              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = t.bg2)}
+              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "transparent")}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+              Mes favoris
+            </Link>
+
+          </div>
+
+          {/* Logout */}
+          <div style={{ borderTop: `1px solid ${t.line}`, padding: "6px 0" }}>
+            <button
+              onClick={handleLogout}
+              style={{
+                ...menuItemStyle(t),
+                width: "100%", border: "none", cursor: "pointer",
+                color: "#a32d2d",
+              }}
+              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = t.bg2)}
+              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = "transparent")}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              Se déconnecter
+            </button>
+          </div>
+
+        </div>
+      )}
+    </div>
+  );
+}
+
+function menuItemStyle(t: ReturnType<typeof useTheme>["t"]): React.CSSProperties {
+  return {
+    display: "flex", alignItems: "center", gap: "10px",
+    padding: "9px 16px", fontSize: "11px", fontWeight: 500,
+    color: t.text, textDecoration: "none", fontFamily: "inherit",
+    background: "transparent", transition: "background 0.15s",
+    letterSpacing: "0.01em",
+  };
+}
+
 // ─── Mobile Menu ──────────────────────────────────────────────────────────────
 
 function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { theme, t } = useTheme();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   useEffect(() => {
@@ -207,125 +366,300 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   }, [open]);
 
   const logo = theme === "dark" ? logoDark : logoLight;
-  const staticLinks = ["Inspiration", "Contact"];
+
+  async function handleLogout() {
+    await logout();
+    onClose();
+    navigate("/");
+  }
 
   return (
-    <div style={{
-      position: "fixed", inset: 0, zIndex: 50,
-      backgroundColor: t.bg,
-      display: "flex", flexDirection: "column",
-      transition: "opacity 0.45s cubic-bezier(0.23, 1, 0.32, 1), transform 0.45s cubic-bezier(0.23, 1, 0.32, 1)",
-      opacity: open ? 1 : 0,
-      transform: open ? "translateY(0)" : "translateY(-6px)",
-      pointerEvents: open ? "auto" : "none",
-    }}>
+    <>
+      <style>{`
+        @keyframes mobileMenuIn {
+          from { opacity: 0; transform: scale(0.97) translateY(-8px); }
+          to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes mobileMenuOut {
+          from { opacity: 1; transform: scale(1) translateY(0); }
+          to   { opacity: 0; transform: scale(0.97) translateY(-8px); }
+        }
+      `}</style>
 
-      {/* Header */}
       <div style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        height: "56px", padding: "0 5%",
-        borderBottom: `1px solid ${t.line}`,
-        flexShrink: 0,
+        position: "fixed", inset: 0, zIndex: 50,
+        backgroundColor: t.bg,
+        display: "flex", flexDirection: "column",
+        animation: open
+          ? "mobileMenuIn 0.35s cubic-bezier(0.23,1,0.32,1) both"
+          : "mobileMenuOut 0.3s cubic-bezier(0.23,1,0.32,1) both",
+        pointerEvents: open ? "auto" : "none",
       }}>
-        <a href="#" onClick={onClose} style={{ lineHeight: 0 }}>
-          <img src={logo} alt="logo" style={{ height: "28px", width: "auto" }} />
-        </a>
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <ThemeToggle />
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", padding: "2px", color: t.muted, display: "flex", alignItems: "center" }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-      </div>
 
-      {/* Scrollable body */}
-      <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: "0 5%" }}>
-        {NAV_ITEMS.map((item, i) => {
-          const isOpen = openIdx === i;
-          return (
-            <div key={i} style={{ borderBottom: `1px solid ${t.line}` }}>
-              <button
-                onClick={() => setOpenIdx(isOpen ? null : i)}
-                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 0", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}
-              >
-                <span style={{ fontSize: "14px", fontWeight: 500, letterSpacing: "0.02em", color: isOpen ? t.text : t.muted, transition: "color 0.25s", fontFamily: "inherit", textTransform: "uppercase" }}>
-                  {item.label}
-                </span>
-                <span style={{ width: "20px", height: "20px", position: "relative", flexShrink: 0, color: t.muted }}>
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1">
-                    <line x1="10" y1="3" x2="10" y2="17" style={{ transition: "opacity 0.25s", opacity: isOpen ? 0 : 1 }} />
-                    <line x1="3" y1="10" x2="17" y2="10" />
-                  </svg>
-                </span>
-              </button>
-
-              <div style={{ overflow: "hidden", maxHeight: isOpen ? "1200px" : "0px", transition: "max-height 0.45s cubic-bezier(0.23, 1, 0.32, 1)" }}>
-                <div style={{ paddingBottom: "20px" }}>
-                  {item.columns.map((col, ci) => (
-                    <div key={ci} style={{ marginBottom: "14px" }}>
-                      <div style={{ fontSize: "11px", fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: t.text, marginBottom: "4px", fontFamily: "inherit" }}>
-                        {col.name}
-                      </div>
-                      <p style={{ margin: 0, fontSize: "12px", fontWeight: 400, fontFamily: "inherit", color: t.muted, lineHeight: 1.6 }}>
-                        {col.items.map((sub, si) => (
-                          <span key={si}>
-                            <a href="#" style={{ color: "inherit", textDecoration: "none", transition: "color 0.15s" }}
-                              onMouseEnter={e => { e.currentTarget.style.color = t.text; }}
-                              onMouseLeave={e => { e.currentTarget.style.color = t.muted; }}>
-                              {sub}
-                            </a>
-                            {si < col.items.length - 1 && <span style={{ margin: "0 5px", opacity: 0.35 }}>—</span>}
-                          </span>
-                        ))}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        {staticLinks.map((label) => (
-          <div key={label} style={{ borderBottom: `1px solid ${t.line}` }}>
-            <a href="#" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 0", textDecoration: "none", fontSize: "14px", fontWeight: 500, letterSpacing: "0.02em", textTransform: "uppercase", color: t.muted, fontFamily: "inherit" }}>
-              {label}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
+        {/* ── Top bar ── */}
+        <div style={{
+          height: "56px", flexShrink: 0,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "0 6%",
+          borderBottom: `1px solid ${t.line}`,
+        }}>
+          <Link to="/" onClick={onClose} style={{ lineHeight: 0 }}>
+            <img src={logo} alt="logo" style={{ height: "26px", width: "auto" }} />
+          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <ThemeToggle />
+            <button
+              onClick={onClose}
+              style={{
+                background: "none", border: "none", cursor: "pointer", padding: 0,
+                color: t.muted, display: "flex", alignItems: "center",
+                justifyContent: "center", width: "28px", height: "28px",
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
               </svg>
-            </a>
+            </button>
           </div>
-        ))}
-      </div>
+        </div>
 
-      {/* Bottom bar */}
-      <div style={{ flexShrink: 0, display: "flex", borderTop: `1px solid ${t.line}`, backgroundColor: t.surface }}>
-        <a href="#"
-          style={{ flex: "0 0 50%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "18px 0", fontSize: "12px", fontWeight: 500, letterSpacing: "0.06em", color: t.muted, textDecoration: "none", fontFamily: "inherit", borderRight: `1px solid ${t.line}`, transition: "color 0.15s" }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}>
-          <UserIcon color="currentColor" />
-          Mon compte
-        </a>
-        <a href="#"
-          style={{ flex: "0 0 50%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "18px 0", fontSize: "12px", fontWeight: 500, letterSpacing: "0.06em", color: t.muted, textDecoration: "none", fontFamily: "inherit", transition: "color 0.15s" }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}>
-          <CartIcon color="currentColor" />
-          Panier
-        </a>
+        {/* ── Scrollable body ── */}
+        <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
+          <div style={{ padding: "6px 6% 0" }}>
+
+            {/* Nav categories */}
+            {NAV_ITEMS.map((item, i) => {
+              const isOpen = openIdx === i;
+              return (
+                <div key={i}>
+                  <button
+                    onClick={() => setOpenIdx(isOpen ? null : i)}
+                    style={{
+                      width: "100%", display: "flex", alignItems: "center",
+                      justifyContent: "space-between", padding: "15px 0",
+                      background: "none", border: "none", cursor: "pointer",
+                      borderBottom: `1px solid ${isOpen ? "transparent" : t.line}`,
+                    }}
+                  >
+                    <span style={{
+                      fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em",
+                      textTransform: "uppercase", fontFamily: "inherit",
+                      color: isOpen ? t.text : t.muted,
+                      transition: "color 0.2s",
+                    }}>
+                      {item.label}
+                    </span>
+                    <span style={{
+                      color: t.muted, display: "flex", alignItems: "center",
+                      transition: "transform 0.25s",
+                      transform: isOpen ? "rotate(45deg)" : "rotate(0deg)",
+                    }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                    </span>
+                  </button>
+
+                  <div style={{
+                    overflow: "hidden",
+                    maxHeight: isOpen ? "1400px" : "0px",
+                    transition: "max-height 0.4s cubic-bezier(0.23,1,0.32,1)",
+                    borderBottom: isOpen ? `1px solid ${t.line}` : "none",
+                  }}>
+                    <div style={{ padding: "4px 0 20px" }}>
+                      {item.columns.map((col, ci) => (
+                        <div key={ci} style={{ marginBottom: "16px" }}>
+                          <p style={{
+                            margin: "0 0 6px",
+                            fontSize: "9px", fontWeight: 600,
+                            letterSpacing: "0.14em", textTransform: "uppercase",
+                            color: t.text, fontFamily: "inherit",
+                          }}>
+                            {col.name}
+                          </p>
+                          <div style={{ display: "flex", flexWrap: "wrap" }}>
+                            {col.items.map((sub, si) => (
+                              <span key={si} style={{ display: "flex", alignItems: "center" }}>
+                                <a href="#" style={{
+                                  fontSize: "12px", color: t.muted,
+                                  textDecoration: "none", fontFamily: "inherit",
+                                  transition: "color 0.15s",
+                                }}
+                                  onMouseEnter={e => { e.currentTarget.style.color = t.text; }}
+                                  onMouseLeave={e => { e.currentTarget.style.color = t.muted; }}
+                                >
+                                  {sub}
+                                </a>
+                                {si < col.items.length - 1 && (
+                                  <span style={{ margin: "0 8px", color: t.line, fontSize: "10px" }}>·</span>
+                                )}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Static links */}
+            {["Inspiration", "Contact"].map((label) => (
+              <div key={label} style={{ borderBottom: `1px solid ${t.line}` }}>
+                <a href="#" style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  padding: "15px 0", textDecoration: "none", fontFamily: "inherit",
+                  fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em",
+                  textTransform: "uppercase", color: t.muted,
+                }}>
+                  {label}
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                    <polyline points="12 5 19 12 12 19" />
+                  </svg>
+                </a>
+              </div>
+            ))}
+
+            {/* Logout if logged in */}
+            {user && (
+              <div style={{ borderBottom: `1px solid ${t.line}` }}>
+                <button
+                  onClick={handleLogout}
+                  style={{
+                    width: "100%", display: "flex", alignItems: "center",
+                    justifyContent: "space-between", padding: "15px 0",
+                    background: "none", border: "none", cursor: "pointer",
+                    fontFamily: "inherit", fontSize: "13px", fontWeight: 500,
+                    letterSpacing: "0.05em", textTransform: "uppercase",
+                    color: "#a32d2d",
+                  }}
+                >
+                  Se déconnecter
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a32d2d" strokeWidth="1.5" strokeLinecap="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+
+        {/* ── Bottom bar ── */}
+        <div style={{
+          flexShrink: 0,
+          borderTop: `1px solid ${t.line}`,
+          backgroundColor: t.surface,
+        }}>
+          {user ? (
+            <div style={{ display: "flex", alignItems: "center", padding: "14px 6%" }}>
+              {/* Avatar */}
+              <div style={{
+                width: "34px", height: "34px", borderRadius: "50%",
+                background: t.bg2, border: `1px solid ${t.line}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: "11px", fontWeight: 600, color: t.text,
+                flexShrink: 0, letterSpacing: "0.04em",
+              }}>
+                {user.firstName[0]}{user.lastName[0]}
+              </div>
+
+              {/* Name + email */}
+              <div style={{ flex: 1, marginLeft: "12px", minWidth: 0 }}>
+                <p style={{
+                  margin: 0, fontSize: "12px", fontWeight: 600,
+                  color: t.text, fontFamily: "inherit",
+                  whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                }}>
+                  {user.firstName} {user.lastName}
+                </p>
+                <p style={{
+                  margin: "1px 0 0", fontSize: "10px", color: t.muted,
+                  fontFamily: "inherit",
+                  whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                }}>
+                  {user.email}
+                </p>
+              </div>
+
+              {/* Wishlist heart */}
+              <Link
+                to="/wishlist"
+                onClick={onClose}
+                style={{
+                  color: t.muted, display: "flex", alignItems: "center",
+                  marginLeft: "16px", flexShrink: 0, transition: "color 0.15s",
+                }}
+                onMouseEnter={e => (e.currentTarget.style.color = t.text)}
+                onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </Link>
+
+              {/* Cart */}
+              <a href="#" style={{
+                color: t.muted, display: "flex", alignItems: "center",
+                marginLeft: "16px", flexShrink: 0, transition: "color 0.15s",
+              }}
+                onMouseEnter={e => (e.currentTarget.style.color = t.text)}
+                onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
+              >
+                <CartIcon color="currentColor" />
+              </a>
+            </div>
+          ) : (
+            <div style={{ display: "flex" }}>
+              <Link
+                to="/login"
+                onClick={onClose}
+                style={{
+                  flex: "0 0 50%", display: "flex", alignItems: "center",
+                  justifyContent: "center", gap: "8px", padding: "18px 0",
+                  fontSize: "11px", fontWeight: 500, letterSpacing: "0.06em",
+                  textTransform: "uppercase", color: t.muted, textDecoration: "none",
+                  fontFamily: "inherit", borderRight: `1px solid ${t.line}`,
+                  transition: "color 0.15s",
+                }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}
+              >
+                <UserIcon color="currentColor" />
+                Se connecter
+              </Link>
+              <a href="#" style={{
+                flex: "0 0 50%", display: "flex", alignItems: "center",
+                justifyContent: "center", gap: "8px", padding: "18px 0",
+                fontSize: "11px", fontWeight: 500, letterSpacing: "0.06em",
+                textTransform: "uppercase", color: t.muted, textDecoration: "none",
+                fontFamily: "inherit", transition: "color 0.15s",
+              }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}
+              >
+                <CartIcon color="currentColor" />
+                Panier
+              </a>
+            </div>
+          )}
+        </div>
+
       </div>
-    </div>
+    </>
   );
 }
-
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 
 export default function Navbar() {
   const { theme, t } = useTheme();
+  const { user } = useAuth();
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -352,17 +686,15 @@ export default function Navbar() {
 
       <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} />
 
-      <nav
-        ref={navRef}
-        className="fixed top-0 left-0 right-0 z-50"
-        style={{ backgroundColor: t.bg,   transition: "background-color 0.3s ease" }}
-      >
+      <nav ref={navRef} className="fixed top-0 left-0 right-0 z-50"
+        style={{ backgroundColor: t.bg, transition: "background-color 0.3s ease" }}>
+
         {/* ── Desktop ── */}
         <div className="hidden lg:flex items-center justify-between"
           style={{ width: "72.91%", margin: "0 auto", height: "56px" }}>
-          <a href="#" style={{ lineHeight: 0 }}>
+          <Link to="/" style={{ lineHeight: 0 }}>
             <img src={logo} alt="UCPE" style={{ height: "28px", width: "auto" }} />
-          </a>
+          </Link>
 
           <div className="flex items-center gap-1">
             {NAV_ITEMS.map((item, i) => (
@@ -388,11 +720,19 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-4">
-            <button style={{ color: t.text, background: "none", border: "none", cursor: "pointer", display: "flex", transition: "color 0.2s" }}
-              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = t.muted)}
-              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = t.text)}>
-              <UserIcon color="currentColor" />
-            </button>
+            {/* User: avatar dropdown if logged in, icon link if not */}
+            {user ? (
+              <UserDropdown />
+            ) : (
+              <Link to="/login"
+                style={{ color: t.text, display: "flex", transition: "color 0.2s" }}
+                onMouseEnter={e => (e.currentTarget.style.color = t.muted)}
+                onMouseLeave={e => (e.currentTarget.style.color = t.text)}
+              >
+                <UserIcon color="currentColor" />
+              </Link>
+            )}
+
             <button style={{ color: t.text, background: "none", border: "none", cursor: "pointer", display: "flex", transition: "color 0.2s" }}
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = t.muted)}
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = t.text)}>
