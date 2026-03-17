@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import type { RegisterData } from "../context/AuthContext";
@@ -167,7 +167,6 @@ function CountryPhoneRow({
           Pays
         </label>
 
-        {/* Trigger */}
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -210,7 +209,6 @@ function CountryPhoneRow({
           </svg>
         </button>
 
-        {/* Dropdown */}
         {open && (
           <div
             style={{
@@ -226,13 +224,7 @@ function CountryPhoneRow({
               boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
             }}
           >
-            {/* Search */}
-            <div
-              style={{
-                padding: "8px 10px",
-                borderBottom: `1px solid ${t.line}`,
-              }}
-            >
+            <div style={{ padding: "8px 10px", borderBottom: `1px solid ${t.line}` }}>
               <input
                 ref={searchRef}
                 type="text"
@@ -254,18 +246,9 @@ function CountryPhoneRow({
                 }}
               />
             </div>
-
-            {/* List */}
             <div style={{ maxHeight: "180px", overflowY: "auto" }}>
               {filtered.length === 0 ? (
-                <div
-                  style={{
-                    padding: "12px",
-                    fontSize: "11px",
-                    color: t.muted,
-                    textAlign: "center",
-                  }}
-                >
+                <div style={{ padding: "12px", fontSize: "11px", color: t.muted, textAlign: "center" }}>
                   Aucun résultat
                 </div>
               ) : (
@@ -282,21 +265,15 @@ function CountryPhoneRow({
                       padding: "8px 12px",
                       fontSize: "11px",
                       border: "none",
-                      background:
-                        selectedCountry?.code === c.code ? t.bg2 : "transparent",
+                      background: selectedCountry?.code === c.code ? t.bg2 : "transparent",
                       color: t.text,
                       cursor: "pointer",
                       fontFamily: "inherit",
                       textAlign: "left",
                       borderBottom: `1px solid ${t.line}`,
                     }}
-                    onMouseEnter={(e) =>
-                      ((e.currentTarget as HTMLElement).style.background = t.bg2)
-                    }
-                    onMouseLeave={(e) =>
-                      ((e.currentTarget as HTMLElement).style.background =
-                        selectedCountry?.code === c.code ? t.bg2 : "transparent")
-                    }
+                    onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = t.bg2)}
+                    onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = selectedCountry?.code === c.code ? t.bg2 : "transparent")}
                   >
                     <span>{c.name}</span>
                     <span style={{ color: t.muted, fontSize: "10px" }}>{c.prefix}</span>
@@ -308,7 +285,7 @@ function CountryPhoneRow({
         )}
       </div>
 
-      {/* Phone input with auto prefix */}
+      {/* Phone input */}
       <div style={{ background: focusedPhone ? t.bg2 : "transparent", transition: "background 0.15s" }}>
         <label
           style={{
@@ -327,15 +304,7 @@ function CountryPhoneRow({
         </label>
         <div style={{ display: "flex", alignItems: "center", height: "28px", padding: "0 12px 6px" }}>
           {selectedCountry && (
-            <span
-              style={{
-                fontSize: "12px",
-                color: t.muted,
-                marginRight: "4px",
-                whiteSpace: "nowrap",
-                flexShrink: 0,
-              }}
-            >
+            <span style={{ fontSize: "12px", color: t.muted, marginRight: "4px", whiteSpace: "nowrap", flexShrink: 0 }}>
               {selectedCountry.prefix}
             </span>
           )}
@@ -516,27 +485,12 @@ function ErrorBanner({ message }: { message: string }) {
         gap: "8px",
       }}
     >
-      <svg
-        width="13"
-        height="13"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#a32d2d"
-        strokeWidth="2"
-        strokeLinecap="round"
-      >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a32d2d" strokeWidth="2" strokeLinecap="round">
         <circle cx="12" cy="12" r="10" />
         <line x1="12" y1="8" x2="12" y2="12" />
         <line x1="12" y1="16" x2="12.01" y2="16" />
       </svg>
-      <span
-        style={{
-          fontSize: "11px",
-          color: "#a32d2d",
-          fontFamily: "inherit",
-          lineHeight: 1.4,
-        }}
-      >
+      <span style={{ fontSize: "11px", color: "#a32d2d", fontFamily: "inherit", lineHeight: 1.4 }}>
         {message}
       </span>
     </div>
@@ -549,6 +503,10 @@ export default function LoginPage() {
   const { t } = useTheme();
   const { login, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Read the ?next= param — after login/register we redirect there
+  const nextPath = new URLSearchParams(location.search).get("next") ?? "/";
 
   const [tab, setTab] = useState<Tab>("login");
   const [animating, setAnimating] = useState(false);
@@ -600,7 +558,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate("/");
+      navigate(nextPath);   // ← redirect back to where the user came from
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erreur de connexion.");
     } finally {
@@ -620,7 +578,6 @@ export default function LoginPage() {
     const password  = getField(form, "password");
     const address   = getField(form, "address");
 
-    // Blank / whitespace-only checks
     if (!firstName) { setError("Le prénom ne peut pas être vide."); return; }
     if (!lastName)  { setError("Le nom ne peut pas être vide.");    return; }
     if (!email)     { setError("L'email est obligatoire.");         return; }
@@ -630,7 +587,6 @@ export default function LoginPage() {
       return;
     }
 
-    // Build full phone with prefix
     const fullPhone = selectedCountry && phoneValue.trim()
       ? `${selectedCountry.prefix} ${phoneValue.trim()}`
       : phoneValue.trim() || undefined;
@@ -642,12 +598,12 @@ export default function LoginPage() {
         lastName,
         email,
         password,
-        ...(selectedCountry          && { country: selectedCountry.name }),
-        ...(fullPhone                && { phone: fullPhone }),
-        ...(address                  && { address }),
+        ...(selectedCountry && { country: selectedCountry.name }),
+        ...(fullPhone        && { phone: fullPhone }),
+        ...(address          && { address }),
       };
       await register(data);
-      navigate("/");
+      navigate(nextPath);   // ← redirect back to where the user came from
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erreur lors de la création du compte.");
     } finally {
@@ -744,7 +700,7 @@ export default function LoginPage() {
               justifyContent: "center",
             }}
           >
-            {/* Segmented tab switcher */}
+            {/* Tab switcher */}
             <div
               style={{
                 display: "flex",
@@ -765,11 +721,7 @@ export default function LoginPage() {
             </div>
 
             {/* Animated form pane */}
-            <div
-              key={tab}
-              className={slideClass}
-              style={{ flex: 1, overflow: "auto" }}
-            >
+            <div key={tab} className={slideClass} style={{ flex: 1, overflow: "auto" }}>
               {tab === "login" ? (
                 <form ref={loginFormRef} onSubmit={handleLogin} noValidate>
                   <h1
@@ -780,8 +732,7 @@ export default function LoginPage() {
                   >
                     Bon retour.
                   </h1>
-                  <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }}>
-                  </p>
+                  <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }} />
 
                   {error && <ErrorBanner message={error} />}
 
@@ -834,16 +785,15 @@ export default function LoginPage() {
                   >
                     Créez votre compte.
                   </h1>
-                  <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }}>
-                  </p>
+                  <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }} />
 
                   {error && <ErrorBanner message={error} />}
 
                   <SideBySideInputs
                     t={t}
                     fields={[
-                      { name: "firstName", label: "Prénom", type: "text", placeholder: "Prénom"   },
-                      { name: "lastName",  label: "Nom",    type: "text", placeholder: "Nom" },
+                      { name: "firstName", label: "Prénom", type: "text", placeholder: "Prénom" },
+                      { name: "lastName",  label: "Nom",    type: "text", placeholder: "Nom"    },
                     ]}
                   />
 
@@ -866,7 +816,7 @@ export default function LoginPage() {
                   <GroupedInputs
                     t={t}
                     fields={[
-                      { name: "address", label: "Adresse", type: "text", placeholder: "adress" },
+                      { name: "address", label: "Adresse", type: "text", placeholder: "adresse" },
                     ]}
                   />
 

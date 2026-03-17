@@ -169,7 +169,7 @@ export default function Section5() {
             {/* ══════════════════════════════════════
                 DESKTOP
             ══════════════════════════════════════ */}
-            <div className="hidden md:block" style={{ width: "1108px", margin: "0 auto", padding: "60px 0 80px" }}>
+            <div className="hidden md:block" style={{ width: "72.91%", margin: "0 auto", padding: "60px 0 80px" }}>
 
                 {/* ── Hero banner ── */}
                 <div style={{
@@ -275,6 +275,7 @@ export default function Section5() {
                     aria-hidden
                     style={{
                         position: "absolute",
+                        zIndex: 2,
                         top: "2.5%",
                         left: 0,
                         width: "100%",
@@ -286,7 +287,10 @@ export default function Section5() {
                 />
 
                 {/* Title block */}
-                <div style={{ padding: "20% 6% 32px" }}>
+                <div style={{
+                    padding: "20% 6% 32px", position: "relative",
+                    zIndex: 3,
+                }}>
                     <div style={{ marginBottom: "12px" }}>
                         <svg width="28" height="28" fill="none">
                             <rect x="8" y="8" width="20" height="20" rx="6" fill="#E3177B" />

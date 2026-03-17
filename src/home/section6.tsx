@@ -1,6 +1,6 @@
 import { useTheme } from "../context/ThemeContext";
 // import heroCta from "../assets/section6/section6.png";
-import heroCta from "../assets/section6/section6.webp";
+import heroCta from "../assets/section6/section6_.webp";
 import rose from "../assets/rose.webp";
 
 export default function Section6() {
@@ -34,7 +34,12 @@ export default function Section6() {
 
                 {/* Content — above rose (zIndex 1) */}
                 <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 32 }}>
-
+                    <div style={{ marginBottom: "12px"  }} className="absolute left-[0%] top-[10px]">
+                        <svg width="28" height="28" fill="none">
+                            <rect x="8" y="8" width="20" height="20" rx="6" fill="#E3177B" />
+                            <rect width="8" height="8" rx="3" fill="#E3177B" />
+                        </svg>
+                    </div>
                     {/* Text + buttons ABOVE the image */}
                     <div style={{
                         display: "flex",
@@ -62,7 +67,7 @@ export default function Section6() {
                             fontFamily: "Inter, sans-serif",
                             fontSize: "15px",
                             fontWeight: 300,
-                            color: t.muted,
+                            color: t.text,
                             lineHeight: 1.6,
                         }}>
                             Contactez notre équipe pour un devis personnalisé et une consultation sans engagement.
@@ -111,7 +116,7 @@ export default function Section6() {
                 {/* Text + buttons above image */}
                 <div style={{
                     position: "relative",
-                    zIndex: 1,
+                    zIndex: 3,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
@@ -119,6 +124,12 @@ export default function Section6() {
                     padding: "48px 24px 28px",
                     textAlign: "center",
                 }}>
+                    <div  className="">
+                        <svg width="28" height="28" fill="none">
+                            <rect x="8" y="8" width="20" height="20" rx="6" fill="#E3177B" />
+                            <rect width="8" height="8" rx="3" fill="#E3177B" />
+                        </svg>
+                    </div>
                     <h2 style={{
                         margin: 0,
                         fontFamily: "Urbanist, sans-serif",

@@ -46,7 +46,7 @@ const Section2 = () => {
   const smallCards = allCards.slice(1);
 
   return (
-    <section style={{ width: "100%", backgroundColor: t.bg, padding: "80px 0 100px", transition: "background-color 0.3s ease" }}>
+    <section style={{ width: "100%", backgroundColor: t.bg, padding: "0px 0 100px", transition: "background-color 0.3s ease" }}>
 
       {/* ══════════════════════════════════════════
           MOBILE LAYOUT  — display:block below sm
@@ -127,7 +127,7 @@ const Section2 = () => {
       {/* ══════════════════════════════════════════
           DESKTOP LAYOUT  — display:block at sm+
       ══════════════════════════════════════════ */}
-      <div className="hidden sm:block">
+      <div className="hidden sm:block pt-[80px] ">
 
         {/* Desktop heading + large card */}
         <div style={{ width: "72.91%", margin: "0 auto" }}>

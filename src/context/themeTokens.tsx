@@ -2,22 +2,23 @@ export type Theme = "dark" | "light";
 
 export const themes = {
   dark: {
-    bg:      "#010302",
-    bg2:     "#131313",
-    surface: "#0d0f0e",
-    text:    "#ffffff",
-    muted:   "#9aaa9f",
-    line:    "#808080ff",
+    bg: "#0a0a0a",
+    bg2: "#141414",
+    surface: "#111111",
+    text: "#f0ede8",
+    muted: "#6b7280",
+    line: "#252525",
+    catalogbg: "#5d5d5dff",
   },
   light: {
-    bg:      "#f0f0ea",
-    bg2:     "#e0e0e0ff",
-    surface: "#ffffff",
-    text:    "#111410",
-    muted:   "#7a8c7d",
-    line:    "#868686ff",
+    bg: "#f5f4f0",
+    bg2: "#eceae4",
+    surface: "#fafaf8",
+    text: "#0f0f0d",
+    muted: "#8a8a82",
+    line: "#e2e0d8",
+    catalogbg: "#f5f4f0",
   },
 } satisfies Record<Theme, Record<string, string>>;
 
-// Derived from the union of both modes — not locked to dark's literals
 export type ThemeTokens = typeof themes[Theme];

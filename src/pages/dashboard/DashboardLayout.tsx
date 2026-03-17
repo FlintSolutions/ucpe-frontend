@@ -39,7 +39,6 @@ const NAV = [
 
 const NAVBAR_HEIGHT = 80;
 const SIDEBAR_WIDTH = 240;
-// const MAX_WIDTH = 1108;
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const { t } = useTheme();
@@ -58,6 +57,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
         <div style={{ width: "100%", backgroundColor: t.bg, paddingTop: `${NAVBAR_HEIGHT}px` }}>
 
+            <style>{`
+                .sidebar-scroll::-webkit-scrollbar { display: none; }
+                .mobile-tabs::-webkit-scrollbar { display: none; }
+            `}</style>
+
             {/* ══════════════════════════════════════
                 MOBILE — horizontal scrollable tabs
             ══════════════════════════════════════ */}
@@ -71,17 +75,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     borderBottom: `1px solid ${t.line}`,
                 }}
             >
-                <div style={{
-                    display: "flex",
-                    overflowX: "auto",
-                    scrollbarWidth: "none",
-                    msOverflowStyle: "none",
-                    padding: "0 16px",
-                    gap: "4px",
-                }}>
-                    {/* Hide scrollbar for webkit */}
-                    <style>{`.mobile-tabs::-webkit-scrollbar { display: none; }`}</style>
-
+                <div
+                    className="mobile-tabs"
+                    style={{
+                        display: "flex",
+                        overflowX: "auto",
+                        scrollbarWidth: "none",
+                        msOverflowStyle: "none",
+                        padding: "0 16px",
+                        gap: "4px",
+                    } as React.CSSProperties}
+                >
                     {NAV.map(({ to, label, icon }) => {
                         const active = location.pathname === to;
                         return (
@@ -122,7 +126,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
 
             {/* ══════════════════════════════════════
-                DESKTOP — sticky sidebar
+                DESKTOP — fixed sidebar
             ══════════════════════════════════════ */}
             <div
                 className="hidden md:flex"
@@ -131,76 +135,84 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     margin: "0 auto",
                     display: "flex",
                     alignItems: "stretch",
+                    position: "sticky",
+                    top: `${NAVBAR_HEIGHT}px`,
+                    height: `calc(100vh - ${NAVBAR_HEIGHT}px)`,
+                    overflow: "hidden",
                 }}
             >
                 {/* Sidebar */}
-                <aside style={{
-                    width: `${SIDEBAR_WIDTH}px`,
-                    flexShrink: 0, 
-                    backgroundColor: t.bg,
-                }}>
-                    <div style={{
-                        position: "sticky",
-                        top: `${NAVBAR_HEIGHT}px`,
-                        height: `calc(100vh - ${NAVBAR_HEIGHT}px)`,
+                <aside
+                    className="sidebar-scroll"
+                    style={{
+                        width: `${SIDEBAR_WIDTH}px`,
+                        flexShrink: 0,
+                        backgroundColor: t.bg,
+                        height: "100%",
                         overflowY: "auto",
-                        display: "flex",
-                        flexDirection: "column",
-                    }}>
-                        <nav style={{ flex: 1, padding: "24px 12px 16px" }}>
-                            <p style={{
-                                fontSize: "11px",
-                                fontWeight: 600,
-                                letterSpacing: "0.12em",
-                                textTransform: "uppercase",
-                                color: t.muted,
-                                padding: "0 8px",
-                                marginBottom: "8px",
-                                marginTop: "4px",
-                                fontFamily: "inherit",
-                            }}>
-                                Espace client
-                            </p>
-                            {NAV.map(({ to, label, icon }) => {
-                                const active = location.pathname === to;
-                                return (
-                                    <Link
-                                        key={to}
-                                        to={to}
-                                        style={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "10px",
-                                            padding: "9px 10px",
-                                            borderRadius: "8px",
-                                            marginBottom: "2px",
-                                            fontSize: "14px",
-                                            fontWeight: active ? 500 : 400,
-                                            color: active ? t.text : t.muted,
-                                            textDecoration: "none",
-                                            fontFamily: "inherit",
-                                            background: active ? t.bg2 : "transparent",
-                                            transition: "background 0.15s, color 0.15s",
-                                            letterSpacing: "0.01em",
-                                        }}
-                                        onMouseEnter={e => {
-                                            if (!active) (e.currentTarget as HTMLElement).style.background = t.bg2;
-                                        }}
-                                        onMouseLeave={e => {
-                                            if (!active) (e.currentTarget as HTMLElement).style.background = "transparent";
-                                        }}
-                                    >
-                                        <span style={{ color: active ? t.text : t.muted, flexShrink: 0 }}>{icon}</span>
-                                        {label}
-                                    </Link>
-                                );
-                            })}
-                        </nav>
-                    </div>
+                        scrollbarWidth: "none",
+                        msOverflowStyle: "none",
+                    } as React.CSSProperties}
+                >
+                    <nav style={{ padding: "24px 12px 16px" }}>
+                        <p style={{
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            letterSpacing: "0.12em",
+                            textTransform: "uppercase",
+                            color: t.muted,
+                            padding: "0 8px",
+                            marginBottom: "8px",
+                            marginTop: "4px",
+                            fontFamily: "inherit",
+                        }}>
+                            Espace client
+                        </p>
+                        {NAV.map(({ to, label, icon }) => {
+                            const active = location.pathname === to;
+                            return (
+                                <Link
+                                    key={to}
+                                    to={to}
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "10px",
+                                        padding: "9px 10px",
+                                        borderRadius: "8px",
+                                        marginBottom: "2px",
+                                        fontSize: "14px",
+                                        fontWeight: active ? 500 : 400,
+                                        color: active ? t.text : t.muted,
+                                        textDecoration: "none",
+                                        fontFamily: "inherit",
+                                        background: active ? t.bg2 : "transparent",
+                                        transition: "background 0.15s, color 0.15s",
+                                        letterSpacing: "0.01em",
+                                    }}
+                                    onMouseEnter={e => {
+                                        if (!active) (e.currentTarget as HTMLElement).style.background = t.bg2;
+                                    }}
+                                    onMouseLeave={e => {
+                                        if (!active) (e.currentTarget as HTMLElement).style.background = "transparent";
+                                    }}
+                                >
+                                    <span style={{ color: active ? t.text : t.muted, flexShrink: 0 }}>{icon}</span>
+                                    {label}
+                                </Link>
+                            );
+                        })}
+                    </nav>
                 </aside>
 
-                {/* Main content */}
-                <main style={{ flex: 1, minWidth: 0, backgroundColor: t.bg }}>
+                {/* Main content — scrolls independently */}
+                <main style={{
+                    flex: 1,
+                    minWidth: 0,
+                    backgroundColor: t.bg,
+                    height: "100%",
+                    overflowY: "auto",
+                }}>
                     {children}
                 </main>
             </div>

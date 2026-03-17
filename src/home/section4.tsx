@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTheme } from "../context/ThemeContext";
 import rose from "../assets/rose.webp";
 import mainimg from "../assets/section4/mainimg.webp";
@@ -403,10 +403,86 @@ const logoslighthover = [
 
 ];
 
+// ─── Auto-scrolling logo marquee (mobile) ─────────────────────────────────────
+function LogoMarquee({ logos, logosHover }: { logos: React.ReactNode[]; logosHover: React.ReactNode[] }) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const animRef = useRef<number>(0);
+  const posRef = useRef<number>(0);
+  const pausedRef = useRef<boolean>(false);
+
+  // duplicate logos for seamless loop
+  const doubled = [...logos, ...logos];
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const speed = 0.5; // px per frame
+
+    const animate = () => {
+      if (!pausedRef.current) {
+        posRef.current += speed;
+        const halfWidth = track.scrollWidth / 2;
+        if (posRef.current >= halfWidth) posRef.current = 0;
+        track.style.transform = `translateX(-${posRef.current}px)`;
+      }
+      animRef.current = requestAnimationFrame(animate);
+    };
+
+    animRef.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animRef.current);
+  }, []);
+
+  return (
+    <div
+      style={{ overflow: "hidden", width: "100%", paddingTop: 8, paddingBottom: 8 }}
+      onMouseEnter={() => { pausedRef.current = true; }}
+      onMouseLeave={() => { pausedRef.current = false; setHoveredIdx(null); }}
+      onTouchStart={() => { pausedRef.current = true; }}
+      onTouchEnd={() => { pausedRef.current = false; setHoveredIdx(null); }}
+    >
+      <div
+        ref={trackRef}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 36,
+          width: "max-content",
+          willChange: "transform",
+        }}
+      >
+        {doubled.map((logo, i) => {
+          const realIdx = i % logos.length;
+          const isHovered = hoveredIdx === i;
+          return (
+            <div
+              key={i}
+              onMouseEnter={() => { setHoveredIdx(i); pausedRef.current = true; }}
+              onMouseLeave={() => { setHoveredIdx(null); pausedRef.current = false; }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+                cursor: "pointer",
+                transform: "scale(0.8)",
+                transformOrigin: "center",
+                transition: "transform 0.2s",
+              }}
+            >
+              {isHovered ? logosHover[realIdx] : logo}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const Section4 = () => {
   const { t, theme } = useTheme();
   const [hoveredLogo, setHoveredLogo] = useState<number | null>(null);
-  const [hoveredMarquee, setHoveredMarquee] = useState<number | null>(null);
 
   const logos = theme === "dark" ? logosdark : logoslight;
   const logosHover = theme === "dark" ? logosdarkhover : logoslighthover;
@@ -416,7 +492,7 @@ const Section4 = () => {
       {/* ─── DESKTOP (>=768px) ─────────────────────────────────────────── */}
       <div className="hidden md:block" style={{
         position: "relative",
-        zIndex: 1,           // ← ADD THIS
+        zIndex: 1,
         width: "100%",
         background: t.bg,
         height: 996,
@@ -429,15 +505,15 @@ const Section4 = () => {
           <div>
             {/* Headline */}
             <div style={{ width: 653, left: "50%", transform: "translateX(-50%)", top: 20, position: "absolute", textAlign: "center" }}>
-              <span style={{ color: t.text, fontSize: "36px", fontWeight: 300, textTransform: "uppercase", lineHeight: "45px", wordWrap: "break-word" }}>Vingt ans de savoir-faire{" "}</span>
-              <span style={{ color: t.text, fontSize: "36px", fontWeight: 700, textTransform: "uppercase", lineHeight: "45px", wordWrap: "break-word" }}>événementiel</span>
+              <span style={{ color: t.text, fontSize: "42px", fontWeight: 300, textTransform: "uppercase", lineHeight: "45px", wordWrap: "break-word" }}>Vingt ans de savoir-faire{" "}</span>
+              <span style={{ color: t.text, fontSize: "42px", fontWeight: 700, textTransform: "uppercase", lineHeight: "45px", wordWrap: "break-word" }}>événementiel</span>
             </div>
 
             {/* Sub-description */}
             <div style={{ width: 599, left: "50%", transform: "translateX(-50%)", top: 120, position: "absolute", textAlign: "center" }}>
-              <span style={{ color: t.text, fontSize: "14px", fontWeight: 300, lineHeight: "24px", wordWrap: "break-word" }}>Nous avons équipé plus de{" "}</span>
-              <span style={{ color: t.text, fontSize: "14px", fontWeight: 700, lineHeight: "24px", wordWrap: "break-word" }}>trois mille événements</span>
-              <span style={{ color: t.text, fontSize: "14px", fontWeight: 300, lineHeight: "24px", wordWrap: "break-word" }}>{" "}en France et en Europe. Notre inventaire compte plus de dix mille références de matériel professionnel, livré et installé dans toute la région avec une précision sans faille.</span>
+              <span style={{ color: t.text, fontSize: "15px", fontWeight: 300, lineHeight: "24px", wordWrap: "break-word" }}>Nous avons équipé plus de{" "}</span>
+              <span style={{ color: t.text, fontSize: "15px", fontWeight: 700, lineHeight: "24px", wordWrap: "break-word" }}>trois mille événements</span>
+              <span style={{ color: t.text, fontSize: "15px", fontWeight: 300, lineHeight: "24px", wordWrap: "break-word" }}>{" "}en France et en Europe. Notre inventaire compte plus de dix mille références de matériel professionnel, livré et installé dans toute la région avec une précision sans faille.</span>
             </div>
 
             {/* UCPE badge */}
@@ -504,6 +580,7 @@ const Section4 = () => {
                 })}
               </div>
             </div>
+
             <div className="text-[14px]" style={{
               position: "absolute", display: "flex", gap: "16px", alignItems: "center",
               top: 825,
@@ -511,9 +588,11 @@ const Section4 = () => {
               transform: "translateX(-50%)",
             }}>
               <button className="hero-btn-primary-sec4">Contacter nous</button>
-              <button className="hero-btn-secondary-sec4 flex flex-row">Nos équipements <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M9.38672 6.67285C9.48754 6.67285 9.56452 6.70326 9.64258 6.78125L14.5869 11.7256C14.6408 11.7795 14.666 11.8215 14.6777 11.8496V11.8506C14.6925 11.8861 14.7012 11.9259 14.7012 11.9746C14.7012 12.0233 14.6925 12.0631 14.6777 12.0986V12.0996C14.666 12.1277 14.6408 12.1697 14.5869 12.2236L9.61816 17.1924C9.54039 17.2702 9.47325 17.292 9.39258 17.2891C9.29855 17.2856 9.21769 17.2537 9.13184 17.168C9.05371 17.0898 9.02246 17.013 9.02246 16.9121C9.02246 16.8112 9.05371 16.7344 9.13184 16.6562L13.8135 11.9746L9.10645 7.26758C9.02878 7.18988 9.00684 7.12357 9.00977 7.04297C9.01321 6.9487 9.04578 6.86731 9.13184 6.78125C9.20976 6.70344 9.28613 6.67293 9.38672 6.67285Z" fill={t.text} stroke={t.text} />
-              </svg>
+              <button className="hero-btn-secondary-sec4 flex flex-row">
+                Nos équipements{" "}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M9.38672 6.67285C9.48754 6.67285 9.56452 6.70326 9.64258 6.78125L14.5869 11.7256C14.6408 11.7795 14.666 11.8215 14.6777 11.8496V11.8506C14.6925 11.8861 14.7012 11.9259 14.7012 11.9746C14.7012 12.0233 14.6925 12.0631 14.6777 12.0986V12.0996C14.666 12.1277 14.6408 12.1697 14.5869 12.2236L9.61816 17.1924C9.54039 17.2702 9.47325 17.292 9.39258 17.2891C9.29855 17.2856 9.21769 17.2537 9.13184 17.168C9.05371 17.0898 9.02246 17.013 9.02246 16.9121C9.02246 16.8112 9.05371 16.7344 9.13184 16.6562L13.8135 11.9746L9.10645 7.26758C9.02878 7.18988 9.00684 7.12357 9.00977 7.04297C9.01321 6.9487 9.04578 6.86731 9.13184 6.78125C9.20976 6.70344 9.28613 6.67293 9.38672 6.67285Z" fill={t.text} stroke={t.text} />
+                </svg>
               </button>
             </div>
           </div>
@@ -528,7 +607,7 @@ const Section4 = () => {
             right: -550,
             width: 983,
             height: "auto",
-            zIndex: 1000
+            zIndex: 1000,
           }}
         />
       </div>
@@ -608,57 +687,9 @@ const Section4 = () => {
           </div>
         </div>
 
-        {/* Partner logos — 3 rows: 3 / 3 / 2 */}
-        <div style={{ paddingTop: 16, paddingBottom: 32, paddingLeft: 24, paddingRight: 24 }}>
-
-          {/* Row 1 — logos 0..2 */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", marginBottom: 28 }}>
-            {logos.slice(0, 3).map((logo, i) => (
-              <div
-                key={i}
-                onMouseEnter={() => setHoveredMarquee(i)}
-                onMouseLeave={() => setHoveredMarquee(null)}
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.75)", transformOrigin: "center" }}
-              >
-                {hoveredMarquee === i ? logosHover[i] : logo}
-              </div>
-            ))}
-          </div>
-
-          {/* Row 2 — logos 3..5 */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", marginBottom: 28 }}>
-            {logos.slice(3, 6).map((logo, i) => {
-              const idx = i + 3;
-              return (
-                <div
-                  key={idx}
-                  onMouseEnter={() => setHoveredMarquee(idx)}
-                  onMouseLeave={() => setHoveredMarquee(null)}
-                  style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.75)", transformOrigin: "center" }}
-                >
-                  {hoveredMarquee === idx ? logosHover[idx] : logo}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Row 3 — logos 6..7 */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr" }}>
-            {logos.slice(6, 8).map((logo, i) => {
-              const idx = i + 6;
-              return (
-                <div
-                  key={idx}
-                  onMouseEnter={() => setHoveredMarquee(idx)}
-                  onMouseLeave={() => setHoveredMarquee(null)}
-                  style={{ display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transform: "scale(0.75)", transformOrigin: "center" }}
-                >
-                  {hoveredMarquee === idx ? logosHover[idx] : logo}
-                </div>
-              );
-            })}
-          </div>
-
+        {/* ── Infinite marquee slider ── */}
+        <div style={{ paddingTop: 8, paddingBottom: 32 }}>
+          <LogoMarquee logos={logos} logosHover={logosHover} />
         </div>
 
         {/* Buttons */}
