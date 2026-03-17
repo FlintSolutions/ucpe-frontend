@@ -25,7 +25,7 @@ import CataloguePage from "./pages/Products/ProductsPage";
 import ProductDetailPage from "./pages/Products/Productdetailpage";
 import CartPage from "./pages/Cart/CartPage";
 import DevisPage from "./pages/dashboard/Devispage";
-import DevisAdminPage from "./pages/AdminDashboard/pages/DevisAdminPage";
+import DevisAdminPage from "./pages/AdminDashboard/pages/DevisAdminpage";
 
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
