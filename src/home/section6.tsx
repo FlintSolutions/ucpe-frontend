@@ -124,12 +124,12 @@ export default function Section6() {
                     padding: "48px 24px 28px",
                     textAlign: "center",
                 }}>
-                    <div  className="">
+                    {/* <div  className="">
                         <svg width="28" height="28" fill="none">
                             <rect x="8" y="8" width="20" height="20" rx="6" fill="#E3177B" />
                             <rect width="8" height="8" rx="3" fill="#E3177B" />
                         </svg>
-                    </div>
+                    </div> */}
                     <h2 style={{
                         margin: 0,
                         fontFamily: "Urbanist, sans-serif",

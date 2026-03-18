@@ -291,12 +291,12 @@ export default function Section5() {
                     padding: "20% 6% 32px", position: "relative",
                     zIndex: 3,
                 }}>
-                    <div style={{ marginBottom: "12px" }}>
+                    {/* <div style={{ marginBottom: "12px" }}>
                         <svg width="28" height="28" fill="none">
                             <rect x="8" y="8" width="20" height="20" rx="6" fill="#E3177B" />
                             <rect width="8" height="8" rx="3" fill="#E3177B" />
                         </svg>
-                    </div>
+                    </div> */}
                     <h2 style={{ margin: "0 0 12px", lineHeight: 1.05 }}>
                         <span style={{ color: t.text, fontSize: "36px", fontWeight: 600, textTransform: "uppercase", fontFamily: "Urbanist, sans-serif", display: "block", transition: "color 0.3s" }}>Nos derniers</span>
                         <span style={{ color: t.text, fontSize: "36px", fontWeight: 300, textTransform: "uppercase", fontFamily: "Urbanist, sans-serif", display: "block", transition: "color 0.3s" }}>projets</span>
