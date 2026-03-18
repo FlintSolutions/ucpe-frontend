@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
@@ -39,12 +39,24 @@ const NAV = [
 
 const NAVBAR_HEIGHT = 80;
 const SIDEBAR_WIDTH = 240;
+const MOBILE_BREAKPOINT = 768;
+
+function useIsMobile() {
+    const [v, setV] = useState(() => window.innerWidth < MOBILE_BREAKPOINT);
+    useEffect(() => {
+        const fn = () => setV(window.innerWidth < MOBILE_BREAKPOINT);
+        window.addEventListener("resize", fn);
+        return () => window.removeEventListener("resize", fn);
+    }, []);
+    return v;
+}
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const { t } = useTheme();
     const { user, loading } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
+    const isMobile = useIsMobile();
 
     useEffect(() => {
         if (!loading && (!user || user.role === "admin")) {
@@ -63,74 +75,73 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             `}</style>
 
             {/* ══════════════════════════════════════
-                MOBILE — horizontal scrollable tabs
+                MOBILE
             ══════════════════════════════════════ */}
-            <div
-                className="md:hidden"
-                style={{
-                    position: "sticky",
-                    top: `${NAVBAR_HEIGHT}px`,
-                    zIndex: 30,
-                    backgroundColor: t.bg,
-                    borderBottom: `1px solid ${t.line}`,
-                }}
-            >
-                <div
-                    className="mobile-tabs"
-                    style={{
-                        display: "flex",
-                        overflowX: "auto",
-                        scrollbarWidth: "none",
-                        msOverflowStyle: "none",
-                        padding: "0 16px",
-                        gap: "4px",
-                    } as React.CSSProperties}
-                >
-                    {NAV.map(({ to, label, icon }) => {
-                        const active = location.pathname === to;
-                        return (
-                            <Link
-                                key={to}
-                                to={to}
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "7px",
-                                    padding: "14px 12px",
-                                    whiteSpace: "nowrap",
-                                    flexShrink: 0,
-                                    fontSize: "13px",
-                                    fontWeight: active ? 500 : 400,
-                                    color: active ? t.text : t.muted,
-                                    textDecoration: "none",
-                                    fontFamily: "inherit",
-                                    letterSpacing: "0.01em",
-                                    borderBottom: `2px solid ${active ? t.text : "transparent"}`,
-                                    transition: "color 0.15s, border-color 0.15s",
-                                    boxSizing: "border-box",
-                                }}
-                            >
-                                <span style={{ color: active ? t.text : t.muted, flexShrink: 0, display: "flex" }}>
-                                    {icon}
-                                </span>
-                                {label}
-                            </Link>
-                        );
-                    })}
-                </div>
-            </div>
+            {isMobile && (
+                <>
+                    {/* Horizontal tab bar */}
+                    <div style={{
+                        position: "sticky",
+                        top: `${NAVBAR_HEIGHT}px`,
+                        zIndex: 30,
+                        backgroundColor: t.bg,
+                        borderBottom: `1px solid ${t.line}`,
+                    }}>
+                        <div
+                            className="mobile-tabs"
+                            style={{
+                                display: "flex",
+                                overflowX: "auto",
+                                scrollbarWidth: "none",
+                                msOverflowStyle: "none",
+                                padding: "0 16px",
+                                gap: "4px",
+                            } as React.CSSProperties}
+                        >
+                            {NAV.map(({ to, label, icon }) => {
+                                const active = location.pathname === to;
+                                return (
+                                    <Link
+                                        key={to}
+                                        to={to}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "7px",
+                                            padding: "14px 12px",
+                                            whiteSpace: "nowrap",
+                                            flexShrink: 0,
+                                            fontSize: "13px",
+                                            fontWeight: active ? 500 : 400,
+                                            color: active ? t.text : t.muted,
+                                            textDecoration: "none",
+                                            fontFamily: "inherit",
+                                            letterSpacing: "0.01em",
+                                            borderBottom: `2px solid ${active ? t.text : "transparent"}`,
+                                            transition: "color 0.15s, border-color 0.15s",
+                                            boxSizing: "border-box",
+                                        }}
+                                    >
+                                        <span style={{ color: active ? t.text : t.muted, flexShrink: 0, display: "flex" }}>
+                                            {icon}
+                                        </span>
+                                        {label}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </div>
 
-            {/* Mobile content */}
-            <div className="md:hidden">
-                {children}
-            </div>
+                    {/* Mobile page content */}
+                    <div>{children}</div>
+                </>
+            )}
 
             {/* ══════════════════════════════════════
-                DESKTOP — fixed sidebar
+                DESKTOP — sidebar + main
             ══════════════════════════════════════ */}
-            <div
-                className="hidden md:flex"
-                style={{
+            {!isMobile && (
+                <div style={{
                     width: "72.91%",
                     margin: "0 auto",
                     display: "flex",
@@ -139,83 +150,80 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     top: `${NAVBAR_HEIGHT}px`,
                     height: `calc(100vh - ${NAVBAR_HEIGHT}px)`,
                     overflow: "hidden",
-                }}
-            >
-                {/* Sidebar */}
-                <aside
-                    className="sidebar-scroll"
-                    style={{
-                        width: `${SIDEBAR_WIDTH}px`,
-                        flexShrink: 0,
+                }}>
+                    {/* Sidebar */}
+                    <aside
+                        style={{
+                            width: `${SIDEBAR_WIDTH}px`,
+                            flexShrink: 0,
+                            backgroundColor: t.bg,
+                            height: "100%",
+                            overflowY: "hidden",
+                        }}
+                    >
+                        <nav style={{ padding: "24px 12px 16px" }}>
+                            <p style={{
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                letterSpacing: "0.12em",
+                                textTransform: "uppercase",
+                                color: t.muted,
+                                padding: "0 8px",
+                                marginBottom: "8px",
+                                marginTop: "4px",
+                                fontFamily: "inherit",
+                            }}>
+                                Espace client
+                            </p>
+                            {NAV.map(({ to, label, icon }) => {
+                                const active = location.pathname === to;
+                                return (
+                                    <Link
+                                        key={to}
+                                        to={to}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "10px",
+                                            padding: "9px 10px",
+                                            borderRadius: "8px",
+                                            marginBottom: "2px",
+                                            fontSize: "14px",
+                                            fontWeight: active ? 500 : 400,
+                                            color: active ? t.text : t.muted,
+                                            textDecoration: "none",
+                                            fontFamily: "inherit",
+                                            background: active ? t.bg2 : "transparent",
+                                            transition: "background 0.15s, color 0.15s",
+                                            letterSpacing: "0.01em",
+                                        }}
+                                        onMouseEnter={e => {
+                                            if (!active) (e.currentTarget as HTMLElement).style.background = t.bg2;
+                                        }}
+                                        onMouseLeave={e => {
+                                            if (!active) (e.currentTarget as HTMLElement).style.background = "transparent";
+                                        }}
+                                    >
+                                        <span style={{ color: active ? t.text : t.muted, flexShrink: 0 }}>{icon}</span>
+                                        {label}
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+                    </aside>
+
+                    {/* Main — children manage their own scroll */}
+                    <main style={{
+                        flex: 1,
+                        minWidth: 0,
                         backgroundColor: t.bg,
                         height: "100%",
-                        overflowY: "auto",
-                        scrollbarWidth: "none",
-                        msOverflowStyle: "none",
-                    } as React.CSSProperties}
-                >
-                    <nav style={{ padding: "24px 12px 16px" }}>
-                        <p style={{
-                            fontSize: "11px",
-                            fontWeight: 600,
-                            letterSpacing: "0.12em",
-                            textTransform: "uppercase",
-                            color: t.muted,
-                            padding: "0 8px",
-                            marginBottom: "8px",
-                            marginTop: "4px",
-                            fontFamily: "inherit",
-                        }}>
-                            Espace client
-                        </p>
-                        {NAV.map(({ to, label, icon }) => {
-                            const active = location.pathname === to;
-                            return (
-                                <Link
-                                    key={to}
-                                    to={to}
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "10px",
-                                        padding: "9px 10px",
-                                        borderRadius: "8px",
-                                        marginBottom: "2px",
-                                        fontSize: "14px",
-                                        fontWeight: active ? 500 : 400,
-                                        color: active ? t.text : t.muted,
-                                        textDecoration: "none",
-                                        fontFamily: "inherit",
-                                        background: active ? t.bg2 : "transparent",
-                                        transition: "background 0.15s, color 0.15s",
-                                        letterSpacing: "0.01em",
-                                    }}
-                                    onMouseEnter={e => {
-                                        if (!active) (e.currentTarget as HTMLElement).style.background = t.bg2;
-                                    }}
-                                    onMouseLeave={e => {
-                                        if (!active) (e.currentTarget as HTMLElement).style.background = "transparent";
-                                    }}
-                                >
-                                    <span style={{ color: active ? t.text : t.muted, flexShrink: 0 }}>{icon}</span>
-                                    {label}
-                                </Link>
-                            );
-                        })}
-                    </nav>
-                </aside>
-
-                {/* Main content — scrolls independently */}
-                <main style={{
-                    flex: 1,
-                    minWidth: 0,
-                    backgroundColor: t.bg,
-                    height: "100%",
-                    overflowY: "auto",
-                }}>
-                    {children}
-                </main>
-            </div>
+                        overflow: "hidden",
+                    }}>
+                        {children}
+                    </main>
+                </div>
+            )}
 
         </div>
     );

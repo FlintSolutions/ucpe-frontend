@@ -4,8 +4,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { api } from "../../services/api";
 import {
-  ChevronRight, Package, Eye, Loader,
-  AlertCircle, ChevronDown,
+  ChevronRight, Package, Loader, AlertCircle,
+  ShoppingBag, X, Calendar, MapPin, RotateCcw,
 } from "lucide-react";
 import DashboardLayout from "./DashboardLayout";
 
@@ -16,21 +16,48 @@ interface DevisItem {
   title: string;
   price: number;
   quantity: number;
+  images?: string[];
+}
+
+interface DevisDelivery {
+  zone: string;
+  autreDept?: string;
+  date: string;
+  type: "ECO" | "PREMIUM";
+  ecoSlot?: "am" | "pm";
+  heurePremium?: string;
+  lieuNom?: string;
+  lieuAdresse1?: string;
+  lieuCP?: string;
+  lieuVille?: string;
+  lieuContact?: string;
+  lieuTelPortable?: string;
+  installationPar?: string;
+}
+
+interface DevisPickup {
+  date: string;
+  type: "ECO" | "PREMIUM";
+  ecoSlot?: "am" | "pm";
+  heurePremium?: string;
 }
 
 interface Devis {
   id: number;
-  userId: number;
   items: DevisItem[];
   message: string | null;
   status: "pending" | "processing" | "sent" | "rejected";
   adminNote: string | null;
+  dateEvenement: string | null;
+  nombreJours: number | null;
+  delivery: DevisDelivery | null;
+  pickup: DevisPickup | null;
+  codePromo: string | null;
+  totalFinal: number | null;
   createdAt: string;
-  updatedAt: string;
 }
 
 const MOBILE_BREAKPOINT = 768;
-
 function useIsMobile() {
   const [v, setV] = useState(() => window.innerWidth < MOBILE_BREAKPOINT);
   useEffect(() => {
@@ -45,410 +72,260 @@ function fmtPrice(p: number | null) {
   return p == null || isNaN(p) ? "—" : `${p.toFixed(2)} €`;
 }
 
-function fmtDate(dateStr: string) {
-  const date = new Date(dateStr);
+function fmtDate(s: string) {
   return new Intl.DateTimeFormat("fr-FR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  }).format(new Date(s));
 }
 
-function getStatusBadge(status: string) {
-  const styles = {
-    pending: { bg: "#fef3c7", text: "#92400e", label: "En attente" },
-    processing: { bg: "#dbeafe", text: "#1e40af", label: "En cours" },
-    sent: { bg: "#dcfce7", text: "#166534", label: "Envoyé" },
-    rejected: { bg: "#fee2e2", text: "#991b1b", label: "Rejeté" },
-  };
-  const style = styles[status as keyof typeof styles] || styles.pending;
-  return { ...style };
+function fmtDay(s: string | null) {
+  if (!s) return "—";
+  try {
+    return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(s));
+  } catch { return s; }
 }
 
-function DevisCard({ 
-  devis, 
-  isExpanded,
-  onToggle, 
-  t 
-}: { 
-  devis: Devis;
-  isExpanded: boolean;
-  onToggle: () => void; 
-  t: ThemeTokens 
-}) {
-  const statusInfo = getStatusBadge(devis.status);
-  const total = devis.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+function zoneLabel(d: DevisDelivery | null) {
+  if (!d) return "—";
+  if (d.zone === "paris") return "Paris-RP";
+  if (d.zone === "oise") return "Oise";
+  if (d.zone === "enlevement") return "Enlèvement (95)";
+  return d.autreDept ? `Dépt. ${d.autreDept}` : "Autre dépt.";
+}
 
+function slotLabel(type: "ECO" | "PREMIUM", slot?: string, heure?: string) {
+  if (type === "ECO") return `Économique — ${slot === "am" ? "09h–13h" : "13h–18h"}`;
+  return `Premium — ${heure ? `${heure}h00` : "—"}`;
+}
+
+function DRow({ label, value, t }: { label: string; value: string; t: ThemeTokens }) {
   return (
-    <div style={{
-      background: t.surface,
-      border: `1px solid ${t.line}`,
-      borderRadius: "12px",
-      overflow: "hidden",
-      transition: "all .15s",
-    }}>
-      {/* Card Header - Always visible */}
-      <div style={{
-        padding: "20px",
-        display: "grid",
-        gridTemplateColumns: "1fr auto",
-        gap: "16px",
-        alignItems: "center",
-        transition: "all .15s",
-      }}
-        onMouseEnter={e => {
-          if (!isExpanded) {
-            (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(0,0,0,0.08)";
-            (e.currentTarget as HTMLElement).style.backgroundColor = t.bg2;
-          }
-        }}
-        onMouseLeave={e => {
-          (e.currentTarget as HTMLElement).style.boxShadow = "none";
-          (e.currentTarget as HTMLElement).style.backgroundColor = t.surface;
-        }}>
-        {/* Info */}
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-            <h3 style={{ margin: "0", fontSize: "16px", fontWeight: 700, color: t.text }}>
-              Demande #{devis.id}
-            </h3>
-            <span
-              style={{
-                fontSize: "11px",
-                fontWeight: 700,
-                padding: "4px 10px",
-                borderRadius: "6px",
-                backgroundColor: statusInfo.bg,
-                color: statusInfo.text,
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-              }}
-            >
-              {statusInfo.label}
-            </span>
-          </div>
-          <p style={{ margin: "0 0 12px", fontSize: "13px", color: t.muted }}>
-            {devis.items.length} article{devis.items.length > 1 ? "s" : ""} • {fmtDate(devis.createdAt)}
-          </p>
-          <p style={{ margin: "0", fontSize: "14px", fontWeight: 700, color: t.text }}>
-            Total: <span style={{ color: t.text }}>{fmtPrice(total)}</span>
-          </p>
-        </div>
-
-        {/* Action Button */}
-        <button
-          onClick={onToggle}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "10px 16px",
-            borderRadius: "8px",
-            border: `1px solid ${t.line}`,
-            background: t.surface,
-            color: t.text,
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: "pointer",
-            fontFamily: "inherit",
-            transition: "all .15s",
-            whiteSpace: "nowrap",
-          }}
-          onMouseEnter={e => {
-            (e.currentTarget as HTMLElement).style.borderColor = t.text;
-            (e.currentTarget as HTMLElement).style.background = t.bg2;
-          }}
-          onMouseLeave={e => {
-            (e.currentTarget as HTMLElement).style.borderColor = t.line;
-            (e.currentTarget as HTMLElement).style.background = t.surface;
-          }}>
-          {isExpanded ? (
-            <>
-              <ChevronDown size={14} style={{ transform: "rotate(180deg)" }} />
-              Masquer détails
-            </>
-          ) : (
-            <>
-              <Eye size={14} />
-              Voir détails
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Expanded Details Section */}
-      {isExpanded && (
-        <div style={{
-          padding: "20px",
-          borderTop: `1px solid ${t.line}`,
-          backgroundColor: t.bg,
-        }}>
-          {/* Items list */}
-          <div style={{ marginBottom: "24px" }}>
-            <h3 style={{ fontSize: "13px", fontWeight: 700, color: t.muted, marginBottom: "12px", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-              Articles
-            </h3>
-            {devis.items.map((item, idx) => (
-              <div key={idx} style={{
-                display: "grid",
-                gridTemplateColumns: "1fr auto auto",
-                gap: "12px",
-                padding: "12px 0",
-                borderBottom: `1px solid ${t.line}`,
-                alignItems: "center",
-              }}>
-                <div>
-                  <p style={{ margin: "0", fontSize: "13px", fontWeight: 600, color: t.text }}>
-                    {item.title}
-                  </p>
-                  <p style={{ margin: "4px 0 0", fontSize: "12px", color: t.muted }}>
-                    {item.quantity}x @ {fmtPrice(item.price)}
-                  </p>
-                </div>
-                <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: t.text }}>
-                  {fmtPrice(item.price * item.quantity)}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Total */}
-          <div style={{
-            padding: "16px 0",
-            borderTop: `2px solid ${t.line}`,
-            marginBottom: "24px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}>
-            <span style={{ fontSize: "14px", fontWeight: 700, color: t.text }}>Total</span>
-            <span style={{ fontSize: "18px", fontWeight: 800, color: t.text }}>
-              {fmtPrice(total)}
-            </span>
-          </div>
-
-          {/* Admin note */}
-          {devis.adminNote && (
-            <div style={{
-              padding: "12px 16px",
-              backgroundColor: t.surface,
-              borderRadius: "8px",
-              marginBottom: "24px",
-              borderLeft: `4px solid #f59e0b`,
-            }}>
-              <p style={{ margin: "0 0 6px", fontSize: "12px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                message
-              </p>
-              <p style={{ margin: "0", fontSize: "13px", color: t.text, lineHeight: 1.6 }}>
-                {devis.adminNote}
-              </p>
-            </div>
-          )}
-
-          {/* Message */}
-          {devis.message && (
-            <div style={{
-              padding: "12px 16px",
-              backgroundColor: t.surface,
-              borderRadius: "8px",
-              borderLeft: `4px solid #16a34a`,
-            }}>
-              <p style={{ margin: "0 0 6px", fontSize: "12px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Votre message
-              </p>
-              <p style={{ margin: "0", fontSize: "13px", color: t.text, lineHeight: 1.6 }}>
-                {devis.message}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+    <div style={{ display: "flex", gap: "6px", marginBottom: "5px" }}>
+      <span style={{ fontSize: "12px", color: t.muted, flexShrink: 0, minWidth: "80px" }}>{label}</span>
+      <span style={{ fontSize: "12px", color: t.text, fontWeight: 500, lineHeight: 1.4 }}>{value}</span>
     </div>
   );
 }
 
-function DevisMobileCard({ 
-  devis, 
-  isExpanded,
-  onToggle, 
-  t 
-}: { 
-  devis: Devis;
-  isExpanded: boolean;
-  onToggle: () => void; 
-  t: ThemeTokens 
-}) {
-  const statusInfo = getStatusBadge(devis.status);
-  const total = devis.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+function DSection({ title, children, t }: { title: string; children: React.ReactNode; t: ThemeTokens }) {
+  return (
+    <div style={{ marginBottom: "14px" }}>
+      <div style={{
+        fontSize: "10px", fontWeight: 700, color: t.muted,
+        textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "7px",
+      }}>{title}</div>
+      <div style={{ background: t.bg, borderRadius: "7px", padding: "10px 12px" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ── Detail panel ──────────────────────────────────────────────────────────────
+function DevisDetail({ devis, onClose, t }: { devis: Devis; onClose: () => void; t: ThemeTokens }) {
+  const API = import.meta.env.VITE_API_URL ?? "";
+  const totalProduits = devis.items.reduce((s, i) => s + i.price * i.quantity, 0);
 
   return (
-    <div style={{
-      background: t.surface,
-      border: `1px solid ${t.line}`,
-      borderRadius: "12px",
-      overflow: "hidden",
-    }}>
-      {/* Card Header - Always visible */}
+    <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+      {/* Header */}
       <div style={{
-        padding: "16px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "12px",
+        padding: "10px 14px", borderBottom: `1px solid ${t.line}`,
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        flexShrink: 0, background: t.bg,
       }}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-              <h3 style={{ margin: "0", fontSize: "14px", fontWeight: 700, color: t.text }}>
-                Demande #{devis.id}
-              </h3>
-              <span
-                style={{
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  padding: "3px 8px",
-                  borderRadius: "4px",
-                  backgroundColor: statusInfo.bg,
-                  color: statusInfo.text,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                }}
-              >
-                {statusInfo.label}
-              </span>
-            </div>
-            <p style={{ margin: "0", fontSize: "12px", color: t.muted }}>
-              {devis.items.length} article{devis.items.length > 1 ? "s" : ""} • {fmtDate(devis.createdAt)}
-            </p>
-          </div>
-          <p style={{ margin: "0", fontSize: "14px", fontWeight: 700, color: t.text, whiteSpace: "nowrap" }}>
-            {fmtPrice(total)}
-          </p>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <span style={{ fontSize: "14px", fontWeight: 700, color: t.text }}>Demande #{devis.id}</span>
+          <span style={{ fontSize: "11px", color: t.muted }}>{fmtDate(devis.createdAt)}</span>
         </div>
-
-        <button
-          onClick={onToggle}
-          style={{
-            width: "100%",
-            padding: "10px 12px",
-            borderRadius: "8px",
-            border: `1px solid ${t.line}`,
-            background: t.bg,
-            color: t.text,
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: "pointer",
-            fontFamily: "inherit",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "6px",
-          }}>
-          {isExpanded ? (
-            <>
-              <ChevronDown size={14} style={{ transform: "rotate(180deg)" }} />
-              Masquer détails
-            </>
-          ) : (
-            <>
-              <Eye size={14} />
-              Voir détails
-            </>
-          )}
+        <button onClick={onClose} style={{
+          width: "26px", height: "26px", borderRadius: "6px",
+          border: `1px solid ${t.line}`, background: "transparent",
+          cursor: "pointer", display: "flex", alignItems: "center",
+          justifyContent: "center", color: t.muted, transition: "all .12s",
+        }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = t.text; (e.currentTarget as HTMLElement).style.color = t.text; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; }}
+        >
+          <X size={13} />
         </button>
       </div>
 
-      {/* Expanded Details Section */}
-      {isExpanded && (
-        <div style={{
-          padding: "16px",
-          borderTop: `1px solid ${t.line}`,
-          backgroundColor: t.bg,
-        }}>
-          {/* Items list */}
-          <div style={{ marginBottom: "20px" }}>
-            <h3 style={{ fontSize: "12px", fontWeight: 700, color: t.muted, marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-              Articles
-            </h3>
-            {devis.items.map((item, idx) => (
-              <div key={idx} style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "6px",
-                padding: "10px 0",
-                borderBottom: `1px solid ${t.line}`,
+      {/* Scrollable body */}
+      <div className="devis-scroll" style={{ flex: 1, overflowY: "auto", padding: "14px" }}>
+
+        {/* Articles */}
+        <DSection title="Articles" t={t}>
+          {devis.items.map((item, idx) => (
+            <div key={idx} style={{
+              display: "flex", alignItems: "center", gap: "10px",
+              paddingBottom: idx < devis.items.length - 1 ? "8px" : 0,
+              marginBottom: idx < devis.items.length - 1 ? "8px" : 0,
+              borderBottom: idx < devis.items.length - 1 ? `1px solid ${t.line}` : "none",
+            }}>
+              <div style={{
+                width: "40px", height: "40px", borderRadius: "6px", flexShrink: 0,
+                overflow: "hidden", background: t.bg2, border: `1px solid ${t.line}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
               }}>
-                <div>
-                  <p style={{ margin: "0", fontSize: "12px", fontWeight: 600, color: t.text }}>
-                    {item.title}
-                  </p>
-                  <p style={{ margin: "4px 0 0", fontSize: "11px", color: t.muted }}>
-                    {item.quantity}x @ {fmtPrice(item.price)}
-                  </p>
-                </div>
-                <p style={{ margin: 0, fontSize: "12px", fontWeight: 600, color: t.text, textAlign: "right" }}>
-                  {fmtPrice(item.price * item.quantity)}
-                </p>
+                {item.images?.[0]
+                  ? <img src={`${API}${item.images[0]}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={item.title} />
+                  : <Package size={16} color={t.muted} />}
               </div>
-            ))}
-          </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: "12px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</div>
+                <div style={{ fontSize: "11px", color: t.muted }}>{item.quantity} × {fmtPrice(item.price)}</div>
+              </div>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: t.text, flexShrink: 0 }}>{fmtPrice(item.price * item.quantity)}</div>
+            </div>
+          ))}
 
-          {/* Total */}
+          {/* Total estimé des produits */}
           <div style={{
-            padding: "12px 0",
-            borderTop: `2px solid ${t.line}`,
-            marginBottom: "20px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
+            display: "flex", justifyContent: "space-between",
+            paddingTop: "10px", marginTop: "4px", borderTop: `1px solid ${t.line}`,
           }}>
-            <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>Total</span>
-            <span style={{ fontSize: "16px", fontWeight: 800, color: t.text }}>
-              {fmtPrice(total)}
-            </span>
+            <span style={{ fontSize: "12px", fontWeight: 600, color: t.muted }}>Total estimé des produits</span>
+            <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>{fmtPrice(totalProduits)}</span>
           </div>
 
-          {/* Admin note */}
-          {devis.adminNote && (
+          {/* Total final — only shown when admin has set it */}
+          {devis.totalFinal != null && (
             <div style={{
-              padding: "10px 12px",
-              backgroundColor: t.surface,
-              borderRadius: "6px",
-              marginBottom: "12px",
-              borderLeft: `3px solid #f59e0b`,
+              display: "flex", justifyContent: "space-between", alignItems: "center",
+              paddingTop: "10px", marginTop: "8px", borderTop: `2px solid ${t.text}`,
             }}>
-              <p style={{ margin: "0 0 4px", fontSize: "11px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Note
-              </p>
-              <p style={{ margin: "0", fontSize: "12px", color: t.text, lineHeight: 1.5 }}>
-                {devis.adminNote}
-              </p>
+              <div>
+                <span style={{ fontSize: "13px", fontWeight: 800, color: t.text }}>Total final</span>
+                <span style={{ fontSize: "10px", color: t.muted, marginLeft: "6px" }}>(établi par notre équipe)</span>
+              </div>
+              <span style={{ fontSize: "16px", fontWeight: 800, color: t.text }}>{fmtPrice(devis.totalFinal)}</span>
             </div>
           )}
+        </DSection>
 
-          {/* Message */}
-          {devis.message && (
-            <div style={{
-              padding: "10px 12px",
-              backgroundColor: t.surface,
-              borderRadius: "6px",
-              borderLeft: `3px solid #16a34a`,
-            }}>
-              <p style={{ margin: "0 0 4px", fontSize: "11px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Message
-              </p>
-              <p style={{ margin: "0", fontSize: "12px", color: t.text, lineHeight: 1.5 }}>
-                {devis.message}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+        {/* Événement */}
+        {(devis.dateEvenement || devis.nombreJours) && (
+          <DSection title="Événement" t={t}>
+            {devis.dateEvenement && <DRow label="Date" value={fmtDay(devis.dateEvenement)} t={t} />}
+            {devis.nombreJours != null && <DRow label="Durée" value={`${devis.nombreJours} jour${devis.nombreJours > 1 ? "s" : ""}`} t={t} />}
+          </DSection>
+        )}
+
+        {/* Livraison */}
+        {devis.delivery && (
+          <DSection title={`Livraison — ${zoneLabel(devis.delivery)}`} t={t}>
+            <DRow label="Date" value={fmtDay(devis.delivery.date)} t={t} />
+            <DRow label="Type" value={slotLabel(devis.delivery.type, devis.delivery.ecoSlot, devis.delivery.heurePremium)} t={t} />
+            {devis.delivery.lieuNom && (
+              <DRow label="Lieu" value={[devis.delivery.lieuNom, devis.delivery.lieuAdresse1, `${devis.delivery.lieuCP || ""} ${devis.delivery.lieuVille || ""}`.trim()].filter(Boolean).join(", ")} t={t} />
+            )}
+            {devis.delivery.lieuContact && (
+              <DRow label="Contact" value={[devis.delivery.lieuContact, devis.delivery.lieuTelPortable].filter(Boolean).join(" — ")} t={t} />
+            )}
+            {devis.delivery.installationPar && devis.delivery.installationPar !== "none" && (
+              <DRow label="Installation" value={devis.delivery.installationPar === "pro" ? "Par Solutions-Événements" : "Par vos soins"} t={t} />
+            )}
+          </DSection>
+        )}
+
+        {/* Reprise */}
+        {devis.pickup && (
+          <DSection title="Reprise" t={t}>
+            <DRow label="Date" value={fmtDay(devis.pickup.date)} t={t} />
+            <DRow label="Type" value={slotLabel(devis.pickup.type, devis.pickup.ecoSlot, devis.pickup.heurePremium)} t={t} />
+          </DSection>
+        )}
+
+        {/* Admin note */}
+        {devis.adminNote && (
+          <div style={{ padding: "10px 12px", background: t.bg , borderRadius: "7px",  marginBottom: "14px" }}>
+            <div style={{ fontSize: "10px", fontWeight: 700, color: "#92400e", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: "5px" }}>Message de l'équipe</div>
+            <p style={{ margin: 0, fontSize: "12px", color: "#92400e", lineHeight: 1.6 }}>{devis.adminNote}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
+// ── List row ──────────────────────────────────────────────────────────────────
+function DevisRow({ devis, isSelected, onClick, t }: {
+  devis: Devis; isSelected: boolean; onClick: () => void; t: ThemeTokens;
+}) {
+  const total = devis.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const API = import.meta.env.VITE_API_URL ?? "";
+  const firstImage = devis.items.find(i => i.images?.[0])?.images?.[0];
+
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        display: "flex", alignItems: "center", gap: "12px",
+        padding: "12px 16px", cursor: "pointer",
+        borderBottom: `1px solid ${t.line}`,
+        background: isSelected ? t.bg2 : t.surface,
+        borderLeft: `3px solid ${isSelected ? t.text : "transparent"}`,
+        transition: "background .12s",
+      }}
+      onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = t.bg; }}
+      onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = t.surface; }}
+    >
+      <div style={{
+        width: "48px", height: "48px", borderRadius: "8px", flexShrink: 0,
+        overflow: "hidden", background: t.bg2, border: `1px solid ${t.line}`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+      }}>
+        {firstImage
+          ? <img src={`${API}${firstImage}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+          : <Package size={20} color={t.muted} />}
+      </div>
+
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "3px" }}>
+          <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>Demande #{devis.id}</span>
+          <span style={{ fontSize: "11px", color: t.muted }}>
+            {devis.items.length} article{devis.items.length > 1 ? "s" : ""}
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          {devis.dateEvenement && (
+            <span style={{ fontSize: "11px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}>
+              <Calendar size={10} /> {fmtDay(devis.dateEvenement)}
+            </span>
+          )}
+          {devis.delivery && (
+            <span style={{ fontSize: "11px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}>
+              <MapPin size={10} /> {zoneLabel(devis.delivery)}
+            </span>
+          )}
+          {devis.pickup && (
+            <span style={{ fontSize: "11px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}>
+              <RotateCcw size={10} /> {fmtDay(devis.pickup.date)}
+            </span>
+          )}
+        </div>
+        <div style={{ fontSize: "10px", color: t.muted, marginTop: "3px" }}>{fmtDate(devis.createdAt)}</div>
+      </div>
+
+      <div style={{ flexShrink: 0, textAlign: "right" }}>
+        {/* Show totalFinal if set, otherwise show product total */}
+        <div style={{ fontSize: "14px", fontWeight: 800, color: t.text }}>
+          {devis.totalFinal != null ? fmtPrice(devis.totalFinal) : fmtPrice(total)}
+        </div>
+        {devis.totalFinal != null && (
+          <div style={{ fontSize: "9px", color: t.muted, marginTop: "1px" }}>total final</div>
+        )}
+        <div style={{ fontSize: "10px", color: t.muted, marginTop: "2px" }}>
+          {isSelected ? "Ouvert" : "Voir →"}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 export default function DevisPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -458,129 +335,176 @@ export default function DevisPage() {
   const [devisList, setDevisList] = useState<Devis[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/login");
-      return;
-    }
-
-    const fetchDevis = async () => {
-      setLoading(true);
-      setError(null);
+    if (!user) { navigate("/login"); return; }
+    (async () => {
+      setLoading(true); setError(null);
       try {
         const res = await api.get<{ success: boolean; data: Devis[] }>("/api/devis/me");
         setDevisList(res.data ?? []);
-      } catch (err) {
-        console.error("Failed to fetch devis:", err);
+      } catch {
         setError("Impossible de charger vos demandes de devis");
       } finally {
         setLoading(false);
       }
-    };
-
-    fetchDevis();
+    })();
   }, [user, navigate]);
 
+  const selectedDevis = devisList.find(d => d.id === selectedId) ?? null;
+  const isOpen = selectedDevis !== null;
+
   const content = (
-    <div style={{ padding: "32px 24px 80px" }}>
-      {/* Header */}
-      <div style={{ marginBottom: "28px" }}>
-        <h1 style={{ margin: "0 0 8px", fontSize: "22px", fontWeight: 700, color: t.text, letterSpacing: "-0.03em" }}>
+    <div style={{ padding: "14px 16px 0", display: "flex", flexDirection: "column", height: "650px", overflow: "hidden" }}>
+
+      <div style={{ marginBottom: "10px", flexShrink: 0 }}>
+        <h1 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: t.text, letterSpacing: "-0.02em" }}>
           Mes demandes de devis
+          {!loading && devisList.length > 0 && (
+            <span style={{ fontSize: "12px", fontWeight: 400, color: t.muted, marginLeft: "10px" }}>
+              {devisList.length} demande{devisList.length > 1 ? "s" : ""}
+            </span>
+          )}
         </h1>
-        <p style={{ margin: "0", fontSize: "13px", color: t.muted }}>
-          Consultez et suivez l'état de vos demandes de devis
-        </p>
       </div>
 
-      <div style={{ maxWidth: "640px" }}>
-        {loading ? (
-        <div style={{ padding: "60px 0", textAlign: "center" }}>
-          <Loader size={40} color={t.muted} style={{ margin: "0 auto 20px", animation: "spin 1s linear infinite" }} />
-          <p style={{ fontSize: "14px", color: t.muted }}>Chargement de vos demandes...</p>
-          <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+      {loading ? (
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ textAlign: "center" }}>
+            <Loader size={28} color={t.muted} style={{ margin: "0 auto 10px", animation: "spin 1s linear infinite", display: "block" }} />
+            <p style={{ fontSize: "12px", color: t.muted, margin: 0 }}>Chargement…</p>
+            <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
+          </div>
         </div>
       ) : error ? (
-        <div style={{
-          padding: "32px",
-          background: t.surface,
-          border: `1px solid #e53535`,
-          borderRadius: "12px",
-          display: "flex",
-          alignItems: "center",
-          gap: "16px",
-        }}>
-          <AlertCircle size={24} color="#e53535" style={{ flexShrink: 0 }} />
-          <p style={{ margin: "0", fontSize: "14px", color: "#e53535" }}>{error}</p>
+        <div style={{ padding: "12px 14px", background: t.surface, border: `1px solid #e53535`, borderRadius: "8px", display: "flex", gap: "10px", alignItems: "center" }}>
+          <AlertCircle size={16} color="#e53535" style={{ flexShrink: 0 }} />
+          <p style={{ margin: 0, fontSize: "12px", color: "#e53535" }}>{error}</p>
         </div>
       ) : devisList.length === 0 ? (
-        <div style={{
-          padding: "80px 0",
-          textAlign: "center",
-          background: t.surface,
-          border: `1px solid ${t.line}`,
-          borderRadius: "12px",
-        }}>
-          <Package size={48} color={t.muted} style={{ margin: "0 auto 20px" }} />
-          <p style={{ margin: "0 0 8px", fontSize: "16px", fontWeight: 700, color: t.text }}>
-            Aucune demande de devis
-          </p>
-          <p style={{ margin: "0 0 20px", fontSize: "13px", color: t.muted }}>
-            Vous n'avez pas encore soumis de demande de devis
-          </p>
-          <button
-            onClick={() => navigate("/products")}
-            style={{
-              padding: "10px 24px",
-              borderRadius: "8px",
-              border: "none",
-              background: t.text,
-              color: t.surface,
-              fontSize: "13px",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontFamily: "inherit",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            Explorer les produits
-            <ChevronRight size={14} />
-          </button>
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ textAlign: "center" }}>
+            <ShoppingBag size={36} color={t.muted} style={{ margin: "0 auto 12px", display: "block", opacity: 0.4 }} />
+            <p style={{ margin: "0 0 4px", fontSize: "14px", fontWeight: 700, color: t.text }}>Aucune demande</p>
+            <p style={{ margin: "0 0 16px", fontSize: "12px", color: t.muted }}>Vous n'avez pas encore soumis de demande de devis</p>
+            <button onClick={() => navigate("/products")} style={{
+              padding: "8px 18px", borderRadius: "7px", border: "none", background: t.text,
+              color: t.surface, fontSize: "12px", fontWeight: 700, cursor: "pointer",
+              fontFamily: "inherit", display: "inline-flex", alignItems: "center", gap: "5px",
+            }}>
+              Explorer les produits <ChevronRight size={12} />
+            </button>
+          </div>
+        </div>
+      ) : isMobile ? (
+        <div style={{ flex: 1, overflowY: "auto", paddingBottom: "24px" }}>
+          <div style={{ border: `1px solid ${t.line}`, borderRadius: "10px", overflow: "hidden", background: t.surface }}>
+            {devisList.map((d, idx) => {
+              const isLast = idx === devisList.length - 1;
+              const isExp = selectedId === d.id;
+              const total = d.items.reduce((s, i) => s + i.price * i.quantity, 0);
+              const API = import.meta.env.VITE_API_URL ?? "";
+              const firstImage = d.items.find(i => i.images?.[0])?.images?.[0];
+              return (
+                <div key={d.id} style={{ borderBottom: isLast ? "none" : `1px solid ${t.line}` }}>
+                  <div onClick={() => setSelectedId(isExp ? null : d.id)} style={{
+                    display: "flex", alignItems: "center", gap: "10px",
+                    padding: "11px 13px", cursor: "pointer",
+                    background: isExp ? t.bg2 : t.surface,
+                    borderLeft: `3px solid ${isExp ? t.text : "transparent"}`,
+                  }}>
+                    <div style={{
+                      width: "40px", height: "40px", borderRadius: "7px", flexShrink: 0,
+                      overflow: "hidden", background: t.bg2, border: `1px solid ${t.line}`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                    }}>
+                      {firstImage
+                        ? <img src={`${API}${firstImage}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                        : <Package size={16} color={t.muted} />}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>Demande #{d.id}</div>
+                      <div style={{ fontSize: "11px", color: t.muted }}>
+                        {d.items.length} article{d.items.length > 1 ? "s" : ""}
+                        {d.dateEvenement ? ` · ${fmtDay(d.dateEvenement)}` : ""}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "right", flexShrink: 0 }}>
+                      <div style={{ fontSize: "13px", fontWeight: 800, color: t.text }}>
+                        {d.totalFinal != null ? fmtPrice(d.totalFinal) : fmtPrice(total)}
+                      </div>
+                      <div style={{ fontSize: "10px", color: t.muted, marginTop: "2px" }}>{isExp ? "▲" : "▼"}</div>
+                    </div>
+                  </div>
+                  {isExp && (
+                    <div style={{ borderTop: `1px solid ${t.line}` }}>
+                      <DevisDetail devis={d} onClose={() => setSelectedId(null)} t={t} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {devisList.map(devis => 
-            isMobile ? (
-              <DevisMobileCard
-                key={devis.id}
-                devis={devis}
-                isExpanded={expandedId === devis.id}
-                onToggle={() => setExpandedId(expandedId === devis.id ? null : devis.id)}
-                t={t}
-              />
-            ) : (
-              <DevisCard
-                key={devis.id}
-                devis={devis}
-                isExpanded={expandedId === devis.id}
-                onToggle={() => setExpandedId(expandedId === devis.id ? null : devis.id)}
-                t={t}
-              />
-            )
-          )}
+        <div style={{ flex: 1, display: "flex", gap: "4%", minHeight: 0, overflow: "hidden" }}>
+          {/* List panel */}
+          <div style={{
+            flex: isOpen ? "0 0 48%" : "0 0 100%",
+            transition: "flex .25s ease",
+            overflow: "hidden",
+            display: "flex", flexDirection: "column",
+            border: `1px solid ${t.line}`, borderRadius: "10px",
+            background: t.surface, minHeight: 0,
+          }}>
+            <div style={{
+              padding: "8px 16px", borderBottom: `1px solid ${t.line}`,
+              fontSize: "10px", fontWeight: 700, color: t.muted,
+              textTransform: "uppercase", letterSpacing: "0.07em",
+              background: t.bg, flexShrink: 0,
+            }}>
+              {devisList.length} demande{devisList.length > 1 ? "s" : ""}
+            </div>
+            <div className="devis-scroll" style={{ flex: 1, overflowY: "auto" }}>
+              {devisList.map(d => (
+                <DevisRow
+                  key={d.id} devis={d}
+                  isSelected={selectedId === d.id}
+                  onClick={() => setSelectedId(selectedId === d.id ? null : d.id)}
+                  t={t}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Detail panel */}
+          <div style={{
+            flex: isOpen ? "0 0 48%" : "0 0 0%",
+            transition: "flex .25s ease",
+            overflow: "hidden",
+            border: isOpen ? `1px solid ${t.line}` : "none",
+            borderRadius: "10px",
+            background: t.surface,
+            minHeight: 0,
+            opacity: isOpen ? 1 : 0,
+          }}>
+            {selectedDevis && (
+              <DevisDetail devis={selectedDevis} onClose={() => setSelectedId(null)} t={t} />
+            )}
+          </div>
         </div>
       )}
-      </div>
     </div>
   );
 
   return (
-    <DashboardLayout>
-      {content}
-    </DashboardLayout>
+    <>
+      <style>{`
+        .devis-scroll::-webkit-scrollbar { display: none; }
+        .devis-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
+      <DashboardLayout>{content}</DashboardLayout>
+    </>
   );
 }

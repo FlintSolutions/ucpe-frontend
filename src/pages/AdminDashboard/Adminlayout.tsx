@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
+import { api } from "../../services/api";
 import logoDark from "../../assets/logodark.webp";
 import logoLight from "../../assets/logolight.webp";
 import {
@@ -17,20 +18,22 @@ import {
   ChevronRight,
   Layers2,
   Mail,
+  ImageIcon,
 } from "lucide-react";
 
 // ─── Nav items ────────────────────────────────────────────────────────────────
-export type NavKey = "overview" | "users" | "products" | "devis" | "categories" | "variants" | "contact";
+export type NavKey = "overview" | "users" | "products" | "devis" | "categories" | "variants" | "contact" | "inspiration";
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const SIDENAV: { key: NavKey; title: string; path: string; icon: React.ReactNode }[] = [
-  { key: "overview",   title: "Tableau de bord", path: "/",           icon: <LayoutDashboard size={16} /> },
-  { key: "users",      title: "Utilisateurs",    path: "/users",      icon: <Users size={16} /> },
-  { key: "products",   title: "Produits",        path: "/products",   icon: <Package size={16} /> },
-  { key: "categories", title: "Catégories",      path: "/categories", icon: <Tag size={16} /> },
-  { key: "variants",   title: "Variantes",       path: "/variants",   icon: <Layers2 size={16} /> },
-  { key: "devis",      title: "Devis",           path: "/devis",      icon: <FileText size={16} /> },
-  { key: "contact",    title: "Contact",         path: "/contact",    icon: <Mail size={16} /> },
+export const SIDENAV: { key: NavKey; title: string; path: string; icon: React.ReactNode; badge?: string }[] = [
+  { key: "overview",    title: "Tableau de bord", path: "/",             icon: <LayoutDashboard size={16} /> },
+  { key: "users",       title: "Utilisateurs",    path: "/users",        icon: <Users size={16} /> },
+  { key: "products",    title: "Produits",        path: "/products",     icon: <Package size={16} /> },
+  { key: "categories",  title: "Catégories",      path: "/categories",   icon: <Tag size={16} /> },
+  { key: "variants",    title: "Variantes",       path: "/variants",     icon: <Layers2 size={16} /> },
+  { key: "devis",       title: "Devis",           path: "/devis",        icon: <FileText size={16} /> },
+  { key: "contact",     title: "Contact",         path: "/contact",      icon: <Mail size={16} /> },
+  { key: "inspiration", title: "Inspiration",     path: "/inspiration",  icon: <ImageIcon size={16} /> },
 ];
 
 // ─── Theme toggle ─────────────────────────────────────────────────────────────
@@ -71,10 +74,24 @@ export default function AdminLayout() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) navigate("/login", { replace: true });
   }, [user, loading, navigate]);
+
+  // Poll unread contact messages every 60s
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
+    const fetch = () =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      api.get<any>("/api/contact/unread-count")
+        .then(res => setUnreadCount(res.data?.count ?? 0))
+        .catch(() => {});
+    fetch();
+    const interval = setInterval(fetch, 60_000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   if (loading || !user || user.role !== "admin") return null;
 
@@ -127,42 +144,23 @@ export default function AdminLayout() {
 
           {/* ── User block ── */}
           <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
-
-            {/* Name + role — text only, no box */}
             <div style={{ textAlign: "right", lineHeight: 1.4 }}>
               <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap" }}>
                 {user.firstName} {user.lastName}
               </div>
-              {/* Role as plain muted uppercase text — no border, no background */}
               <div style={{
-                fontSize: "10px",
-                fontWeight: 500,
-                color: t.muted,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
+                fontSize: "10px", fontWeight: 500, color: t.muted,
+                letterSpacing: "0.08em", textTransform: "uppercase",
               }}>
                 Administrateur
               </div>
             </div>
-
-            {/* Separator */}
             <div style={{ width: "1px", height: "24px", background: t.line, flexShrink: 0 }} />
-
-            {/* Avatar — monogram only, no border gimmicks */}
             <div style={{
-              width: "32px",
-              height: "32px",
-              borderRadius: "8px",
-              background: t.text,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "11px",
-              fontWeight: 700,
-              color: t.surface,
-              letterSpacing: "0.06em",
-              flexShrink: 0,
-              fontFamily: "inherit",
+              width: "32px", height: "32px", borderRadius: "8px",
+              background: t.text, display: "flex", alignItems: "center",
+              justifyContent: "center", fontSize: "11px", fontWeight: 700,
+              color: t.surface, letterSpacing: "0.06em", flexShrink: 0, fontFamily: "inherit",
             }}>
               {initials}
             </div>
@@ -174,14 +172,10 @@ export default function AdminLayout() {
 
           {/* Sidebar */}
           <aside style={{
-            width: `${sideW}px`,
-            flexShrink: 0,
-            background: t.surface,
-            borderRight: `1px solid ${t.line}`,
-            display: "flex",
-            flexDirection: "column",
-            position: "sticky",
-            top: `${TOPBAR_H}px`,
+            width: `${sideW}px`, flexShrink: 0,
+            background: t.surface, borderRight: `1px solid ${t.line}`,
+            display: "flex", flexDirection: "column",
+            position: "sticky", top: `${TOPBAR_H}px`,
             height: `calc(100vh - ${TOPBAR_H}px)`,
             transition: "width 0.2s cubic-bezier(0.4,0,0.2,1)",
             overflow: "hidden",
@@ -189,10 +183,8 @@ export default function AdminLayout() {
 
             {/* Collapse toggle */}
             <div style={{
-              display: "flex",
-              justifyContent: collapsed ? "center" : "flex-end",
-              padding: "10px 8px 4px",
-              flexShrink: 0,
+              display: "flex", justifyContent: collapsed ? "center" : "flex-end",
+              padding: "10px 8px 4px", flexShrink: 0,
             }}>
               <button
                 onClick={() => setCollapsed(c => !c)}
@@ -213,81 +205,97 @@ export default function AdminLayout() {
 
             {/* Nav */}
             <nav style={{
-              flex: 1,
-              padding: "6px 8px 0",
-              display: "flex",
-              flexDirection: "column",
-              gap: "1px",
-              overflowY: "auto",
-              overflowX: "hidden",
+              flex: 1, padding: "6px 8px 0",
+              display: "flex", flexDirection: "column", gap: "1px",
+              overflowY: "auto", overflowX: "hidden",
             }}>
-              {SIDENAV.map(({ key, title, path, icon }) => (
-                <NavLink
-                  key={key}
-                  to={path}
-                  end={path === "/"}
-                  className="admin-navlink"
-                  style={({ isActive }) => ({
-                    padding: collapsed ? "8px 0" : "8px 10px",
-                    justifyContent: collapsed ? "center" : "flex-start",
-                    gap: "9px",
-                    color: isActive ? t.text : t.muted,
-                    background: isActive ? t.bg2 : "transparent",
-                    fontWeight: isActive ? 600 : 400,
-                    position: "relative",
-                  })}
-                  title={collapsed ? title : undefined}
-                >
-                  {({ isActive }) => (
-                    <>
-                      {/* Active indicator — left border */}
-                      {isActive && (
-                        <span style={{
-                          position: "absolute",
-                          left: 0, top: "18%", bottom: "18%",
-                          width: "2px",
-                          borderRadius: "0 2px 2px 0",
-                          background: t.text,
-                        }} />
-                      )}
-                      <span style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
-                        {icon}
-                      </span>
-                      {!collapsed && (
-                        <span style={{ fontSize: "13px", whiteSpace: "nowrap" }}>
-                          {title}
+              {SIDENAV.map(({ key, title, path, icon }) => {
+                const isContact = key === "contact";
+                const badge = isContact && unreadCount > 0 ? unreadCount : null;
+
+                return (
+                  <NavLink
+                    key={key}
+                    to={path}
+                    end={path === "/"}
+                    className="admin-navlink"
+                    style={({ isActive }) => ({
+                      padding: collapsed ? "8px 0" : "8px 10px",
+                      justifyContent: collapsed ? "center" : "flex-start",
+                      gap: "9px",
+                      color: isActive ? t.text : t.muted,
+                      background: isActive ? t.bg2 : "transparent",
+                      fontWeight: isActive ? 600 : 400,
+                      position: "relative",
+                    })}
+                    title={collapsed ? title : undefined}
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <span style={{
+                            position: "absolute", left: 0, top: "18%", bottom: "18%",
+                            width: "2px", borderRadius: "0 2px 2px 0", background: t.text,
+                          }} />
+                        )}
+
+                        {/* Icon + collapsed badge */}
+                        <span style={{ display: "flex", alignItems: "center", flexShrink: 0, position: "relative" }}>
+                          {icon}
+                          {badge && collapsed && (
+                            <span style={{
+                              position: "absolute", top: "-5px", right: "-6px",
+                              minWidth: "14px", height: "14px", borderRadius: "99px",
+                              background: "#e53535", color: "#fff",
+                              fontSize: "8px", fontWeight: 700,
+                              display: "flex", alignItems: "center", justifyContent: "center",
+                              padding: "0 3px", lineHeight: 1,
+                            }}>
+                              {badge > 99 ? "99+" : badge}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              ))}
+
+                        {/* Label + expanded badge */}
+                        {!collapsed && (
+                          <>
+                            <span style={{ fontSize: "13px", whiteSpace: "nowrap", flex: 1 }}>{title}</span>
+                            {badge && (
+                              <span style={{
+                                minWidth: "18px", height: "18px", borderRadius: "99px",
+                                background: "#e53535", color: "#fff",
+                                fontSize: "9px", fontWeight: 700,
+                                display: "flex", alignItems: "center", justifyContent: "center",
+                                padding: "0 5px", lineHeight: 1, flexShrink: 0,
+                              }}>
+                                {badge > 99 ? "99+" : badge}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
             </nav>
 
             {/* Bottom */}
             <div style={{
-              padding: "8px",
-              borderTop: `1px solid ${t.line}`,
-              display: "flex",
-              flexDirection: "column",
-              gap: "1px",
-              flexShrink: 0,
+              padding: "8px", borderTop: `1px solid ${t.line}`,
+              display: "flex", flexDirection: "column", gap: "1px", flexShrink: 0,
             }}>
               <ThemeToggle collapsed={collapsed} />
               <button
                 onClick={handleLogout}
                 title="Déconnexion"
                 style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "9px",
+                  width: "100%", display: "flex", alignItems: "center", gap: "9px",
                   padding: collapsed ? "8px 0" : "8px 10px",
                   justifyContent: collapsed ? "center" : "flex-start",
                   background: "none", border: "none", borderRadius: "7px",
                   color: t.muted, cursor: "pointer",
-                  transition: "background 0.15s, color 0.15s",
-                  fontFamily: "inherit",
+                  transition: "background 0.15s, color 0.15s", fontFamily: "inherit",
                 }}
                 onMouseEnter={e => {
                   (e.currentTarget as HTMLElement).style.background = "rgba(220,38,38,0.07)";

@@ -7,7 +7,6 @@ import logoDark from "../assets/logodark.webp";
 import logoLight from "../assets/logolight.webp";
 import { Link, useNavigate } from "react-router-dom";
 
-// ─── Category types ───────────────────────────────────────────────────────────
 interface CatLeaf {
     id: number;
     name: string;
@@ -15,7 +14,6 @@ interface CatLeaf {
     children?: CatLeaf[];
 }
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
 const CartIcon = ({ color }: { color: string }) => (
     <svg width="17" height="16" viewBox="0 0 17 16" fill="none">
         <path d="M13.6 12.8C12.6565 12.8 11.9 13.512 11.9 14.4C11.9 14.8243 12.0791 15.2313 12.3979 15.5314C12.7167 15.8314 13.1491 16 13.6 16C14.0509 16 14.4833 15.8314 14.8021 15.5314C15.1209 15.2313 15.3 14.8243 15.3 14.4C15.3 13.9757 15.1209 13.5687 14.8021 13.2686C14.4833 12.9686 14.0509 12.8 13.6 12.8ZM0 0V1.6H1.7L4.76 7.672L3.604 9.632C3.4765 9.856 3.4 10.12 3.4 10.4C3.4 10.8243 3.57911 11.2313 3.89792 11.5314C4.21673 11.8314 4.64913 12 5.1 12H15.3V10.4H5.457C5.40064 10.4 5.34659 10.3789 5.30674 10.3414C5.26689 10.3039 5.2445 10.253 5.2445 10.2C5.2445 10.16 5.253 10.128 5.27 10.104L6.035 8.8H12.3675C13.005 8.8 13.566 8.464 13.855 7.976L16.898 2.8C16.9575 2.672 17 2.536 17 2.4C17 2.18783 16.9104 1.98434 16.751 1.83431C16.5916 1.68429 16.3754 1.6 16.15 1.6H3.5785L2.7795 0M5.1 12.8C4.1565 12.8 3.4 13.512 3.4 14.4C3.4 14.8243 3.57911 15.2313 3.89792 15.5314C4.21673 15.8314 4.64913 16 5.1 16C5.55087 16 5.98327 15.8314 6.30208 15.5314C6.62089 15.2313 6.8 14.8243 6.8 14.4C6.8 13.9757 6.62089 13.5687 6.30208 13.2686C5.98327 12.9686 5.55087 12.8 5.1 12.8Z" fill={color} />
@@ -51,63 +49,174 @@ const MoonIcon = () => (
     </svg>
 );
 
-// ─── MegaMenu ─────────────────────────────────────────────────────────────────
+// ── MegaMenu — horizontal scrollable columns ──────────────────────────────────
 function MegaMenu({ cat, visible }: { cat: CatLeaf; visible: boolean }) {
     const { t } = useTheme();
     const subs = cat.children ?? [];
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+
+    const checkScroll = () => {
+        const el = scrollRef.current;
+        if (!el) return;
+        setCanScrollLeft(el.scrollLeft > 4);
+        setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    };
+
+    useEffect(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+        // small delay so DOM is painted before measuring
+        const id = setTimeout(checkScroll, 30);
+        el.addEventListener("scroll", checkScroll, { passive: true });
+        const ro = new ResizeObserver(checkScroll);
+        ro.observe(el);
+        return () => { clearTimeout(id); el.removeEventListener("scroll", checkScroll); ro.disconnect(); };
+    }, [visible, subs.length]);
+
+    // Reset scroll position when the menu switches category
+    useEffect(() => {
+        if (visible && scrollRef.current) scrollRef.current.scrollLeft = 0;
+    }, [visible, cat.id]);
+
+    const scroll = (dir: "left" | "right") => {
+        const el = scrollRef.current;
+        if (!el) return;
+        // one step = one column = 72.91vw / 6
+        const step = window.innerWidth * 0.7291 / 6;
+        el.scrollBy({ left: dir === "left" ? -step : step, behavior: "smooth" });
+    };
+
+    if (subs.length === 0) return null;
 
     return (
         <div
-            className={`fixed left-0 right-0 border-t shadow-2xl transition-all duration-200 ${visible ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
-            style={{ top: "56px", zIndex: 2002, backgroundColor: t.surface, borderColor: t.line }}
+            style={{
+                position: "fixed",
+                left: 0,
+                right: 0,
+                top: "56px",
+                zIndex: 2002,
+                backgroundColor: t.surface,
+                borderTop: `1px solid ${t.line}`,
+                boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
+                opacity: visible ? 1 : 0,
+                pointerEvents: visible ? "auto" : "none",
+                transition: "opacity 0.18s ease",
+            }}
         >
-            <div style={{ width: "72.91%", margin: "0 auto", padding: "28px 0 32px" }}>
-                {subs.length === 0 ? (
-                    <p style={{ fontSize: "12px", color: t.muted }}>Voir tous les produits dans {cat.name}</p>
-                ) : (
-                    <div
-                        className="grid gap-x-6 gap-y-6"
-                        style={{ gridTemplateColumns: `repeat(${Math.min(subs.length, 8)}, minmax(0, 1fr))` }}
-                    >
-                        {subs.map(sub => (
-                            <div key={sub.id}>
-                                <Link
-                                    to={`/products?cat=${sub.slug}`}
-                                    className="font-semibold uppercase tracking-widest block mb-3 pb-2 border-b transition-colors"
-                                    style={{ fontSize: "11px", color: t.text, borderColor: t.line, textDecoration: "none" }}
-                                    onMouseEnter={e => (e.currentTarget.style.color = t.muted)}
-                                    onMouseLeave={e => (e.currentTarget.style.color = t.text)}
-                                >
-                                    {sub.name}
-                                </Link>
+            <style>{`
+                .mega-scroll::-webkit-scrollbar { height: 3px; }
+                .mega-scroll::-webkit-scrollbar-track { background: transparent; }
+                .mega-scroll::-webkit-scrollbar-thumb { background: ${t.line}; border-radius: 99px; }
+                .mega-scroll::-webkit-scrollbar-thumb:hover { background: ${t.muted}; }
+                .mega-scroll { scrollbar-width: thin; scrollbar-color: ${t.line} transparent; }
+            `}</style>
 
-                                {(sub.children ?? []).length > 0 && (
-                                    <ul className="space-y-[7px]">
-                                        {(sub.children ?? []).map(leaf => (
-                                            <li key={leaf.id}>
-                                                <Link
-                                                    to={`/products?cat=${leaf.slug}`}
-                                                    className="transition-colors block"
-                                                    style={{ fontSize: "12px", color: t.muted, textDecoration: "none" }}
-                                                    onMouseEnter={e => (e.currentTarget.style.color = t.text)}
-                                                    onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
-                                                >
-                                                    {leaf.name}
-                                                </Link>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                        ))}
-                    </div>
+            {/* Outer wrapper constrains width but scroll arrows bleed to edges */}
+            <div style={{ position: "relative" }}>
+
+                {/* Left fade + arrow */}
+                {canScrollLeft && (
+                    <>
+                        <div style={{ position: "absolute", left: 0, top: 0, bottom: "3px", width: "72px", background: `linear-gradient(to right, ${t.surface} 40%, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                        <button
+                            onClick={() => scroll("left")}
+                            style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-60%)", zIndex: 3, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "50%", width: "42px", height: "42px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: t.text, boxShadow: "0 2px 8px rgba(0,0,0,0.08)" }}
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6" /></svg>
+                        </button>                    </>
+                )}
+
+                {/* Scrollable columns track */}
+                <div
+                    ref={scrollRef}
+                    className="mega-scroll"
+                    style={{
+                        width: "72.91%",
+                        margin: "0 auto",
+                        display: "flex",
+                        overflowX: "auto",
+                        padding: "28px 0 24px",
+                        alignItems: "flex-start",
+                    }}
+                >
+                    {subs.map((sub, i) => (
+                        <div
+                            key={sub.id}
+                            style={{
+                                flexShrink: 0,
+                                width: "calc(72.91vw / 6)",
+                                boxSizing: "border-box" as const,
+                                paddingLeft: i > 0 ? "24px" : "0",
+                                paddingRight: i < subs.length - 1 ? "24px" : "0",
+                                borderRight: i < subs.length - 1 ? `1px solid ${t.line}` : "none",
+                            }}
+                        >
+                            {/* Sub heading */}
+                            <Link
+                                to={`/products?cat=${sub.slug}`}
+                                style={{
+                                    display: "block",
+                                    marginBottom: "12px",
+                                    paddingBottom: "10px",
+                                    borderBottom: `1px solid ${t.line}`,
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    letterSpacing: "0.12em",
+                                    textTransform: "uppercase",
+                                    color: t.text,
+                                    textDecoration: "none",
+                                    transition: "color 0.15s",
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                }}
+                                onMouseEnter={e => (e.currentTarget.style.color = t.muted)}
+                                onMouseLeave={e => (e.currentTarget.style.color = t.text)}
+                            >
+                                {sub.name}
+                            </Link>
+
+                            {/* Leaf links */}
+                            {(sub.children ?? []).length > 0 && (
+                                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "7px" }}>
+                                    {(sub.children ?? []).map(leaf => (
+                                        <li key={leaf.id}>
+                                            <Link
+                                                to={`/products?cat=${leaf.slug}`}
+                                                style={{ fontSize: "12px", color: t.muted, textDecoration: "none", transition: "color 0.15s", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                                                onMouseEnter={e => (e.currentTarget.style.color = t.text)}
+                                                onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
+                                            >
+                                                {leaf.name}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    ))}
+                </div>
+
+                {/* Right fade + arrow */}
+                {canScrollRight && (
+                    <>
+                        <div style={{ position: "absolute", right: 0, top: 0, bottom: "3px", width: "72px", background: `linear-gradient(to left, ${t.surface} 40%, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                        <button
+                            onClick={() => scroll("right")}
+                            style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-60%)", zIndex: 3, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "50%", width: "42px", height: "42px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: t.text, boxShadow: "0 2px 8px rgba(0,0,0,0.08)" }}
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6" /></svg>
+                        </button>
+                    </>
                 )}
             </div>
         </div>
     );
 }
 
-// ─── Theme Toggle ─────────────────────────────────────────────────────────────
 function ThemeToggle() {
     const { theme, toggleTheme, t } = useTheme();
     return (
@@ -127,7 +236,6 @@ function ThemeToggle() {
     );
 }
 
-// ─── Hamburger ────────────────────────────────────────────────────────────────
 function Hamburger({ open, onClick }: { open: boolean; onClick: () => void }) {
     const { t } = useTheme();
     return (
@@ -148,11 +256,9 @@ function Hamburger({ open, onClick }: { open: boolean; onClick: () => void }) {
     );
 }
 
-// ─── User Dropdown ────────────────────────────────────────────────────────────
 function UserDropdown() {
     const { t } = useTheme();
     const { user, logout } = useAuth();
-    const navigate = useNavigate();
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
@@ -167,7 +273,6 @@ function UserDropdown() {
     async function handleLogout() {
         await logout();
         setOpen(false);
-        navigate("/");
     }
 
     const initials = `${user!.firstName[0]}${user!.lastName[0]}`.toUpperCase();
@@ -228,7 +333,11 @@ function mStyle(t: ReturnType<typeof useTheme>["t"]): React.CSSProperties {
     return { display: "flex", alignItems: "center", gap: "10px", padding: "9px 16px", fontSize: "11px", fontWeight: 500, color: t.text, textDecoration: "none", fontFamily: "inherit", background: "transparent", transition: "background 0.15s", letterSpacing: "0.01em" };
 }
 
-// ─── Mobile Menu ──────────────────────────────────────────────────────────────
+const STATIC_LINKS = [
+    { label: "Inspiration", to: "/inspiration" },
+    { label: "Contact",     to: "/contact"     },
+];
+
 function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => void; cats: CatLeaf[] }) {
     const { theme, t } = useTheme();
     const { user, logout } = useAuth();
@@ -286,7 +395,6 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                 <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
                     <div style={{ padding: "6px 6% 0" }}>
 
-                        {/* Dynamic category nav */}
                         {cats.map((root, i) => {
                             const isOpen = openIdx === i;
                             const subs = root.children ?? [];
@@ -304,7 +412,6 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                                         </span>
                                     </button>
 
-                                    {/* Depth-1 subs */}
                                     <div style={{ overflow: "hidden", maxHeight: isOpen ? "2000px" : "0px", transition: "max-height 0.4s cubic-bezier(0.23,1,0.32,1)", borderBottom: isOpen ? `1px solid ${t.line}` : "none" }}>
                                         <div style={{ padding: "4px 0 16px" }}>
                                             {subs.map(sub => {
@@ -312,7 +419,6 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                                                 const subIsOpen = openSubIds.has(sub.id);
                                                 return (
                                                     <div key={sub.id} style={{ marginBottom: "2px" }}>
-                                                        {/* Sub header row — tappable to expand leaves, also a link */}
                                                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                                                             <Link
                                                                 to={`/products?cat=${sub.slug}`}
@@ -327,8 +433,6 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                                                                 </button>
                                                             )}
                                                         </div>
-
-                                                        {/* Depth-2 leaves */}
                                                         {leaves.length > 0 && (
                                                             <div style={{ overflow: "hidden", maxHeight: subIsOpen ? "800px" : "0px", transition: "max-height 0.3s cubic-bezier(0.23,1,0.32,1)" }}>
                                                                 <div style={{ display: "flex", flexWrap: "wrap", paddingBottom: "6px" }}>
@@ -355,10 +459,13 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                             );
                         })}
 
-                        {/* Static links */}
-                        {["Inspiration", "Contact"].map(label => (
+                        {STATIC_LINKS.map(({ label, to }) => (
                             <div key={label} style={{ borderBottom: `1px solid ${t.line}` }}>
-                                <Link to="#" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "15px 0", textDecoration: "none", fontFamily: "inherit", fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", textTransform: "uppercase", color: t.muted }}>
+                                <Link
+                                    to={to}
+                                    onClick={onClose}
+                                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "15px 0", textDecoration: "none", fontFamily: "inherit", fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", textTransform: "uppercase", color: t.muted }}
+                                >
                                     {label}
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
                                 </Link>
@@ -379,139 +486,34 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                 {/* Bottom bar */}
                 <div style={{ flexShrink: 0, borderTop: `1px solid ${t.line}`, backgroundColor: t.surface }}>
                     {user ? (
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                padding: "14px 6%",
-                                width: "100%",
-                            }}
-                        >
-                            <Link
-                                to="/dashboard/profile"
-                                onClick={onClose}
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    minWidth: 0,
-                                    flex: 1,
-                                    textDecoration: "none",
-                                    color: "inherit",
-                                }}
-                            >
-                                <div
-                                    style={{
-                                        width: "34px",
-                                        height: "34px",
-                                        borderRadius: "50%",
-                                        background: t.bg2,
-                                        border: `1px solid ${t.line}`,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        fontSize: "11px",
-                                        fontWeight: 600,
-                                        color: t.text,
-                                        flexShrink: 0,
-                                        letterSpacing: "0.04em",
-                                    }}
-                                >
-                                    {user.firstName[0]}
-                                    {user.lastName[0]}
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 6%", width: "100%" }}>
+                            <Link to="/dashboard/profile" onClick={onClose} style={{ display: "flex", alignItems: "center", minWidth: 0, flex: 1, textDecoration: "none", color: "inherit" }}>
+                                <div style={{ width: "34px", height: "34px", borderRadius: "50%", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "11px", fontWeight: 600, color: t.text, flexShrink: 0, letterSpacing: "0.04em" }}>
+                                    {user.firstName[0]}{user.lastName[0]}
                                 </div>
-
                                 <div style={{ marginLeft: "12px", minWidth: 0 }}>
-                                    <p
-                                        style={{
-                                            margin: 0,
-                                            fontSize: "12px",
-                                            fontWeight: 600,
-                                            color: t.text,
-                                            fontFamily: "inherit",
-                                            whiteSpace: "nowrap",
-                                            overflow: "hidden",
-                                            textOverflow: "ellipsis",
-                                        }}
-                                    >
+                                    <p style={{ margin: 0, fontSize: "12px", fontWeight: 600, color: t.text, fontFamily: "inherit", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                         {user.firstName} {user.lastName}
                                     </p>
-                                    <p
-                                        style={{
-                                            margin: "1px 0 0",
-                                            fontSize: "10px",
-                                            color: t.muted,
-                                            fontFamily: "inherit",
-                                            whiteSpace: "nowrap",
-                                            overflow: "hidden",
-                                            textOverflow: "ellipsis",
-                                        }}
-                                    >
+                                    <p style={{ margin: "1px 0 0", fontSize: "10px", color: t.muted, fontFamily: "inherit", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                         {user.email}
                                     </p>
                                 </div>
                             </Link>
-
                             <div style={{ display: "flex", alignItems: "center", marginLeft: "16px", flexShrink: 0 }}>
-                                <Link
-                                    to="/dashboard/favoris"
-                                    onClick={onClose}
-                                    style={{
-                                        color: t.muted,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        transition: "color 0.15s",
-                                    }}
+                                <Link to="/dashboard/favoris" onClick={onClose} style={{ color: t.muted, display: "flex", alignItems: "center", transition: "color 0.15s" }}
                                     onMouseEnter={e => (e.currentTarget.style.color = t.text)}
-                                    onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
-                                >
-                                    <svg
-                                        width="17"
-                                        height="17"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="1.6"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    >
+                                    onMouseLeave={e => (e.currentTarget.style.color = t.muted)}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                                     </svg>
                                 </Link>
-
-                                <Link
-                                    to="/cart"
-                                    onClick={onClose}
-                                    style={{
-                                        position: "relative",
-                                        color: t.muted,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        marginLeft: "16px",
-                                        transition: "color 0.15s",
-                                    }}
+                                <Link to="/cart" onClick={onClose} style={{ position: "relative", color: t.muted, display: "flex", alignItems: "center", marginLeft: "16px", transition: "color 0.15s" }}
                                     onMouseEnter={e => (e.currentTarget.style.color = t.text)}
-                                    onMouseLeave={e => (e.currentTarget.style.color = t.muted)}
-                                >
+                                    onMouseLeave={e => (e.currentTarget.style.color = t.muted)}>
                                     <CartIcon color="currentColor" />
                                     {itemCount > 0 && (
-                                        <span
-                                            style={{
-                                                position: "absolute",
-                                                top: "-4px",
-                                                right: "-4px",
-                                                width: "18px",
-                                                height: "18px",
-                                                borderRadius: "50%",
-                                                background: "#e53535",
-                                                color: "#fff",
-                                                fontSize: "9px",
-                                                fontWeight: 700,
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                            }}
-                                        >
+                                        <span style={{ position: "absolute", top: "-4px", right: "-4px", width: "18px", height: "18px", borderRadius: "50%", background: "#e53535", color: "#fff", fontSize: "9px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
                                             {itemCount}
                                         </span>
                                     )}
@@ -520,20 +522,18 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                         </div>
                     ) : (
                         <div style={{ display: "flex" }}>
-                            <Link to="/login" onClick={onClose} style={{ flex: "0 0 50%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "18px 0", fontSize: "11px", fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: t.muted, textDecoration: "none", fontFamily: "inherit", borderRight: `1px solid ${t.line}`, transition: "color 0.15s" }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}>
+                            <Link to="/login" onClick={onClose} style={{ flex: "0 0 50%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "18px 0", fontSize: "11px", fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: t.muted, textDecoration: "none", fontFamily: "inherit", borderRight: `1px solid ${t.line}`, transition: "color 0.15s" }}
+                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }}
+                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}>
                                 <UserIcon color="currentColor" /> Se connecter
                             </Link>
-                            <Link to="/cart" onClick={onClose} style={{ flex: "0 0 50%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "18px 0", fontSize: "11px", fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: t.muted, textDecoration: "none", fontFamily: "inherit", transition: "color 0.15s", position: "relative" }} onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }} onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}>
+                            <Link to="/cart" onClick={onClose} style={{ flex: "0 0 50%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "18px 0", fontSize: "11px", fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: t.muted, textDecoration: "none", fontFamily: "inherit", transition: "color 0.15s", position: "relative" }}
+                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = t.text; }}
+                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = t.muted; }}>
                                 <CartIcon color="currentColor" />
                                 <span>Panier</span>
                                 {itemCount > 0 && (
-                                    <span style={{
-                                        position: "absolute", top: "8px", right: "8px",
-                                        width: "16px", height: "16px", borderRadius: "50%",
-                                        background: "#e53535", color: "#fff", fontSize: "8px",
-                                        fontWeight: 700, display: "flex", alignItems: "center",
-                                        justifyContent: "center"
-                                    }}>
+                                    <span style={{ position: "absolute", top: "8px", right: "8px", width: "16px", height: "16px", borderRadius: "50%", background: "#e53535", color: "#fff", fontSize: "8px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
                                         {itemCount}
                                     </span>
                                 )}
@@ -546,7 +546,6 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
     );
 }
 
-// ─── Navbar ───────────────────────────────────────────────────────────────────
 export default function Navbar() {
     const { theme, t } = useTheme();
     const { user } = useAuth();
@@ -559,11 +558,10 @@ export default function Navbar() {
     const navRef = useRef<HTMLDivElement>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Fetch category tree once
     useEffect(() => {
         api.get<{ success: boolean; data: CatLeaf[] }>("/api/categories/tree")
             .then(res => setCats(res.data ?? []))
-            .catch(() => { });
+            .catch(() => {});
     }, []);
 
     const enter = (i: number) => { if (timerRef.current) clearTimeout(timerRef.current); setActiveIndex(i); };
@@ -589,7 +587,7 @@ export default function Navbar() {
             <nav ref={navRef} className="fixed top-0 left-0 right-0 z-50"
                 style={{ backgroundColor: t.bg, transition: "background-color 0.3s ease" }}>
 
-                {/* ── Desktop ── */}
+                {/* Desktop */}
                 <div className="hidden lg:flex items-center justify-between"
                     style={{ width: "72.91%", margin: "0 auto", height: "56px" }}>
 
@@ -613,8 +611,8 @@ export default function Navbar() {
                             </div>
                         ))}
 
-                        {["Inspiration", "Contact"].map(label => (
-                            <Link key={label} to="#" className="px-1 py-2 font-medium transition-colors"
+                        {STATIC_LINKS.map(({ label, to }) => (
+                            <Link key={label} to={to} className="px-1 py-2 font-medium transition-colors"
                                 style={{ fontSize: "12px", color: t.text, textDecoration: "none" }}
                                 onMouseEnter={e => (e.currentTarget.style.color = t.muted)}
                                 onMouseLeave={e => (e.currentTarget.style.color = t.text)}>
@@ -633,21 +631,12 @@ export default function Navbar() {
                         )}
                         <button
                             onClick={() => navigate('/cart')}
-                            style={{
-                                color: t.text, background: "none", border: "none", cursor: "pointer",
-                                display: "flex", transition: "color 0.2s", position: "relative"
-                            }}
+                            style={{ color: t.text, background: "none", border: "none", cursor: "pointer", display: "flex", transition: "color 0.2s", position: "relative" }}
                             onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = t.muted)}
                             onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = t.text)}>
                             <CartIcon color="currentColor" />
                             {itemCount > 0 && (
-                                <span style={{
-                                    position: "absolute", top: "-6px", right: "-6px",
-                                    width: "18px", height: "18px", borderRadius: "50%",
-                                    background: "#e53535", color: "#fff", fontSize: "9px",
-                                    fontWeight: 700, display: "flex", alignItems: "center",
-                                    justifyContent: "center"
-                                }}>
+                                <span style={{ position: "absolute", top: "-6px", right: "-6px", width: "18px", height: "18px", borderRadius: "50%", background: "#e53535", color: "#fff", fontSize: "9px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
                                     {itemCount}
                                 </span>
                             )}
@@ -656,7 +645,7 @@ export default function Navbar() {
                     </div>
                 </div>
 
-                {/* ── Mobile ── */}
+                {/* Mobile */}
                 <div className="flex lg:hidden items-center justify-between"
                     style={{ width: "90%", margin: "0 auto", height: "56px" }}>
                     <Link to="/" style={{ lineHeight: 0 }}>

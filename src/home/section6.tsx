@@ -1,6 +1,6 @@
 import { useTheme } from "../context/ThemeContext";
 // import heroCta from "../assets/section6/section6.png";
-import heroCta from "../assets/section6/section6_.webp";
+import heroCta from "../assets/section6/entreprise.webp";
 import rose from "../assets/rose.webp";
 
 export default function Section6() {

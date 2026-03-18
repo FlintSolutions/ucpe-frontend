@@ -8,7 +8,7 @@ import {
     Package, Check, Share2, Tag, Layers,
     ZoomIn, X, ChevronDown,
 } from "lucide-react";
-
+import { CartToast, useCartToast } from "../../services/useCartToast";
 const c = {
     text: "#0f0f0f",
     muted: "#929292",
@@ -22,6 +22,7 @@ const c = {
 const BASE_WIDTH = 1440;
 const MOBILE_BREAKPOINT = 768;
 
+// ─── Zoom hook (desktop only) ─────────────────────────────────────────────────
 function useZoom() {
     const [zoom, setZoom] = useState(1);
     const [isMobile, setIsMobile] = useState(() => window.innerWidth < MOBILE_BREAKPOINT);
@@ -40,11 +41,8 @@ function useZoom() {
     }, []);
 
     useEffect(() => {
-        if (isMobile) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setScaledHeight(undefined);
-            return;
-        }
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (isMobile) { setScaledHeight(undefined); return; }
         const el = innerRef.current;
         if (!el) return;
         const ro = new ResizeObserver(() => setScaledHeight(el.scrollHeight * zoom));
@@ -65,6 +63,7 @@ function useIsMobile() {
     return v;
 }
 
+// ─── Wishlist hooks ───────────────────────────────────────────────────────────
 function useWishlist(productId: number | null) {
     const { user } = useAuth();
     const navigate = useNavigate();
@@ -90,11 +89,9 @@ function useWishlist(productId: number | null) {
         const next = !wished;
         setWished(next);
         if (next) {
-            api.post("/api/wishlists/me/add", { productId })
-                .catch(() => setWished(false));
+            api.post("/api/wishlists/me/add", { productId }).catch(() => setWished(false));
         } else {
-            api.delete(`/api/wishlists/me/remove/${productId}`)
-                .catch(() => setWished(true));
+            api.delete(`/api/wishlists/me/remove/${productId}`).catch(() => setWished(true));
         }
     }
 
@@ -125,23 +122,23 @@ function useWishlistMulti() {
         const isWished = wishedIds.has(productId);
         setWishedIds(prev => {
             const next = new Set(prev);
-            
             // eslint-disable-next-line @typescript-eslint/no-unused-expressions
             isWished ? next.delete(productId) : next.add(productId);
             return next;
         });
         if (isWished) {
             api.delete(`/api/wishlists/me/remove/${productId}`)
-                .catch(() => setWishedIds(prev => { const next = new Set(prev); next.add(productId); return next; }));
+                .catch(() => setWishedIds(prev => { const n = new Set(prev); n.add(productId); return n; }));
         } else {
             api.post("/api/wishlists/me/add", { productId })
-                .catch(() => setWishedIds(prev => { const next = new Set(prev); next.delete(productId); return next; }));
+                .catch(() => setWishedIds(prev => { const n = new Set(prev); n.delete(productId); return n; }));
         }
     }
 
     return { wishedIds, toggle };
 }
 
+// ─── Types ────────────────────────────────────────────────────────────────────
 interface CategoryNode { id: number; name: string; slug: string; sub: CategoryNode | null; }
 interface Product {
     id: number; title: string; slug: string; reference: string | null;
@@ -182,12 +179,13 @@ function normalise(raw: any): Product {
     };
 }
 
+// ─── Breadcrumb ───────────────────────────────────────────────────────────────
 function Breadcrumb({ product }: { product: Product }) {
     const crumbs: { label: string; href?: string }[] = [{ label: "Catalogue", href: "/products" }];
     let cat = product.category;
     const catPath: { label: string; href: string }[] = [];
     while (cat) {
-        catPath.unshift({ label: cat.name, href: `/products?cat=${cat.slug}` });
+        catPath.push({ label: cat.name, href: `/products?cat=${cat.slug}` });
         cat = cat.sub;
     }
     crumbs.push(...catPath);
@@ -211,6 +209,7 @@ function Breadcrumb({ product }: { product: Product }) {
     );
 }
 
+// ─── Lightbox ─────────────────────────────────────────────────────────────────
 function Lightbox({ images, index, onClose, onChange }: {
     images: string[]; index: number; onClose: () => void; onChange: (i: number) => void;
 }) {
@@ -256,6 +255,7 @@ function Lightbox({ images, index, onClose, onChange }: {
     );
 }
 
+// ─── Desktop Gallery ──────────────────────────────────────────────────────────
 function DesktopGallery({ images }: { images: string[] }) {
     const [active, setActive] = useState(0);
     const [lightbox, setLightbox] = useState<number | null>(null);
@@ -309,6 +309,7 @@ function DesktopGallery({ images }: { images: string[] }) {
     );
 }
 
+// ─── Mobile Gallery ───────────────────────────────────────────────────────────
 function MobileGallery({ images }: { images: string[] }) {
     const [active, setActive] = useState(0);
     const [lightbox, setLightbox] = useState<number | null>(null);
@@ -356,6 +357,7 @@ function MobileGallery({ images }: { images: string[] }) {
     );
 }
 
+// ─── Variant Picker ───────────────────────────────────────────────────────────
 function VariantPicker({ variants, currentSlug }: { variants: Variant[]; currentSlug: string }) {
     const navigate = useNavigate();
     if (variants.length === 0) return null;
@@ -386,6 +388,7 @@ function VariantPicker({ variants, currentSlug }: { variants: Variant[]; current
     );
 }
 
+// ─── Description accordion ────────────────────────────────────────────────────
 function DescriptionSection({ description }: { description: string | null }) {
     const [open, setOpen] = useState(false);
     if (!description) return null;
@@ -397,7 +400,7 @@ function DescriptionSection({ description }: { description: string | null }) {
                 <ChevronDown size={16} color={c.muted} style={{ transition: "transform .2s", transform: open ? "rotate(180deg)" : "rotate(0)" }} />
             </button>
             {open && (
-                <div style={{ padding: "0 16px 16px", fontSize: "13px", color: c.muted, lineHeight: 1.7, borderTop: `1px solid ${c.line}`, paddingTop: "14px" }}>
+                <div style={{ padding: "14px 16px 16px", fontSize: "13px", color: c.muted, lineHeight: 1.7, borderTop: `1px solid ${c.line}` }}>
                     {description.split("\n").map((line, i) => <p key={i} style={{ margin: "0 0 8px 0" }}>{line}</p>)}
                 </div>
             )}
@@ -405,6 +408,7 @@ function DescriptionSection({ description }: { description: string | null }) {
     );
 }
 
+// ─── Dimensions accordion ─────────────────────────────────────────────────────
 function DimensionsSection({ dimensions }: { dimensions: Record<string, unknown> | null }) {
     const [open, setOpen] = useState(false);
     if (!dimensions || Object.keys(dimensions).length === 0) return null;
@@ -430,12 +434,14 @@ function DimensionsSection({ dimensions }: { dimensions: Record<string, unknown>
     );
 }
 
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
 function Skeleton({ w = "100%", h = "16px", radius = "6px" }: { w?: string; h?: string; radius?: string }) {
     return (
         <div style={{ width: w, height: h, borderRadius: radius, background: `linear-gradient(90deg, ${c.bg} 0%, ${c.bg2} 50%, ${c.bg} 100%)`, backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }} />
     );
 }
 
+// ─── Desktop Related Product Card ─────────────────────────────────────────────
 function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const img = withBase(product.images[0]);
     const hearted = wishedIds.has(product.id);
@@ -461,15 +467,6 @@ function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; w
                     <div style={{ fontSize: "13px", fontWeight: 600, color: c.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{product.title}</div>
                 </Link>
                 {product.reference && <div style={{ fontSize: "10px", color: c.muted }}>Réf. {product.reference}</div>}
-                {product.variantImages && product.variantImages.length > 0 && (
-                    <div style={{ display: "flex", gap: "4px", marginTop: "4px", flexWrap: "wrap" }}>
-                        <div style={{ width: "20px", height: "20px", borderRadius: "4px", overflow: "hidden", border: `2px solid ${c.text}`, flexShrink: 0 }}>
-                            {product.images[0] ? <img src={withBase(product.images[0])} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", background: c.bg2 }} />}
-                        </div>
-                        {product.variantImages.slice(0, 4).map((url, i) => <div key={i} style={{ width: "20px", height: "20px", borderRadius: "4px", overflow: "hidden", border: `1px solid ${c.line}`, flexShrink: 0, opacity: .85 }}><img src={withBase(url)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>)}
-                        {product.variantImages.length > 4 && <div style={{ height: "20px", padding: "0 5px", borderRadius: "4px", background: c.bg2, border: `1px solid ${c.line}`, display: "flex", alignItems: "center", fontSize: "9px", color: c.muted, fontWeight: 700 }}>+{product.variantImages.length - 4}</div>}
-                    </div>
-                )}
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto", paddingTop: "8px" }}>
                     <div>
                         {product.discountPercent > 0 && product.originalPrice != null
@@ -477,9 +474,7 @@ function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; w
                             : <span style={{ fontSize: "14px", fontWeight: 700, color: c.text }}>{fmtPrice(product.price)}</span>}
                     </div>
                     <button onClick={e => { e.preventDefault(); setInCart(v => !v); }}
-                        style={{ width: "32px", height: "32px", borderRadius: "8px", border: `1px solid ${inCart ? c.text : c.line}`, background: inCart ? c.text : "transparent", color: inCart ? c.surface : c.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "all .15s", flexShrink: 0 }}
-                        onMouseEnter={e => { const el = e.currentTarget as HTMLElement; if (!inCart) { el.style.borderColor = c.text; el.style.color = c.text; } }}
-                        onMouseLeave={e => { const el = e.currentTarget as HTMLElement; if (!inCart) { el.style.borderColor = c.line; el.style.color = c.muted; } }}>
+                        style={{ width: "32px", height: "32px", borderRadius: "8px", border: `1px solid ${inCart ? c.text : c.line}`, background: inCart ? c.text : "transparent", color: inCart ? c.surface : c.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "all .15s", flexShrink: 0 }}>
                         <ShoppingCart size={14} />
                     </button>
                 </div>
@@ -488,19 +483,20 @@ function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; w
     );
 }
 
+// ─── Mobile Related Product Card ──────────────────────────────────────────────
 function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const img = withBase(product.images[0]);
     const hearted = wishedIds.has(product.id);
     return (
-        <div style={{ position: "relative", background: c.surface, borderRadius: "0px", overflow: "hidden" }}>
+        <div style={{ position: "relative", background: c.surface, borderRadius: "12px", overflow: "hidden", border: `1px solid ${c.line}` }}>
             <Link to={`/produit/${product.slug}`} style={{ textDecoration: "none", display: "block" }}>
-                <div style={{ paddingBottom: "133%", position: "relative", background: c.bg2, overflow: "hidden" }}>
+                <div style={{ paddingBottom: "120%", position: "relative", background: c.bg2, overflow: "hidden" }}>
                     {img
                         ? <img src={img} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
                         : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Package size={32} color={c.muted} /></div>}
                     {!product.inStock && (
                         <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "6px 8px", background: "rgba(0,0,0,0.55)", textAlign: "center" }}>
-                            <span style={{ fontSize: "10px", fontWeight: 700, color: "#fff", letterSpacing: "0.06em", textTransform: "uppercase" }}>Épuisé</span>
+                            <span style={{ fontSize: "10px", fontWeight: 700, color: "#fff", textTransform: "uppercase" }}>Épuisé</span>
                         </div>
                     )}
                     {product.discountPercent > 0 && (
@@ -511,38 +507,24 @@ function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Prod
                 </div>
             </Link>
             <button onClick={e => { e.preventDefault(); onWishToggle(product.id); }}
-                style={{ position: "absolute", top: "8px", right: "8px", width: "34px", height: "34px", borderRadius: "50%", background: "rgba(255,255,255,0.92)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: hearted ? "#ef4444" : "#999", transition: "color .15s" }}>
-                <Heart size={15} fill={hearted ? "currentColor" : "none"} strokeWidth={1.8} />
+                style={{ position: "absolute", top: "8px", right: "8px", width: "32px", height: "32px", borderRadius: "50%", background: "rgba(255,255,255,0.92)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: hearted ? "#ef4444" : "#999" }}>
+                <Heart size={14} fill={hearted ? "currentColor" : "none"} strokeWidth={1.8} />
             </button>
-            <div style={{ padding: "8px 4px 14px" }}>
+            <div style={{ padding: "10px 10px 12px" }}>
                 <Link to={`/produit/${product.slug}`} style={{ textDecoration: "none" }}>
-                    <div style={{ fontSize: "12px", fontWeight: 500, color: c.text, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as React.CSSProperties["WebkitBoxOrient"] }}>{product.title}</div>
+                    <div style={{ fontSize: "12px", fontWeight: 500, color: c.text, lineHeight: 1.35, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as React.CSSProperties["WebkitBoxOrient"] }}>{product.title}</div>
                 </Link>
-                <div style={{ marginTop: "5px", display: "flex", alignItems: "center", gap: "5px" }}>
-                    {product.discountPercent > 0 && product.originalPrice != null ? (
-                        <><span style={{ fontSize: "13px", fontWeight: 700, color: c.text }}>{fmtPrice(product.price)}</span><span style={{ fontSize: "11px", color: c.muted, textDecoration: "line-through" }}>{fmtPrice(product.originalPrice)}</span></>
-                    ) : (
-                        <span style={{ fontSize: "13px", fontWeight: 700, color: c.text }}>{fmtPrice(product.price)}</span>
-                    )}
+                <div style={{ marginTop: "6px" }}>
+                    {product.discountPercent > 0 && product.originalPrice != null
+                        ? <><span style={{ fontSize: "13px", fontWeight: 700, color: c.text }}>{fmtPrice(product.price)}</span><span style={{ fontSize: "10px", color: c.muted, textDecoration: "line-through", marginLeft: "4px" }}>{fmtPrice(product.originalPrice)}</span></>
+                        : <span style={{ fontSize: "13px", fontWeight: 700, color: c.text }}>{fmtPrice(product.price)}</span>}
                 </div>
-                {product.variantImages && product.variantImages.length > 0 && (
-                    <div style={{ display: "flex", gap: "3px", marginTop: "6px", flexWrap: "wrap" }}>
-                        <div style={{ width: "16px", height: "16px", borderRadius: "50%", overflow: "hidden", border: `1.5px solid ${c.text}`, flexShrink: 0 }}>
-                            {product.images[0] ? <img src={withBase(product.images[0])} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", background: c.bg2 }} />}
-                        </div>
-                        {product.variantImages.slice(0, 3).map((url, i) => (
-                            <div key={i} style={{ width: "16px", height: "16px", borderRadius: "50%", overflow: "hidden", border: `1px solid ${c.line}`, flexShrink: 0 }}>
-                                <img src={withBase(url)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                            </div>
-                        ))}
-                        {product.variantImages.length > 3 && <span style={{ fontSize: "9px", color: c.muted, fontWeight: 700, alignSelf: "center" }}>+{product.variantImages.length - 3}</span>}
-                    </div>
-                )}
             </div>
         </div>
     );
 }
 
+// ─── Related Products section ─────────────────────────────────────────────────
 function RelatedProducts({ categorySlug, currentProductId, isMobile }: {
     categorySlug: string | null;
     currentProductId: number;
@@ -579,42 +561,19 @@ function RelatedProducts({ categorySlug, currentProductId, isMobile }: {
                 <span style={{ fontSize: "15px", fontWeight: 700, color: c.text, letterSpacing: "-0.01em" }}>
                     Produits similaires
                 </span>
-                <Link
-                    to={`/products?cat=${categorySlug}`}
-                    style={{
-                        display: "flex", alignItems: "center", gap: "4px",
-                        fontSize: "12px", fontWeight: 600, color: c.muted,
-                        textDecoration: "none", border: `1px solid ${c.line}`,
-                        padding: "6px 12px", borderRadius: "8px",
-                        background: c.surface, transition: "color .15s, border-color .15s",
-                        whiteSpace: "nowrap", flexShrink: 0,
-                    }}
-                    onMouseEnter={e => {
-                        (e.currentTarget as HTMLElement).style.color = c.text;
-                        (e.currentTarget as HTMLElement).style.borderColor = c.text;
-                    }}
-                    onMouseLeave={e => {
-                        (e.currentTarget as HTMLElement).style.color = c.muted;
-                        (e.currentTarget as HTMLElement).style.borderColor = c.line;
-                    }}
-                >
+                <Link to={`/products?cat=${categorySlug}`}
+                    style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "12px", fontWeight: 600, color: c.muted, textDecoration: "none", border: `1px solid ${c.line}`, padding: "6px 12px", borderRadius: "8px", background: c.surface, transition: "color .15s, border-color .15s", whiteSpace: "nowrap", flexShrink: 0 }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = c.text; (e.currentTarget as HTMLElement).style.borderColor = c.text; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = c.muted; (e.currentTarget as HTMLElement).style.borderColor = c.line; }}>
                     Voir plus <ChevronRight size={12} />
                 </Link>
             </div>
 
             {loading ? (
-                <div style={{
-                    display: "grid",
-                    gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(5, 1fr)",
-                    gap: isMobile ? "10px" : "14px",
-                }}>
+                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(5, 1fr)", gap: isMobile ? "10px" : "14px" }}>
                     {Array.from({ length: isMobile ? 4 : 5 }).map((_, i) => (
-                        <div key={i} style={{ borderRadius: "12px", overflow: "hidden", background: c.surface }}>
-                            <div style={{
-                                paddingBottom: "100%",
-                                background: `linear-gradient(90deg, ${c.bg} 0%, ${c.bg2} 50%, ${c.bg} 100%)`,
-                                backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite",
-                            }} />
+                        <div key={i} style={{ borderRadius: "12px", overflow: "hidden", background: c.surface, border: `1px solid ${c.line}` }}>
+                            <div style={{ paddingBottom: "100%", background: `linear-gradient(90deg, ${c.bg} 0%, ${c.bg2} 50%, ${c.bg} 100%)`, backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }} />
                             <div style={{ padding: "10px" }}>
                                 <div style={{ height: "12px", borderRadius: "4px", background: c.bg2, marginBottom: "6px" }} />
                                 <div style={{ height: "12px", borderRadius: "4px", background: c.bg2, width: "60%" }} />
@@ -623,11 +582,7 @@ function RelatedProducts({ categorySlug, currentProductId, isMobile }: {
                     ))}
                 </div>
             ) : (
-                <div style={{
-                    display: "grid",
-                    gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(5, 1fr)",
-                    gap: isMobile ? "10px" : "14px",
-                }}>
+                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(5, 1fr)", gap: isMobile ? "10px" : "14px" }}>
                     {products.map(p =>
                         isMobile
                             ? <MobileProductCard key={p.id} product={p} wishedIds={wishedIds} onWishToggle={wishToggle} />
@@ -639,7 +594,11 @@ function RelatedProducts({ categorySlug, currentProductId, isMobile }: {
     );
 }
 
+// ═════════════════════════════════════════════════════════════════════════════
+// MAIN PAGE
+// ═════════════════════════════════════════════════════════════════════════════
 export default function ProductDetailPage() {
+    const { toast: cartToast, showCartToast, clearToast } = useCartToast();
     const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
     const isMobile = useIsMobile();
@@ -655,12 +614,19 @@ export default function ProductDetailPage() {
 
     const { wished, toggle: wishToggle } = useWishlist(product?.id ?? null);
 
+    // Deepest category in the chain (last .sub) — used for "Produits similaires"
+    function deepestCat(cat: CategoryNode | null): CategoryNode | null {
+        while (cat?.sub) cat = cat.sub;
+        return cat;
+    }
+
     useEffect(() => {
         if (!slug) return;
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setLoading(true);
         setProduct(null);
         setVariants([]);
+        setInCart(false);
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         api.get<{ success: boolean; data: any }>(`/api/products/${slug}`)
@@ -688,34 +654,32 @@ export default function ProductDetailPage() {
     function handleAddToCart() {
         if (!product) return;
         const img = withBase(product.images[0]) || "";
-        addItem({
-            productId: product.id,
-            title: product.title,
-            price: product.price || 0,
-            quantity: 1,
-            image: img,
-            slug: product.slug,
-        } as CartItem);
+        addItem({ productId: product.id, title: product.title, price: product.price || 0, quantity: 1, image: img, slug: product.slug } as CartItem);
         setInCart(true);
+        showCartToast(product.title);
     }
 
+    // ══════════════════════════════════════════════════════════════════════════
+    //  MOBILE
+    //  - No internal sticky/fixed header — Navbar is external (App.tsx)
+    //  - Bottom action bar (wish + add to cart) is fixed at bottom — fine,
+    //    it doesn't conflict with the top Navbar
+    //  - paddingBottom ensures content isn't hidden behind the bottom bar
+    // ══════════════════════════════════════════════════════════════════════════
     if (isMobile) return (
-        <div style={{ fontFamily: "inherit", background: c.bg, minHeight: "100dvh", paddingBottom: "100px" }}>
+        <div style={{ fontFamily: "inherit", background: c.bg, minHeight: "100%" }}>
             <style>{`@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }`}</style>
 
-            <div style={{ position: "sticky", top: 0, zIndex: 200, background: c.surface, borderBottom: `1px solid ${c.line}`, display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px" }}>
+            {/* Back link — plain inline element, not a sticky header */}
+            <div style={{ background: c.surface, borderBottom: `1px solid ${c.line}`, padding: "12px 16px", display: "flex", alignItems: "center", gap: "8px" }}>
                 <button onClick={() => navigate(-1)}
-                    style={{ width: "38px", height: "38px", borderRadius: "50%", border: "none", background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>
-                    <ChevronLeft size={20} color={c.text} />
+                    style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "none", border: "none", cursor: "pointer", fontSize: "13px", color: c.muted, fontFamily: "inherit", padding: 0 }}>
+                    <ChevronLeft size={14} /> Retour
                 </button>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: "15px", fontWeight: 700, color: c.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {loading ? "Chargement…" : product?.title ?? ""}
-                    </div>
-                </div>
+                <div style={{ flex: 1 }} />
                 <button onClick={handleShare}
-                    style={{ width: "38px", height: "38px", borderRadius: "50%", border: "none", background: copied ? c.text : c.bg, color: copied ? c.surface : c.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, transition: "all .2s" }}>
-                    {copied ? <Check size={16} /> : <Share2 size={16} />}
+                    style={{ width: "34px", height: "34px", borderRadius: "50%", border: "none", background: copied ? c.text : c.bg, color: copied ? c.surface : c.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "all .2s" }}>
+                    {copied ? <Check size={14} /> : <Share2 size={14} />}
                 </button>
             </div>
 
@@ -732,18 +696,17 @@ export default function ProductDetailPage() {
                 <>
                     <MobileGallery images={product.images} />
 
-                    <div style={{ background: c.surface, margin: "0", padding: "20px 16px 24px" }}>
+                    <div style={{ background: c.surface, padding: "20px 16px 24px" }}>
                         {product.category && (
                             <Link to={`/products?cat=${product.category.slug}`}
                                 style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 600, color: c.muted, textDecoration: "none", marginBottom: "8px" }}>
                                 <Tag size={10} />{product.category.name}
                             </Link>
                         )}
-
                         <h1 style={{ margin: "0 0 4px", fontSize: "20px", fontWeight: 800, color: c.text, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{product.title}</h1>
                         {product.reference && <div style={{ fontSize: "11px", color: c.muted, marginBottom: "14px" }}>Réf. {product.reference}</div>}
 
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "18px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
                             <span style={{ fontSize: "26px", fontWeight: 800, color: c.text, letterSpacing: "-0.02em" }}>{fmtPrice(product.price)}</span>
                             {product.discountPercent > 0 && product.originalPrice != null && (
                                 <>
@@ -758,6 +721,18 @@ export default function ProductDetailPage() {
                             {product.inStock ? "En stock" : "Épuisé"}
                         </div>
 
+                        {/* Action buttons — right under price */}
+                        <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
+                            <button onClick={wishToggle}
+                                style={{ width: "48px", height: "48px", borderRadius: "12px", border: `1.5px solid ${wished ? "#ef4444" : c.line}`, background: wished ? "#fff0f0" : c.surface, color: wished ? "#ef4444" : c.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, transition: "all .2s" }}>
+                                <Heart size={18} fill={wished ? "currentColor" : "none"} strokeWidth={1.8} />
+                            </button>
+                            <button disabled={!product.inStock} onClick={handleAddToCart}
+                                style={{ flex: 1, height: "48px", borderRadius: "12px", border: "none", background: !product.inStock ? c.bg2 : inCart ? "#16a34a" : c.text, color: !product.inStock ? c.muted : c.surface, fontSize: "14px", fontWeight: 700, cursor: product.inStock ? "pointer" : "not-allowed", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", transition: "background .2s" }}>
+                                {inCart ? <><Check size={16} /> Ajouté</> : <><ShoppingCart size={16} /> {product.inStock ? "Ajouter au devis" : "Épuisé"}</>}
+                            </button>
+                        </div>
+
                         <VariantPicker variants={variants} currentSlug={slug ?? ""} />
                     </div>
 
@@ -767,53 +742,27 @@ export default function ProductDetailPage() {
                     </div>
 
                     <div style={{ padding: "0 16px" }}>
-                        <RelatedProducts
-                            categorySlug={product.category?.slug ?? null}
-                            currentProductId={product.id}
-                            isMobile={true}
-                        />
+                        <RelatedProducts categorySlug={deepestCat(product.category)?.slug ?? null} currentProductId={product.id} isMobile={true} />
                     </div>
                 </>
             ) : null}
 
-            {!loading && product && (
-                <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 300, background: c.surface, borderTop: `1px solid ${c.line}`, padding: "12px 16px", display: "flex", gap: "10px", alignItems: "center" }}>
-                    <button onClick={wishToggle}
-                        style={{ width: "48px", height: "48px", borderRadius: "12px", border: `1.5px solid ${wished ? "#ef4444" : c.line}`, background: wished ? "#fff0f0" : c.surface, color: wished ? "#ef4444" : c.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, transition: "all .2s" }}>
-                        <Heart size={18} fill={wished ? "currentColor" : "none"} strokeWidth={1.8} />
-                    </button>
-                    <button
-                        disabled={!product.inStock}
-                        onClick={handleAddToCart}
-                        style={{ flex: 1, height: "48px", borderRadius: "12px", border: "none", background: !product.inStock ? c.bg2 : inCart ? "#16a34a" : c.text, color: !product.inStock ? c.muted : c.surface, fontSize: "14px", fontWeight: 700, cursor: product.inStock ? "pointer" : "not-allowed", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", transition: "background .2s" }}>
-                        {inCart ? <><Check size={16} /> Ajouté</> : <><ShoppingCart size={16} /> {product.inStock ? "Ajouter au devis" : "Épuisé"}</>}
-                    </button>
-                </div>
-            )}
         </div>
     );
 
+    // ══════════════════════════════════════════════════════════════════════════
+    //  DESKTOP
+    //  - Zoom wrapper identical to CataloguePage and App.tsx ZoomLayout
+    //  - Gallery column: position:sticky top:72px (navbar 56px + 16px gap)
+    //  - No fixed/sticky elements that could overlap Navbar
+    // ══════════════════════════════════════════════════════════════════════════
     return (
-        <div
-            style={{
-                height: scaledHeight,
-                overflowY: "hidden",
-                overflowX: "hidden",
-                maxWidth: "100vw",
-                fontFamily: "inherit",
-            }}
-        >
-            <div
-                ref={innerRef}
-                style={{
-                    width: zoomIsMobile ? "100%" : `${BASE_WIDTH}px`,
-                    zoom: zoomIsMobile ? 1 : zoom,
-                    transformOrigin: "top left",
-                }}
-            >
-                <div style={{ width: "72.91%", margin: "0 auto", padding: "28px 0" }}>
+        <div style={{ height: scaledHeight, overflowY: "hidden", overflowX: "hidden", maxWidth: "100vw", fontFamily: "inherit" }}>
+            <div ref={innerRef} style={{ width: zoomIsMobile ? "100%" : `${BASE_WIDTH}px`, zoom: zoomIsMobile ? 1 : zoom, transformOrigin: "top left" }}>
+                <div style={{ width: "72.91%", margin: "0 auto", padding: "28px 0 60px" }}>
                     <style>{`@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }`}</style>
 
+                    {/* Back button — inline, not sticky */}
                     <button onClick={() => navigate(-1)}
                         style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginBottom: "16px", background: "none", border: "none", cursor: "pointer", fontSize: "13px", color: c.muted, fontFamily: "inherit", padding: 0 }}
                         onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = c.text}
@@ -834,11 +783,18 @@ export default function ProductDetailPage() {
                     ) : product ? (
                         <>
                             <Breadcrumb product={product} />
+
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "48px", alignItems: "start" }}>
-                                <div style={{ position: "sticky", top: "88px" }}>
+
+                                {/* Gallery — sticky so it stays in view while right column scrolls */}
+                                <div style={{
+                                    position: "sticky",
+                                    top: "72px",   // navbar (56px) + 16px gap
+                                }}>
                                     <DesktopGallery images={product.images} />
                                 </div>
 
+                                {/* Info column — normal flow */}
                                 <div>
                                     {product.category && (
                                         <Link to={`/products?cat=${product.category.slug}`}
@@ -868,9 +824,7 @@ export default function ProductDetailPage() {
                                     <VariantPicker variants={variants} currentSlug={slug ?? ""} />
 
                                     <div style={{ display: "flex", gap: "10px", marginBottom: "24px" }}>
-                                        <button
-                                            disabled={!product.inStock}
-                                            onClick={handleAddToCart}
+                                        <button disabled={!product.inStock} onClick={handleAddToCart}
                                             style={{ flex: 1, height: "50px", borderRadius: "14px", border: "none", background: !product.inStock ? c.bg2 : inCart ? "#16a34a" : c.text, color: !product.inStock ? c.muted : c.surface, fontSize: "15px", fontWeight: 700, cursor: product.inStock ? "pointer" : "not-allowed", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", transition: "background .2s" }}>
                                             {inCart ? <><Check size={16} /> Ajouté au panier</> : <><ShoppingCart size={16} /> {product.inStock ? "Ajouter au devis" : "Épuisé"}</>}
                                         </button>
@@ -889,15 +843,12 @@ export default function ProductDetailPage() {
                                 </div>
                             </div>
 
-                            <RelatedProducts
-                                categorySlug={product.category?.slug ?? null}
-                                currentProductId={product.id}
-                                isMobile={false}
-                            />
+                            <RelatedProducts categorySlug={deepestCat(product.category)?.slug ?? null} currentProductId={product.id} isMobile={false} />
                         </>
                     ) : null}
                 </div>
             </div>
+            {cartToast && <CartToast message={cartToast} onDone={clearToast} />}
         </div>
     );
 }

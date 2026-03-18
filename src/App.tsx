@@ -11,7 +11,6 @@ import Section4 from "./home/section4";
 import Footer from "./home/Footer";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/dashboard/ProfilePage";
-// import PlaceholderPage from "./pages/dashboard/PlaceholderPage";
 import FavorisPage from "./pages/dashboard/FavorisPage";
 import Section5 from "./home/section5";
 import Section6 from "./home/section6";
@@ -26,6 +25,11 @@ import ProductDetailPage from "./pages/Products/Productdetailpage";
 import CartPage from "./pages/Cart/CartPage";
 import DevisPage from "./pages/dashboard/Devispage";
 import DevisAdminPage from "./pages/AdminDashboard/pages/DevisAdminpage";
+import ScrollToTop from "./ScrollToTop";
+import InspirationPage from "./pages/inspiration/inspirationpage";
+import InspirationAdminPage from "./pages/AdminDashboard/pages/Inspirationadminpage";
+import ContactPage from "./contact/ContactPage";
+import ContactAdminPage from "./pages/AdminDashboard/pages/ContactAdminPage";
 
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
@@ -89,14 +93,11 @@ function ZoomLayout({ children }: { children: React.ReactNode }) {
 function LoginGuard() {
   const { user, loading } = useAuth();
   const location = useLocation();
-
   if (loading) return null;
-
   if (user) {
     const nextPath = new URLSearchParams(location.search).get("next") ?? "/";
     return <Navigate to={nextPath} replace />;
   }
-
   return <LoginPage />;
 }
 
@@ -142,7 +143,6 @@ function DashboardPage({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ─── Catalogue layout (list page) ─────────────────────────────────────────────
 function CatalogueLayout() {
   return (
     <>
@@ -159,7 +159,6 @@ function CatalogueLayout() {
   );
 }
 
-// ─── Product detail layout ────────────────────────────────────────────────────
 function ProductDetailLayout() {
   return (
     <>
@@ -176,7 +175,6 @@ function ProductDetailLayout() {
   );
 }
 
-// ─── Cart layout ──────────────────────────────────────────────────────────────
 function CartLayout() {
   return (
     <>
@@ -193,6 +191,34 @@ function CartLayout() {
   );
 }
 
+function InspirationLayout() {
+  return (
+    <>
+      <ZoomLayout>
+        <Navbar />
+        <div style={{ paddingTop: "56px" }}>
+          <InspirationPage />
+        </div>
+        <Footer />
+      </ZoomLayout>
+    </>
+  );
+}
+
+function ContactLayout() {
+  return (
+    <>
+      <ZoomLayout>
+        <Navbar />
+        <div style={{ paddingTop: "56px" }}>
+          <ContactPage />
+        </div>
+        <Footer />
+      </ZoomLayout>
+    </>
+  );
+}
+
 function ClientGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -201,66 +227,65 @@ function ClientGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function CatalogueRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/products?cat=${slug}`} replace />;
+}
+
 function AppInner() {
   const { user, loading } = useAuth();
   if (loading) return null;
 
   return (
-    <Routes>
-      
-      {user?.role === "admin" ? (
-        <Route path="/" element={ <AdminLayout />}>
-          <Route index element={ <OverviewPage />} />
-          <Route path="users" element={ <UsersPage />} />
-          <Route path="categories" element={ <CategoriesPage />} />
-          <Route path="products" element={ <ProductsPage />} />
-          <Route path="variants" element={ <VariantsPage />} />
-          <Route path="devis" element={<DevisAdminPage />} />
-        </Route>
-      ) : (
-        <Route path="/" element={<ZoomLayout><HomePage /></ZoomLayout>} />
-      )}
+    <>
+      <ScrollToTop />
+      <Routes>
+        {user?.role === "admin" ? (
+          <Route path="/" element={<AdminLayout />}>
+            <Route index element={<OverviewPage />} />
+            <Route path="users" element={<UsersPage />} />
+            <Route path="categories" element={<CategoriesPage />} />
+            <Route path="products" element={<ProductsPage />} />
+            <Route path="variants" element={<VariantsPage />} />
+            <Route path="devis" element={<DevisAdminPage />} />
+            <Route path="inspiration" element={<InspirationAdminPage />} />
+            <Route path="contact" element={<ContactAdminPage />} />
+          </Route>
+        ) : (
+          <Route path="/" element={<ZoomLayout><HomePage /></ZoomLayout>} />
+        )}
 
-      {/* Catalogue list */}
-      <Route path="/products" element={<CatalogueLayout />} />
+        <Route path="/products" element={<CatalogueLayout />} />
+        <Route path="/produit/:slug" element={<ProductDetailLayout />} />
+        <Route path="/cart" element={<CartLayout />} />
+        <Route path="/catalogue/:slug" element={<CatalogueRedirect />} />
+        <Route path="/inspiration" element={<InspirationLayout />} />
+        <Route path="/contact" element={<ContactLayout />} />
 
-      {/* Product detail */}
-      <Route path="/produit/:slug" element={<ProductDetailLayout />} />
+        <Route path="/login" element={
+          <ZoomLayout><LoginGuard /></ZoomLayout>
+        } />
 
-      {/* Cart */}
-      <Route path="/cart" element={<CartLayout />} />
+        <Route path="/dashboard/profile" element={
+          <ClientGuard>
+            <ZoomLayout><DashboardPage><ProfilePage /></DashboardPage></ZoomLayout>
+          </ClientGuard>
+        } />
+        <Route path="/dashboard/devis" element={
+          <ClientGuard>
+            <ZoomLayout><DashboardPage><DevisPage /></DashboardPage></ZoomLayout>
+          </ClientGuard>
+        } />
+        <Route path="/dashboard/favoris" element={
+          <ClientGuard>
+            <ZoomLayout><DashboardPage><FavorisPage /></DashboardPage></ZoomLayout>
+          </ClientGuard>
+        } />
 
-      {/* Legacy slug redirect */}
-      <Route path="/catalogue/:slug" element={<CatalogueRedirect />} />
-
-      <Route path="/login" element={
-        <ZoomLayout><LoginGuard /></ZoomLayout>
-      } />
-
-      <Route path="/dashboard/profile" element={
-        <ClientGuard>
-          <ZoomLayout><DashboardPage><ProfilePage /></DashboardPage></ZoomLayout>
-        </ClientGuard>
-      } />
-      <Route path="/dashboard/devis" element={
-        <ClientGuard>
-          <ZoomLayout><DashboardPage><DevisPage /></DashboardPage></ZoomLayout>
-        </ClientGuard>
-      } />
-      <Route path="/dashboard/favoris" element={
-        <ClientGuard>
-          <ZoomLayout><DashboardPage><FavorisPage /></DashboardPage></ZoomLayout>
-        </ClientGuard>
-      } />
-
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
-}
-
-function CatalogueRedirect() {
-  const { slug } = useParams();
-  return <Navigate to={`/products?cat=${slug}`} replace />;
 }
 
 function App() {

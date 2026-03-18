@@ -1,12 +1,28 @@
 import { useTheme } from "../context/ThemeContext";
+import { Link } from "react-router-dom";
 import logoDark from "../assets/logodark.webp";
 import logoLight from "../assets/logolight.webp";
+
+const NAV_ITEMS = [
+    { label: "Mobilier & co",           slug: "mobilier-co" },
+    { label: "Écologique",              slug: "ecologique" },
+    { label: "Technique",               slug: "technique" },
+    { label: "Signalétique & stands",   slug: "signaletique-stands" },
+    { label: "Tentes & chauffages",     slug: "tentes-chauffages" },
+];
 
 const Footer = () => {
     const { theme, t } = useTheme();
     const logo = theme === "dark" ? logoDark : logoLight;
 
     const textStyle = { color: t.text, wordWrap: "break-word" as const };
+
+    const linkStyle = (extra?: React.CSSProperties): React.CSSProperties => ({
+        ...textStyle,
+        textDecoration: "none",
+        cursor: "pointer",
+        ...extra,
+    });
 
     return (
         <div style={{ width: "100%", backgroundColor: t.bg, position: "relative", zIndex: 20 }}>
@@ -29,8 +45,16 @@ const Footer = () => {
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                         <span style={{ ...textStyle, fontSize: 16, fontWeight: 700, textTransform: "uppercase", lineHeight: "24px" }}>Équipements</span>
                         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                            {["Mobilier", "Écologique", "Technique", "Signalétique & stands", "Tentes et chauffage"].map((item) => (
-                                <span key={item} style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px", cursor: "pointer" }}>{item}</span>
+                            {NAV_ITEMS.map(({ label, slug }) => (
+                                <Link
+                                    key={slug}
+                                    to={`/products?cat=${slug}`}
+                                    style={linkStyle({ fontSize: 12, fontWeight: 500, lineHeight: "18px" })}
+                                    onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                                    onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                                >
+                                    {label}
+                                </Link>
                             ))}
                         </div>
                     </div>
@@ -110,8 +134,16 @@ const Footer = () => {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                         <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted }}>Équipements</span>
-                        {["Mobilier", "Écologique", "Technique", "Signalétique & stands", "Tentes et chauffage"].map(item => (
-                            <span key={item} style={{ ...textStyle, fontSize: 13, cursor: "pointer" }}>{item}</span>
+                        {NAV_ITEMS.map(({ label, slug }) => (
+                            <Link
+                                key={slug}
+                                to={`/products?cat=${slug}`}
+                                style={linkStyle({ fontSize: 13 })}
+                                onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                                onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                            >
+                                {label}
+                            </Link>
                         ))}
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
