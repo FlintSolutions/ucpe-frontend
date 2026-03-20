@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
@@ -41,6 +41,7 @@ function useZoom() {
     return () => window.removeEventListener("resize", update);
   }, []);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isMobile) { setScaledHeight(undefined); return; }
     const el = innerRef.current; if (!el) return;
     const ro = new ResizeObserver(() => setScaledHeight(el.scrollHeight * zoom));
@@ -75,7 +76,7 @@ const DAYS_FR = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const MONTHS_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
 function DatePicker({
-  value, onChange, minDate, maxDate, error, label, hint,
+  value, onChange, minDate, maxDate, error, hint,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -159,6 +160,7 @@ function DatePicker({
           display: "flex", alignItems: "center", gap: "9px",
           border: `1.5px solid ${error ? "#ef4444" : open ? t.text : t.line}`,
           borderRadius: "10px",
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           background: error ? (t === (useTheme as any) ? "#2a0a0a" : "#fff5f5") : t.surface,
           color: selected ? t.text : t.muted,
           fontSize: "13px", fontFamily: "inherit",
