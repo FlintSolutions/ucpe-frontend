@@ -7,79 +7,79 @@ import { api } from "../services/api";
 import Navbar from "../component/Navbar";
 import Footer from "../home/Footer";
 
-type Tab        = "login" | "register";
+type Tab = "login" | "register";
 type ForgotStep = "email" | "otp" | "newpass" | "done";
-type View       = "auth" | "forgot";
+type View = "auth" | "forgot";
 
-type FieldDef    = { name: string; label: string; type: string; placeholder: string };
+type FieldDef = { name: string; label: string; type: string; placeholder: string };
 type ThemeTokens = ReturnType<typeof useTheme>["t"];
 
 // ─── Country data ─────────────────────────────────────────────────────────────
 const COUNTRIES = [
-  { name: "Afghanistan",            code: "AF", prefix: "+93"   },
-  { name: "Afrique du Sud",         code: "ZA", prefix: "+27"   },
-  { name: "Albanie",                code: "AL", prefix: "+355"  },
-  { name: "Algérie",                code: "DZ", prefix: "+213"  },
-  { name: "Allemagne",              code: "DE", prefix: "+49"   },
-  { name: "Arabie Saoudite",        code: "SA", prefix: "+966"  },
-  { name: "Argentine",              code: "AR", prefix: "+54"   },
-  { name: "Australie",              code: "AU", prefix: "+61"   },
-  { name: "Autriche",               code: "AT", prefix: "+43"   },
-  { name: "Bahreïn",                code: "BH", prefix: "+973"  },
-  { name: "Belgique",               code: "BE", prefix: "+32"   },
-  { name: "Brésil",                 code: "BR", prefix: "+55"   },
-  { name: "Canada",                 code: "CA", prefix: "+1"    },
-  { name: "Chine",                  code: "CN", prefix: "+86"   },
-  { name: "Corée du Sud",           code: "KR", prefix: "+82"   },
-  { name: "Danemark",               code: "DK", prefix: "+45"   },
-  { name: "Égypte",                 code: "EG", prefix: "+20"   },
-  { name: "Émirats arabes unis",    code: "AE", prefix: "+971"  },
-  { name: "Espagne",                code: "ES", prefix: "+34"   },
-  { name: "États-Unis",             code: "US", prefix: "+1"    },
-  { name: "Finlande",               code: "FI", prefix: "+358"  },
-  { name: "France",                 code: "FR", prefix: "+33"   },
-  { name: "Grèce",                  code: "GR", prefix: "+30"   },
-  { name: "Hongrie",                code: "HU", prefix: "+36"   },
-  { name: "Inde",                   code: "IN", prefix: "+91"   },
-  { name: "Indonésie",              code: "ID", prefix: "+62"   },
-  { name: "Irak",                   code: "IQ", prefix: "+964"  },
-  { name: "Iran",                   code: "IR", prefix: "+98"   },
-  { name: "Irlande",                code: "IE", prefix: "+353"  },
-  { name: "Islande",                code: "IS", prefix: "+354"  },
-  { name: "Israël",                 code: "IL", prefix: "+972"  },
-  { name: "Italie",                 code: "IT", prefix: "+39"   },
-  { name: "Japon",                  code: "JP", prefix: "+81"   },
-  { name: "Jordanie",               code: "JO", prefix: "+962"  },
-  { name: "Koweït",                 code: "KW", prefix: "+965"  },
-  { name: "Liban",                  code: "LB", prefix: "+961"  },
-  { name: "Libye",                  code: "LY", prefix: "+218"  },
-  { name: "Luxembourg",             code: "LU", prefix: "+352"  },
-  { name: "Malaisie",               code: "MY", prefix: "+60"   },
-  { name: "Maroc",                  code: "MA", prefix: "+212"  },
-  { name: "Mauritanie",             code: "MR", prefix: "+222"  },
-  { name: "Mexique",                code: "MX", prefix: "+52"   },
-  { name: "Norvège",                code: "NO", prefix: "+47"   },
-  { name: "Nouvelle-Zélande",       code: "NZ", prefix: "+64"   },
-  { name: "Oman",                   code: "OM", prefix: "+968"  },
-  { name: "Pakistan",               code: "PK", prefix: "+92"   },
-  { name: "Pays-Bas",               code: "NL", prefix: "+31"   },
-  { name: "Philippines",            code: "PH", prefix: "+63"   },
-  { name: "Pologne",                code: "PL", prefix: "+48"   },
-  { name: "Portugal",               code: "PT", prefix: "+351"  },
-  { name: "Qatar",                  code: "QA", prefix: "+974"  },
-  { name: "Roumanie",               code: "RO", prefix: "+40"   },
-  { name: "Royaume-Uni",            code: "GB", prefix: "+44"   },
-  { name: "Russie",                 code: "RU", prefix: "+7"    },
-  { name: "Sénégal",                code: "SN", prefix: "+221"  },
-  { name: "Singapour",              code: "SG", prefix: "+65"   },
-  { name: "Suède",                  code: "SE", prefix: "+46"   },
-  { name: "Suisse",                 code: "CH", prefix: "+41"   },
-  { name: "Syrie",                  code: "SY", prefix: "+963"  },
-  { name: "Thaïlande",              code: "TH", prefix: "+66"   },
-  { name: "Tunisie",                code: "TN", prefix: "+216"  },
-  { name: "Turquie",                code: "TR", prefix: "+90"   },
-  { name: "Ukraine",                code: "UA", prefix: "+380"  },
-  { name: "Yémen",                  code: "YE", prefix: "+967"  },
+  { name: "Afghanistan", code: "AF", prefix: "+93" },
+  { name: "Afrique du Sud", code: "ZA", prefix: "+27" },
+  { name: "Albanie", code: "AL", prefix: "+355" },
+  { name: "Algérie", code: "DZ", prefix: "+213" },
+  { name: "Allemagne", code: "DE", prefix: "+49" },
+  { name: "Arabie Saoudite", code: "SA", prefix: "+966" },
+  { name: "Argentine", code: "AR", prefix: "+54" },
+  { name: "Australie", code: "AU", prefix: "+61" },
+  { name: "Autriche", code: "AT", prefix: "+43" },
+  { name: "Bahreïn", code: "BH", prefix: "+973" },
+  { name: "Belgique", code: "BE", prefix: "+32" },
+  { name: "Brésil", code: "BR", prefix: "+55" },
+  { name: "Canada", code: "CA", prefix: "+1" },
+  { name: "Chine", code: "CN", prefix: "+86" },
+  { name: "Corée du Sud", code: "KR", prefix: "+82" },
+  { name: "Danemark", code: "DK", prefix: "+45" },
+  { name: "Égypte", code: "EG", prefix: "+20" },
+  { name: "Émirats arabes unis", code: "AE", prefix: "+971" },
+  { name: "Espagne", code: "ES", prefix: "+34" },
+  { name: "États-Unis", code: "US", prefix: "+1" },
+  { name: "Finlande", code: "FI", prefix: "+358" },
+  { name: "France", code: "FR", prefix: "+33" },
+  { name: "Grèce", code: "GR", prefix: "+30" },
+  { name: "Hongrie", code: "HU", prefix: "+36" },
+  { name: "Inde", code: "IN", prefix: "+91" },
+  { name: "Indonésie", code: "ID", prefix: "+62" },
+  { name: "Irak", code: "IQ", prefix: "+964" },
+  { name: "Iran", code: "IR", prefix: "+98" },
+  { name: "Irlande", code: "IE", prefix: "+353" },
+  { name: "Islande", code: "IS", prefix: "+354" },
+  { name: "Israël", code: "IL", prefix: "+972" },
+  { name: "Italie", code: "IT", prefix: "+39" },
+  { name: "Japon", code: "JP", prefix: "+81" },
+  { name: "Jordanie", code: "JO", prefix: "+962" },
+  { name: "Koweït", code: "KW", prefix: "+965" },
+  { name: "Liban", code: "LB", prefix: "+961" },
+  { name: "Libye", code: "LY", prefix: "+218" },
+  { name: "Luxembourg", code: "LU", prefix: "+352" },
+  { name: "Malaisie", code: "MY", prefix: "+60" },
+  { name: "Maroc", code: "MA", prefix: "+212" },
+  { name: "Mauritanie", code: "MR", prefix: "+222" },
+  { name: "Mexique", code: "MX", prefix: "+52" },
+  { name: "Norvège", code: "NO", prefix: "+47" },
+  { name: "Nouvelle-Zélande", code: "NZ", prefix: "+64" },
+  { name: "Oman", code: "OM", prefix: "+968" },
+  { name: "Pakistan", code: "PK", prefix: "+92" },
+  { name: "Pays-Bas", code: "NL", prefix: "+31" },
+  { name: "Philippines", code: "PH", prefix: "+63" },
+  { name: "Pologne", code: "PL", prefix: "+48" },
+  { name: "Portugal", code: "PT", prefix: "+351" },
+  { name: "Qatar", code: "QA", prefix: "+974" },
+  { name: "Roumanie", code: "RO", prefix: "+40" },
+  { name: "Royaume-Uni", code: "GB", prefix: "+44" },
+  { name: "Russie", code: "RU", prefix: "+7" },
+  { name: "Sénégal", code: "SN", prefix: "+221" },
+  { name: "Singapour", code: "SG", prefix: "+65" },
+  { name: "Suède", code: "SE", prefix: "+46" },
+  { name: "Suisse", code: "CH", prefix: "+41" },
+  { name: "Syrie", code: "SY", prefix: "+963" },
+  { name: "Thaïlande", code: "TH", prefix: "+66" },
+  { name: "Tunisie", code: "TN", prefix: "+216" },
+  { name: "Turquie", code: "TR", prefix: "+90" },
+  { name: "Ukraine", code: "UA", prefix: "+380" },
+  { name: "Yémen", code: "YE", prefix: "+967" },
 ];
 
 // ─── Shared components ────────────────────────────────────────────────────────
@@ -155,7 +155,7 @@ function CountryPhoneRow({ t, selectedCountry, onCountryChange, phoneValue, onPh
   const [search, setSearch] = useState("");
   const [focusedPhone, setFocusedPhone] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const searchRef   = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const filtered = COUNTRIES.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.prefix.includes(search));
 
   useEffect(() => {
@@ -214,8 +214,8 @@ function OtpInputs({ value, onChange, t }: { value: string; onChange: (v: string
 
   function handleChange(i: number, v: string) {
     const digit = v.replace(/\D/g, "").slice(-1);
-    const arr   = value.padEnd(6, " ").split("");
-    arr[i]      = digit || " ";
+    const arr = value.padEnd(6, " ").split("");
+    arr[i] = digit || " ";
     onChange(arr.join("").replace(/ /g, ""));
     if (digit && i < 5) refs[i + 1].current?.focus();
   }
@@ -240,7 +240,7 @@ function OtpInputs({ value, onChange, t }: { value: string; onChange: (v: string
 
   return (
     <div style={{ display: "flex", gap: "8px", justifyContent: "center", margin: "20px 0" }}>
-      {[0,1,2,3,4,5].map(i => (
+      {[0, 1, 2, 3, 4, 5].map(i => (
         <input
           key={i} ref={refs[i]} type="text" inputMode="numeric" maxLength={1}
           value={value[i] ?? ""}
@@ -264,14 +264,14 @@ function OtpInputs({ value, onChange, t }: { value: string; onChange: (v: string
 
 // ─── Forgot password panel ────────────────────────────────────────────────────
 function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
-  const [step,        setStep]        = useState<ForgotStep>("email");
-  const [email,       setEmail]       = useState("");
-  const [otp,         setOtp]         = useState("");
-  const [newPass,     setNewPass]     = useState("");
+  const [step, setStep] = useState<ForgotStep>("email");
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
-  const [loading,     setLoading]     = useState(false);
-  const [error,       setError]       = useState<string | null>(null);
-  const [timer,       setTimer]       = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [timer, setTimer] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current); }, []);
@@ -326,7 +326,7 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
 
   async function handlePasswordSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (newPass.length < 8)     { setError("8 caractères minimum"); return; }
+    if (newPass.length < 8) { setError("8 caractères minimum"); return; }
     if (newPass !== confirmPass) { setError("Les mots de passe ne correspondent pas"); return; }
     setLoading(true); setError(null);
     try {
@@ -434,23 +434,23 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
 export default function LoginPage() {
   const { t } = useTheme();
   const { login, register } = useAuth();
-  const navigate  = useNavigate();
-  const location  = useLocation();
-  const nextPath  = new URLSearchParams(location.search).get("next") ?? "/";
+  const navigate = useNavigate();
+  const location = useLocation();
+  const nextPath = new URLSearchParams(location.search).get("next") ?? "/";
 
-  const [view,        setView]        = useState<View>("auth");
-  const [tab,         setTab]         = useState<Tab>("login");
-  const [animating,   setAnimating]   = useState(false);
-  const [slideDir,    setSlideDir]    = useState<"left" | "right">("left");
+  const [view, setView] = useState<View>("auth");
+  const [tab, setTab] = useState<Tab>("login");
+  const [animating, setAnimating] = useState(false);
+  const [slideDir, setSlideDir] = useState<"left" | "right">("left");
   const [pageVisible, setPageVisible] = useState(false);
-  const [submitting,  setSubmitting]  = useState(false);
-  const [error,       setError]       = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [selectedCountry, setSelectedCountry] = useState<typeof COUNTRIES[0] | null>(null);
-  const [phoneValue,      setPhoneValue]       = useState("");
+  const [phoneValue, setPhoneValue] = useState("");
 
-  const animRef         = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loginFormRef    = useRef<HTMLFormElement>(null);
+  const animRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loginFormRef = useRef<HTMLFormElement>(null);
   const registerFormRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -490,9 +490,9 @@ export default function LoginPage() {
     const email = getField(form, "email"), password = getField(form, "password");
     const address = getField(form, "address");
     if (!firstName) { setError("Le prénom est requis."); return; }
-    if (!lastName)  { setError("Le nom est requis.");    return; }
-    if (!email)     { setError("L'email est requis.");   return; }
-    if (!password)  { setError("Le mot de passe est requis."); return; }
+    if (!lastName) { setError("Le nom est requis."); return; }
+    if (!email) { setError("L'email est requis."); return; }
+    if (!password) { setError("Le mot de passe est requis."); return; }
     if (password.length < 8) { setError("Mot de passe : 8 caractères minimum."); return; }
     const fullPhone = selectedCountry && phoneValue.trim()
       ? `${selectedCountry.prefix} ${phoneValue.trim()}` : phoneValue.trim() || undefined;
@@ -533,16 +533,15 @@ export default function LoginPage() {
         .page-in         { animation: pageIn       0.45s cubic-bezier(0.23,1,0.32,1) both; }
       `}</style>
 
-      <div style={{ minHeight: "100vh", backgroundColor: t.bg, display: "flex", flexDirection: "column", transition: "background-color 0.3s ease" }}>
+      <div style={{ minHeight: "800px", backgroundColor: t.bg, display: "flex", flexDirection: "column", transition: "background-color 0.3s ease" }}>
         <Navbar />
 
         <div style={{
           flex: 1,
           display: "flex",
-          // auth view: centered; forgot view: start so it sits near top
-          alignItems: view === "forgot" ? "flex-start" : "center",
+          alignItems: "center",
           justifyContent: "center",
-          padding: view === "forgot" ? "100px 20px 40px" : "80px 20px 40px",
+          padding: "80px 20px 40px",
         }}>
           <div
             className={pageVisible ? "page-in" : ""}
@@ -553,7 +552,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <div style={{ display: "flex", background: t.bg2, borderRadius: "9px", padding: "3px", marginBottom: "24px", border: `1px solid ${t.line}` }}>
-                  <button style={tabStyle(tab === "login")}    onClick={() => switchTab("login")}>Connexion</button>
+                  <button style={tabStyle(tab === "login")} onClick={() => switchTab("login")}>Connexion</button>
                   <button style={tabStyle(tab === "register")} onClick={() => switchTab("register")}>Créer un compte</button>
                 </div>
 
@@ -564,7 +563,7 @@ export default function LoginPage() {
                       <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }} />
                       {error && <ErrorBanner message={error} />}
                       <GroupedInputs t={t} fields={[
-                        { name: "email",    label: "Email",        type: "email",    placeholder: "votre@email.com" },
+                        { name: "email", label: "Email", type: "email", placeholder: "votre@email.com" },
                         { name: "password", label: "Mot de passe", type: "password", placeholder: "••••••••" },
                       ]} />
                       <div style={{ textAlign: "right", margin: "6px 0 16px" }}>
@@ -592,10 +591,10 @@ export default function LoginPage() {
                       {error && <ErrorBanner message={error} />}
                       <SideBySideInputs t={t} fields={[
                         { name: "firstName", label: "Prénom", type: "text", placeholder: "Prénom" },
-                        { name: "lastName",  label: "Nom",    type: "text", placeholder: "Nom"    },
+                        { name: "lastName", label: "Nom", type: "text", placeholder: "Nom" },
                       ]} />
                       <GroupedInputs t={t} fields={[
-                        { name: "email",    label: "Email",        type: "email",    placeholder: "votre@email.com" },
+                        { name: "email", label: "Email", type: "email", placeholder: "votre@email.com" },
                         { name: "password", label: "Mot de passe", type: "password", placeholder: "••••••••" },
                       ]} />
                       <CountryPhoneRow t={t} selectedCountry={selectedCountry} onCountryChange={setSelectedCountry} phoneValue={phoneValue} onPhoneChange={setPhoneValue} />
