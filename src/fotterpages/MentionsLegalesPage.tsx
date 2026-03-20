@@ -173,7 +173,7 @@ const MentionsLegalesPage = () => {
               Vous devez impérativement demander l'autorisation expresse de Monsieur Fabrice DENEUCHATEL, propriétaire du site ucpe.fr :
             </p>
             <ul style={{ ...textStyle, paddingLeft: 20, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-              <li>Par mail : fabrice [at] ucpe.fr</li>
+              <li>Par mail : fabrice@ucpe.fr</li>
               <li>Ou en écrivant à ucpe.fr par courrier à l'adresse suivante :</li>
               <li>UCPE 17 avenue Salvador Allende 91160 Saulx-les-Chartreux France</li>
             </ul>
