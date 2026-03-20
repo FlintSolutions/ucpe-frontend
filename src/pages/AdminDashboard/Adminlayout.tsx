@@ -21,22 +21,20 @@ import {
   ImageIcon,
 } from "lucide-react";
 
-// ─── Nav items ────────────────────────────────────────────────────────────────
 export type NavKey = "overview" | "users" | "products" | "devis" | "categories" | "variants" | "contact" | "inspiration";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const SIDENAV: { key: NavKey; title: string; path: string; icon: React.ReactNode; badge?: string }[] = [
-  { key: "overview",    title: "Tableau de bord", path: "/",             icon: <LayoutDashboard size={16} /> },
-  { key: "users",       title: "Utilisateurs",    path: "/users",        icon: <Users size={16} /> },
-  { key: "products",    title: "Produits",        path: "/products",     icon: <Package size={16} /> },
-  { key: "categories",  title: "Catégories",      path: "/categories",   icon: <Tag size={16} /> },
-  { key: "variants",    title: "Variantes",       path: "/variants",     icon: <Layers2 size={16} /> },
-  { key: "devis",       title: "Devis",           path: "/devis",        icon: <FileText size={16} /> },
-  { key: "contact",     title: "Contact",         path: "/contact",      icon: <Mail size={16} /> },
-  { key: "inspiration", title: "Inspiration",     path: "/inspiration",  icon: <ImageIcon size={16} /> },
+  { key: "overview", title: "Tableau de bord", path: "/", icon: <LayoutDashboard size={16} /> },
+  { key: "users", title: "Utilisateurs", path: "/users", icon: <Users size={16} /> },
+  { key: "products", title: "Produits", path: "/products", icon: <Package size={16} /> },
+  { key: "categories", title: "Catégories", path: "/categories", icon: <Tag size={16} /> },
+  { key: "variants", title: "Variantes", path: "/variants", icon: <Layers2 size={16} /> },
+  { key: "devis", title: "Devis", path: "/devis", icon: <FileText size={16} /> },
+  { key: "contact", title: "Contact", path: "/contact", icon: <Mail size={16} /> },
+  { key: "inspiration", title: "Inspiration", path: "/inspiration", icon: <ImageIcon size={16} /> },
 ];
 
-// ─── Theme toggle ─────────────────────────────────────────────────────────────
 function ThemeToggle({ collapsed }: { collapsed: boolean }) {
   const { theme, toggleTheme, t } = useTheme();
   return (
@@ -49,7 +47,7 @@ function ThemeToggle({ collapsed }: { collapsed: boolean }) {
         justifyContent: collapsed ? "center" : "flex-start",
         background: "none", border: "none", borderRadius: "8px",
         color: t.muted, cursor: "pointer",
-        transition: "background 0.15s, color 0.15s", fontFamily: "inherit",
+        transition: "background 0.15s, color 0.15s",
       }}
       onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = t.bg2; (e.currentTarget as HTMLElement).style.color = t.text; }}
       onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "none"; (e.currentTarget as HTMLElement).style.color = t.muted; }}
@@ -64,10 +62,18 @@ function ThemeToggle({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-// ─── Layout ───────────────────────────────────────────────────────────────────
-const TOPBAR_H          = 56;
-const SIDEBAR_EXPANDED  = 220;
+const TOPBAR_H = 56;
+const SIDEBAR_EXPANDED = 220;
 const SIDEBAR_COLLAPSED = 52;
+
+// AFTER
+function getScaleAndSize() {
+  const screenW = window.innerWidth;
+  const screenH = window.innerHeight;
+  const scale = screenW / 1440;
+  const scaledH = screenH / scale;
+  return { scale, scaledH };
+}
 
 export default function AdminLayout() {
   const { theme, t } = useTheme();
@@ -75,19 +81,25 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [{ scale, scaledH }, setScaleInfo] = useState(getScaleAndSize);
+
+  useEffect(() => {
+    const handleResize = () => setScaleInfo(getScaleAndSize());
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) navigate("/login", { replace: true });
   }, [user, loading, navigate]);
 
-  // Poll unread contact messages every 60s
   useEffect(() => {
     if (!user || user.role !== "admin") return;
     const fetch = () =>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       api.get<any>("/api/contact/unread-count")
         .then(res => setUnreadCount(res.data?.count ?? 0))
-        .catch(() => {});
+        .catch(() => { });
     fetch();
     const interval = setInterval(fetch, 60_000);
     return () => clearInterval(interval);
@@ -95,9 +107,9 @@ export default function AdminLayout() {
 
   if (loading || !user || user.role !== "admin") return null;
 
-  const logo     = theme === "dark" ? logoDark : logoLight;
+  const logo = theme === "dark" ? logoDark : logoLight;
   const initials = `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
-  const sideW    = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
+  const sideW = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
 
   async function handleLogout() {
     await logout();
@@ -107,6 +119,14 @@ export default function AdminLayout() {
   return (
     <>
       <style>{`
+        html, body {
+          overflow: hidden;
+          margin: 0;
+          padding: 0;
+          width: 100%;
+          height: 100%;
+          background: ${t.bg};
+        }
         * { box-sizing: border-box; }
         ::-webkit-scrollbar { width: 3px; }
         ::-webkit-scrollbar-thumb { background: ${t.line}; border-radius: 99px; }
@@ -123,11 +143,19 @@ export default function AdminLayout() {
         }
       `}</style>
 
-      <div style={{
-        minHeight: "100vh", background: t.bg,
-        fontFamily: "'Geist', 'Inter', -apple-system, sans-serif",
-        color: t.text, display: "flex", flexDirection: "column",
-      }}>
+      <div
+        style={{
+          width: "1440px",
+          height: `${scaledH}px`,
+          background: t.bg,
+          color: t.text,
+          display: "flex",
+          flexDirection: "column",
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+          overflow: "hidden",
+        }}
+      >
 
         {/* ── Top bar ── */}
         <header style={{
@@ -160,7 +188,7 @@ export default function AdminLayout() {
               width: "32px", height: "32px", borderRadius: "8px",
               background: t.text, display: "flex", alignItems: "center",
               justifyContent: "center", fontSize: "11px", fontWeight: 700,
-              color: t.surface, letterSpacing: "0.06em", flexShrink: 0, fontFamily: "inherit",
+              color: t.surface, letterSpacing: "0.06em", flexShrink: 0,
             }}>
               {initials}
             </div>
@@ -176,7 +204,7 @@ export default function AdminLayout() {
             background: t.surface, borderRight: `1px solid ${t.line}`,
             display: "flex", flexDirection: "column",
             position: "sticky", top: `${TOPBAR_H}px`,
-            height: `calc(100vh - ${TOPBAR_H}px)`,
+            height: `${scaledH - TOPBAR_H}px`,
             transition: "width 0.2s cubic-bezier(0.4,0,0.2,1)",
             overflow: "hidden",
           }}>
@@ -239,7 +267,6 @@ export default function AdminLayout() {
                           }} />
                         )}
 
-                        {/* Icon + collapsed badge */}
                         <span style={{ display: "flex", alignItems: "center", flexShrink: 0, position: "relative" }}>
                           {icon}
                           {badge && collapsed && (
@@ -256,7 +283,6 @@ export default function AdminLayout() {
                           )}
                         </span>
 
-                        {/* Label + expanded badge */}
                         {!collapsed && (
                           <>
                             <span style={{ fontSize: "13px", whiteSpace: "nowrap", flex: 1 }}>{title}</span>
@@ -295,7 +321,7 @@ export default function AdminLayout() {
                   justifyContent: collapsed ? "center" : "flex-start",
                   background: "none", border: "none", borderRadius: "7px",
                   color: t.muted, cursor: "pointer",
-                  transition: "background 0.15s, color 0.15s", fontFamily: "inherit",
+                  transition: "background 0.15s, color 0.15s",
                 }}
                 onMouseEnter={e => {
                   (e.currentTarget as HTMLElement).style.background = "rgba(220,38,38,0.07)";

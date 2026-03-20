@@ -113,7 +113,7 @@ function PBtn({ label, disabled, active = false, onClick, t }: {
     onClick: () => void; t: ReturnType<typeof useTheme>["t"];
 }) {
     return (
-        <button disabled={disabled} onClick={onClick} style={{ height: "28px", minWidth: "28px", padding: "0 6px", fontSize: "12px", fontWeight: active ? 600 : 400, border: `1px solid ${active ? t.text : t.line}`, borderRadius: "7px", background: active ? t.text : "transparent", color: active ? t.surface : disabled ? t.muted : t.text, cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: disabled && !active ? 0.45 : 1, display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}>
+        <button disabled={disabled} onClick={onClick} style={{ height: "28px", minWidth: "28px", padding: "0 6px", fontSize: "12px", fontWeight: active ? 600 : 400, border: `1px solid ${active ? t.text : t.line}`, borderRadius: "7px", background: active ? t.text : "transparent", color: active ? t.surface : disabled ? t.muted : t.text, cursor: disabled ? "not-allowed" : "pointer",  opacity: disabled && !active ? 0.45 : 1, display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}>
             {label}
         </button>
     );
@@ -182,7 +182,7 @@ function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
                 <div style={{ padding: "12px 20px", borderBottom: `1px solid ${t.line}`, position: "relative" }}>
                     <Search size={13} style={{ position: "absolute", left: "32px", top: "50%", transform: "translateY(-50%)", color: t.muted, pointerEvents: "none" }} />
                     <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un produit…"
-                        style={{ height: "36px", padding: "0 12px 0 34px", fontSize: "13px", color: t.text, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "8px", outline: "none", fontFamily: "inherit", width: "100%", boxSizing: "border-box" }} />
+                        style={{ height: "36px", padding: "0 12px 0 34px", fontSize: "13px", color: t.text, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "8px", outline: "none",  width: "100%", boxSizing: "border-box" }} />
                 </div>
                 <div style={{ flex: 1, overflowY: "auto", padding: "8px 12px" }}>
                     {loading && <div style={{ padding: "20px", textAlign: "center", fontSize: "12px", color: t.muted }}>Recherche…</div>}
@@ -218,7 +218,7 @@ function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
                     <div style={{ display: "flex", gap: "8px" }}>
                         <button onClick={onClose} disabled={saving} style={{ height: "34px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
                         <button onClick={save} disabled={saving || !selected.length}
-                            style={{ display: "flex", alignItems: "center", gap: "5px", height: "34px", padding: "0 16px", borderRadius: "8px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: saving || !selected.length ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: saving || !selected.length ? 0.45 : 1 }}>
+                            style={{ display: "flex", alignItems: "center", gap: "5px", height: "34px", padding: "0 16px", borderRadius: "8px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: saving || !selected.length ? "not-allowed" : "pointer",  opacity: saving || !selected.length ? 0.45 : 1 }}>
                             {saving ? <Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} /> : <Link2 size={12} />}
                             Ajouter {selected.length > 0 ? `(${selected.length})` : ""}
                         </button>
@@ -275,7 +275,7 @@ function VariantGroupCard({ group, onRefresh, t }: {
                         </div>
                         <div style={{ display: "flex", gap: "8px", width: "100%" }}>
                             <button onClick={() => setUnlinkTarget(null)} disabled={unlinkBusy} style={{ flex: 1, height: "36px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
-                            <button onClick={doUnlink} disabled={unlinkBusy} style={{ flex: 1, height: "36px", borderRadius: "8px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: unlinkBusy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: unlinkBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                            <button onClick={doUnlink} disabled={unlinkBusy} style={{ flex: 1, height: "36px", borderRadius: "8px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: unlinkBusy ? "not-allowed" : "pointer",  opacity: unlinkBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
                                 {unlinkBusy ? <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> : <Unlink size={13} />}
                                 Retirer
                             </button>
@@ -301,7 +301,7 @@ function VariantGroupCard({ group, onRefresh, t }: {
                         </div>
                         <div style={{ display: "flex", gap: "8px", width: "100%" }}>
                             <button onClick={() => setDissolveConfirm(false)} disabled={dissolveBusy} style={{ flex: 1, height: "36px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
-                            <button onClick={doDissolve} disabled={dissolveBusy} style={{ flex: 1, height: "36px", borderRadius: "8px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: dissolveBusy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: dissolveBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                            <button onClick={doDissolve} disabled={dissolveBusy} style={{ flex: 1, height: "36px", borderRadius: "8px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: dissolveBusy ? "not-allowed" : "pointer",  opacity: dissolveBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
                                 {dissolveBusy ? <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> : <Trash2 size={13} />}
                                 Dissoudre
                             </button>
@@ -357,7 +357,7 @@ function VariantGroupCard({ group, onRefresh, t }: {
 
                     <div style={{ display: "flex", gap: "6px", flexShrink: 0 }} onClick={e => e.stopPropagation()}>
                         <button onClick={() => setShowAddDialog(true)}
-                            style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 10px", borderRadius: "7px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit", transition: "all 0.12s" }}
+                            style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 10px", borderRadius: "7px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", fontWeight: 500, cursor: "pointer",  transition: "all 0.12s" }}
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = t.bg2; (e.currentTarget as HTMLElement).style.color = t.text; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "transparent"; (e.currentTarget as HTMLElement).style.color = t.muted; }}
                         >
@@ -394,7 +394,7 @@ function VariantGroupCard({ group, onRefresh, t }: {
                                 <StockBadge inStock={product.inStock} />
                                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
                                     <button onClick={() => setUnlinkTarget(product)} title="Retirer du groupe"
-                                        style={{ display: "flex", alignItems: "center", gap: "4px", height: "26px", padding: "0 9px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", fontFamily: "inherit", transition: "all 0.1s", whiteSpace: "nowrap" }}
+                                        style={{ display: "flex", alignItems: "center", gap: "4px", height: "26px", padding: "0 9px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer",  transition: "all 0.1s", whiteSpace: "nowrap" }}
                                         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#fecaca"; (e.currentTarget as HTMLElement).style.color = "#dc2626"; (e.currentTarget as HTMLElement).style.background = "rgba(220,38,38,0.06)"; }}
                                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; (e.currentTarget as HTMLElement).style.background = "transparent"; }}
                                     >
@@ -504,7 +504,7 @@ export default function VariantsPage() {
                         onFocus={() => setFocused(true)}
                         onBlur={() => setFocused(false)}
                         placeholder="Rechercher…"
-                        style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "240px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "8px", outline: "none", fontFamily: "inherit", transition: "border-color 0.15s" }}
+                        style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "240px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "8px", outline: "none",  transition: "border-color 0.15s" }}
                     />
                 </div>
             </div>

@@ -22,9 +22,9 @@ interface CategoryNode extends Category {
 
 // ─── Depth config ─────────────────────────────────────────────────────────────
 const DEPTH_CONFIG = [
-    { label: "Catégorie",      icon: <Tag size={13} />,    indent: 0  },
+    { label: "Catégorie", icon: <Tag size={13} />, indent: 0 },
     { label: "Sous-catégorie", icon: <Layers size={13} />, indent: 20 },
-    { label: "Niveau 3",       icon: <FolderOpen size={13}/>, indent: 40 },
+    { label: "Niveau 3", icon: <FolderOpen size={13} />, indent: 40 },
 ];
 
 // ─── Badge ────────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ function EditRow({
                     flex: 1, height: "32px", padding: "0 10px",
                     fontSize: "13px", color: t.text,
                     background: t.surface, border: `1px solid ${t.line}`,
-                    borderRadius: "8px", outline: "none", fontFamily: "inherit",
+                    borderRadius: "8px", outline: "none",
                 }}
             />
             <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}>
@@ -138,7 +138,7 @@ function ConfirmRow({
                         background: "#dc2626", color: "#fff",
                         fontSize: "12px", fontWeight: 600,
                         cursor: busy ? "not-allowed" : "pointer",
-                        fontFamily: "inherit", opacity: busy ? 0.6 : 1,
+                        opacity: busy ? 0.6 : 1,
                     }}
                 >
                     <Trash2 size={12} /> Supprimer
@@ -189,7 +189,7 @@ function AddChildRow({
                     flex: 1, height: "32px", padding: "0 10px",
                     fontSize: "13px", color: t.text,
                     background: t.surface, border: `1px solid ${t.line}`,
-                    borderRadius: "8px", outline: "none", fontFamily: "inherit",
+                    borderRadius: "8px", outline: "none",
                 }}
             />
             <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}>
@@ -295,8 +295,8 @@ function CategoryRow({
 // ─── Row state per category id ────────────────────────────────────────────────
 interface RowState {
     expanded: boolean;
-    busy:     boolean;
-    mode:     "idle" | "edit" | "confirm-delete" | "add-child";
+    busy: boolean;
+    mode: "idle" | "edit" | "confirm-delete" | "add-child";
 }
 
 function defaultState(): RowState {
@@ -331,7 +331,7 @@ function AddRootForm({ onSave, onCancel, busy, t }: {
                     flex: 1, height: "34px", padding: "0 10px",
                     fontSize: "13px", color: t.text,
                     background: t.surface, border: `1px solid ${t.line}`,
-                    borderRadius: "8px", outline: "none", fontFamily: "inherit",
+                    borderRadius: "8px", outline: "none",
                 }}
             />
             <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}>
@@ -352,8 +352,8 @@ function AddRootForm({ onSave, onCancel, busy, t }: {
 export default function CategoriesPage() {
     const { t } = useTheme();
 
-    const [tree, setTree]       = useState<CategoryNode[]>([]);
-    const [flat, setFlat]       = useState<Category[]>([]);
+    const [tree, setTree] = useState<CategoryNode[]>([]);
+    const [flat, setFlat] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
     const [rowStates, setRowStates] = useState<Record<number, RowState>>({});
     const [showAddRoot, setShowAddRoot] = useState(false);
@@ -466,7 +466,7 @@ export default function CategoriesPage() {
                         height: "34px", padding: "0 14px", borderRadius: "8px",
                         border: `1px solid ${t.line}`, background: t.text,
                         color: t.surface, fontSize: "13px", fontWeight: 500,
-                        cursor: "pointer", fontFamily: "inherit",
+                        cursor: "pointer",
                         transition: "opacity 0.1s",
                         flexShrink: 0,
                     }}
@@ -629,7 +629,7 @@ function cancelBtnStyle(t: ReturnType<typeof useTheme>["t"]): React.CSSPropertie
         height: "28px", padding: "0 12px", borderRadius: "7px",
         border: `1px solid ${t.line}`, background: t.surface,
         color: t.muted, fontSize: "12px", fontWeight: 500,
-        cursor: "pointer", fontFamily: "inherit",
+        cursor: "pointer",
     };
 }
 
@@ -640,6 +640,6 @@ function confirmBtnStyle(disabled: boolean, t: ReturnType<typeof useTheme>["t"])
         border: `1px solid ${t.line}`, background: t.text,
         color: t.surface, fontSize: "12px", fontWeight: 600,
         cursor: disabled ? "not-allowed" : "pointer",
-        fontFamily: "inherit", opacity: disabled ? 0.45 : 1,
+        opacity: disabled ? 0.45 : 1,
     };
 }

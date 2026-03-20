@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useTheme } from "../context/ThemeContext";
 import rose from "../assets/rose.webp";
 import mainimg from "../assets/section4/mainimg.webp";
+import { Link } from "react-router-dom";
 
 const ACCENT = "#E3177B";
 
@@ -587,13 +588,13 @@ const Section4 = () => {
               left: "50%",
               transform: "translateX(-50%)",
             }}>
-              <button className="hero-btn-primary-sec4">Contacter nous</button>
-              <button className="hero-btn-secondary-sec4 flex flex-row">
+              <Link to="/contact" className="hero-btn-primary-sec4" style={{ textDecoration: "none" }}>Contacter nous</Link>
+              <Link to="/products" className="hero-btn-secondary-sec4 flex flex-row" style={{ textDecoration: "none" }}>
                 Nos équipements{" "}
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M9.38672 6.67285C9.48754 6.67285 9.56452 6.70326 9.64258 6.78125L14.5869 11.7256C14.6408 11.7795 14.666 11.8215 14.6777 11.8496V11.8506C14.6925 11.8861 14.7012 11.9259 14.7012 11.9746C14.7012 12.0233 14.6925 12.0631 14.6777 12.0986V12.0996C14.666 12.1277 14.6408 12.1697 14.5869 12.2236L9.61816 17.1924C9.54039 17.2702 9.47325 17.292 9.39258 17.2891C9.29855 17.2856 9.21769 17.2537 9.13184 17.168C9.05371 17.0898 9.02246 17.013 9.02246 16.9121C9.02246 16.8112 9.05371 16.7344 9.13184 16.6562L13.8135 11.9746L9.10645 7.26758C9.02878 7.18988 9.00684 7.12357 9.00977 7.04297C9.01321 6.9487 9.04578 6.86731 9.13184 6.78125C9.20976 6.70344 9.28613 6.67293 9.38672 6.67285Z" fill={t.text} stroke={t.text} />
                 </svg>
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -638,12 +639,12 @@ const Section4 = () => {
             UCPE
           </div>
 
-          <div style={{ position: "relative", zIndex: 1, textAlign: "center", marginBottom: 18 }}>
+          <div style={{ position: "relative", zIndex: 1, marginBottom: 18 }}>
             <span style={{ color: t.text, fontSize: 30, fontWeight: 300, textTransform: "uppercase", lineHeight: "1.1" }}>Vingt ans de savoir-faire{" "}</span>
             <span style={{ color: t.text, fontSize: 30, fontWeight: 700, textTransform: "uppercase", lineHeight: "1.1" }}>événementiel</span>
           </div>
 
-          <div style={{ position: "relative", zIndex: 1, textAlign: "center", maxWidth: 300 }}>
+          <div style={{ position: "relative", zIndex: 1 }}>
             <span style={{ color: t.text, fontSize: 14, fontWeight: 300, lineHeight: "22px" }}>Nous avons équipé plus de{" "}</span>
             <span style={{ color: t.text, fontSize: 14, fontWeight: 700, lineHeight: "22px" }}>trois mille événements</span>
             <span style={{ color: t.text, fontSize: 14, fontWeight: 300, lineHeight: "22px" }}>{" "}en France et en Europe. Notre inventaire compte plus de dix mille références de matériel professionnel, livré et installé dans toute la région avec une précision sans faille.</span>
@@ -704,13 +705,15 @@ const Section4 = () => {
             paddingTop: 8,
           }}
         >
-          <button className="hero-btn-primary-sec4">Contacter nous</button>
-          <button className="hero-btn-secondary-sec4 flex flex-row">
+          <Link to="/contact" className="hero-btn-primary-sec4" style={{ textDecoration: "none" }}>Contacter nous</Link>
+          {/* <button className="hero-btn-secondary-sec4 flex flex-row"> */}
+          <Link to="/products" className="hero-btn-secondary-sec4 flex flex-row" style={{ textDecoration: "none" }}>
+
             Nos équipements
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M9.38672 6.67285C9.48754 6.67285 9.56452 6.70326 9.64258 6.78125L14.5869 11.7256C14.6408 11.7795 14.666 11.8215 14.6777 11.8496V11.8506C14.6925 11.8861 14.7012 11.9259 14.7012 11.9746C14.7012 12.0233 14.6925 12.0631 14.6777 12.0986V12.0996C14.666 12.1277 14.6408 12.1697 14.5869 12.2236L9.61816 17.1924C9.54039 17.2702 9.47325 17.292 9.39258 17.2891C9.29855 17.2856 9.21769 17.2537 9.13184 17.168C9.05371 17.0898 9.02246 17.013 9.02246 16.9121C9.02246 16.8112 9.05371 16.7344 9.13184 16.6562L13.8135 11.9746L9.10645 7.26758C9.02878 7.18988 9.00684 7.12357 9.00977 7.04297C9.01321 6.9487 9.04578 6.86731 9.13184 6.78125C9.20976 6.70344 9.28613 6.67293 9.38672 6.67285Z" fill={t.text} stroke={t.text} />
             </svg>
-          </button>
+          </Link>
         </div>
 
       </div>

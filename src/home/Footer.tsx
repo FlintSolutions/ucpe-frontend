@@ -4,11 +4,17 @@ import logoDark from "../assets/logodark.webp";
 import logoLight from "../assets/logolight.webp";
 
 const NAV_ITEMS = [
-    { label: "Mobilier & co",           slug: "mobilier-co" },
+    { label: "Mobilier & Co",           slug: "mobilier-co" },
     { label: "Écologique",              slug: "ecologique" },
     { label: "Technique",               slug: "technique" },
-    { label: "Signalétique & stands",   slug: "signaletique-stands" },
-    { label: "Tentes & chauffages",     slug: "tentes-chauffages" },
+    { label: "Signalétique & Stands",   slug: "signaletique-stands" },
+    { label: "Tentes & Chauffages",     slug: "tentes-chauffages" },
+];
+
+const SOCIAL_ITEMS = [
+    { label: "Facebook",  href: "https://www.facebook.com/Agenceucpe",                                                icon: (color: string) => <FacebookIcon color={color} />  },
+    { label: "Instagram", href: "https://www.instagram.com/agence_ucpe/",                                            icon: (color: string) => <InstagramIcon color={color} /> },
+    { label: "YouTube",   href: "https://www.youtube.com/channel/UCiVNSop0t0SGz1i3WWyHLBw?view_as=subscriber",       icon: (color: string) => <YouTubeIcon color={color} />   },
 ];
 
 const Footer = () => {
@@ -28,9 +34,9 @@ const Footer = () => {
         <div style={{ width: "100%", backgroundColor: t.bg, position: "relative", zIndex: 20 }}>
 
             {/* ── DESKTOP ── */}
-            <div className="hidden md:block" style={{ width: "1108px", margin: "0 auto", padding: "60px 0 40px" }}>
+            <div className="hidden md:block" style={{ width: "72.91%",  margin: "0 auto", padding: "60px 0 40px" }}>
 
-                {/* TOP ROW: 4 columns */}
+                {/* TOP ROW */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 48 }}>
 
                     {/* Col 1 — Logo + description */}
@@ -63,17 +69,19 @@ const Footer = () => {
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                         <span style={{ ...textStyle, fontSize: 16, fontWeight: 700, textTransform: "uppercase", lineHeight: "24px" }}>Nous suivre</span>
                         <div style={{ display: "flex", flexDirection: "column", gap: 12.5 }}>
-                            {[
-                                { label: "Facebook", icon: <FacebookIcon color={t.text} /> },
-                                { label: "Instagram", icon: <InstagramIcon color={t.text} /> },
-                                { label: "X", icon: <XIcon color={t.text} /> },
-                                { label: "LinkedIn", icon: <LinkedInIcon color={t.text} /> },
-                                { label: "YouTube", icon: <YouTubeIcon color={t.text} /> },
-                            ].map(({ label, icon }) => (
-                                <div key={label} style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
-                                    {icon}
+                            {SOCIAL_ITEMS.map(({ label, href, icon }) => (
+                                <a
+                                    key={label}
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none" }}
+                                    onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                                    onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                                >
+                                    {icon(t.text)}
                                     <span style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px" }}>{label}</span>
-                                </div>
+                                </a>
                             ))}
                         </div>
                     </div>
@@ -82,36 +90,47 @@ const Footer = () => {
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                         <span style={{ ...textStyle, fontSize: 16, fontWeight: 700, textTransform: "uppercase", lineHeight: "24px" }}>Service client</span>
                         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                            <span style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px", textDecoration: "underline", cursor: "pointer" }}>Groupe sans limites</span>
-                            <span style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px", cursor: "pointer" }}>Souscrire à la newsletter</span>
+                            <a
+                                href="https://www.groupesanslimites.com/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={linkStyle({ fontSize: 12, fontWeight: 500, lineHeight: "18px", textDecoration: "underline" })}
+                                onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                                onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                            >
+                                Groupe sans limites
+                            </a>
+                            {/* <span style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px", cursor: "pointer" }}>Souscrire à la newsletter</span> */}
                         </div>
                     </div>
 
                 </div>
 
+                {/* BOTTOM ROW */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
 
-                    {/* Left: copyright stacked above Flint */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         <span style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px" }}>
                             © 2026 UCPE. Tous droits réservés.
                         </span>
-                        <a
-                            href="https://flint.ma"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ textDecoration: "none", fontSize: 12, fontWeight: 500, lineHeight: "18px" }}
-                        >
+                        {/* <a href="https://flint.ma" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", fontSize: 12, fontWeight: 500, lineHeight: "18px" }}>
                             <span style={{ color: t.text }}>Réalisé par </span>
                             <span style={{ color: "#E3458F" }}>Flint solutions</span>
-                        </a>
+                        </a> */}
                     </div>
 
-                    {/* Right: legal links */}
-                    <div style={{ display: "flex", width: 550, flexShrink: 0, justifyContent: "space-between" }}>
-                        {["Politique de confidentialité", "Conditions d'utilisation", "Paramètres des cookies"].map((item) => (
-                            <span key={item} style={{ ...textStyle, fontSize: 12, fontWeight: 500, lineHeight: "18px", textDecoration: "underline", cursor: "pointer" }}>{item}</span>
-                        ))}
+                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                        {/* <span>Politique de confidentialité</span> */}
+                        {/* <span>Conditions d'utilisation</span> */}
+                        {/* <span>Paramètres des cookies</span> */}
+                        <Link
+                            to="/mentions-legales"
+                            style={linkStyle({ fontSize: 12, fontWeight: 500, lineHeight: "18px", textDecoration: "underline" })}
+                            onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                            onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                        >
+                            MENTIONS LÉGALES
+                        </Link>
                     </div>
 
                 </div>
@@ -148,7 +167,16 @@ const Footer = () => {
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                         <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted }}>Service client</span>
-                        <span style={{ ...textStyle, fontSize: 13, textDecoration: "underline", cursor: "pointer" }}>Groupe sans limites</span>
+                        <a
+                            href="https://www.groupesanslimites.com/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={linkStyle({ fontSize: 13, textDecoration: "underline" })}
+                            onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                            onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                        >
+                            Groupe sans limites
+                        </a>
                         <span style={{ ...textStyle, fontSize: 13, cursor: "pointer" }}>Newsletter</span>
                     </div>
                 </div>
@@ -159,16 +187,19 @@ const Footer = () => {
                 <div style={{ marginBottom: 24 }}>
                     <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted, display: "block", marginBottom: 14 }}>Nous suivre</span>
                     <div style={{ display: "flex", gap: 12 }}>
-                        {[
-                            { label: "Facebook", icon: <FacebookIcon color={t.text} /> },
-                            { label: "Instagram", icon: <InstagramIcon color={t.text} /> },
-                            { label: "X", icon: <XIcon color={t.text} /> },
-                            { label: "LinkedIn", icon: <LinkedInIcon color={t.text} /> },
-                            { label: "YouTube", icon: <YouTubeIcon color={t.text} /> },
-                        ].map(({ label, icon }) => (
-                            <div key={label} title={label} style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-                                {icon}
-                            </div>
+                        {SOCIAL_ITEMS.map(({ label, href, icon }) => (
+                            <a
+                                key={label}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={label}
+                                style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}
+                                onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                                onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                            >
+                                {icon(t.text)}
+                            </a>
                         ))}
                     </div>
                 </div>
@@ -178,17 +209,25 @@ const Footer = () => {
                 {/* Copyright */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
                     <span style={{ fontSize: 13, color: t.muted }}>© 2026 UCPE. Tous droits réservés.</span>
-                    <a href="https://flint.ma" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", fontSize: 13 }}>
+                    {/* <a href="https://flint.ma" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", fontSize: 13 }}>
                         <span style={{ color: t.muted }}>Réalisé par </span>
                         <span style={{ color: "#E3458F", fontWeight: 500 }}>Flint solutions</span>
-                    </a>
+                    </a> */}
                 </div>
 
                 {/* Legal links */}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px" }}>
-                    {["Confidentialité", "Conditions d'utilisation", "Cookies"].map(item => (
-                        <span key={item} style={{ fontSize: 11, color: t.muted, textDecoration: "underline", cursor: "pointer" }}>{item}</span>
-                    ))}
+                    {/* <span>Confidentialité</span> */}
+                    {/* <span>Conditions d'utilisation</span> */}
+                    {/* <span>Cookies</span> */}
+                    <Link
+                        to="/mentions-legales"
+                        style={{ fontSize: 11, color: t.muted, textDecoration: "underline", cursor: "pointer" }}
+                        onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
+                        onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+                    >
+                        MENTIONS LÉGALES
+                    </Link>
                 </div>
 
             </div>
@@ -209,20 +248,6 @@ const InstagramIcon = ({ color }: { color: string }) => (
         <rect x="2" y="2" width="20" height="20" rx="5" stroke={color} strokeWidth="1.5" />
         <circle cx="12" cy="12" r="4" stroke={color} strokeWidth="1.5" />
         <circle cx="17.5" cy="6.5" r="1" fill={color} />
-    </svg>
-);
-
-const XIcon = ({ color }: { color: string }) => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path d="M4 4l16 16M20 4L4 20" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-);
-
-const LinkedInIcon = ({ color }: { color: string }) => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="2" y="9" width="4" height="12" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="4" cy="4" r="2" stroke={color} strokeWidth="1.5" />
     </svg>
 );
 

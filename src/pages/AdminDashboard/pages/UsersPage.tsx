@@ -101,7 +101,7 @@ function ConfirmRow({ action, user, onConfirm, onCancel, busy, t }: {
                 >
                     <X size={12} /> Annuler
                 </button>
-                <button onClick={onConfirm} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "7px", border: `1px solid ${accentBdr}`, background: accentClr, color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: busy ? 0.6 : 1 }}>
+                <button onClick={onConfirm} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "7px", border: `1px solid ${accentBdr}`, background: accentClr, color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer",  opacity: busy ? 0.6 : 1 }}>
                     <Check size={12} />
                     {action === "delete" ? "Supprimer" : action === "block" ? "Bloquer" : "Débloquer"}
                 </button>
@@ -145,7 +145,7 @@ function PageBtn({ label, disabled, active = false, onClick, t }: {
             border: `1px solid ${active ? t.text : t.line}`, borderRadius: "7px",
             background: active ? t.text : "transparent",
             color: active ? t.surface : disabled ? t.muted : t.text,
-            cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit",
+            cursor: disabled ? "not-allowed" : "pointer", 
             opacity: disabled && !active ? 0.45 : 1,
         }}>
             {label}
@@ -246,7 +246,7 @@ export default function UsersPage() {
                         value={inputVal} onChange={e => handleSearchChange(e.target.value)}
                         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                         placeholder="Rechercher…"
-                        style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "240px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "8px", outline: "none", fontFamily: "inherit", transition: "border-color 0.15s" }}
+                        style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "240px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "8px", outline: "none",  transition: "border-color 0.15s" }}
                     />
                 </div>
             </div>

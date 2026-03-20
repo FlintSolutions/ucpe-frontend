@@ -47,6 +47,7 @@ import hero22 from "../assets/HERO/hero22.webp";
 import hero23 from "../assets/HERO/hero23.webp";
 // import hero24 from "../assets/HERO/hero24.png";
 import hero24 from "../assets/HERO/hero24.webp";
+import { Link } from "react-router-dom";
 
 const centerImg: React.CSSProperties = {
   width: "100%",
@@ -315,8 +316,8 @@ export default function Hero() {
                   </span>
                 </p>
                 <div className="text-[14px]" style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                  <button className="hero-btn-primary ">Demander un devis</button>
-                  <button className="hero-btn-secondary">Voir le catalogue</button>
+                  <Link to="/contact" className="hero-btn-primary" style={{ textDecoration: "none" }}>Demander un devis</Link>
+                  <Link to="/products" className="hero-btn-secondary" style={{ textDecoration: "none" }}>Voir le catalogue</Link>
                 </div>
                 {/* <div style={{ display: "flex", alignItems: "center", gap: "16px", marginTop: "32px" }}>
                   <a href="#" className="hero-social" aria-label="Facebook"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg></a>
@@ -379,8 +380,8 @@ export default function Hero() {
               </span>
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "12px", width: "100%", maxWidth: "320px" }}>
-              <button className="hero-btn-primary " style={{ width: "100%", textAlign: "center" }}>Demander un devis</button>
-              <button className="hero-btn-secondary" style={{ width: "100%", textAlign: "center" }}>Voir le catalogue</button>
+              <Link to="/contact" className="hero-btn-primary" style={{ width: "100%", textAlign: "center", textDecoration: "none", display: "block" }}>Demander un devis</Link>
+              <Link to="/products" className="hero-btn-secondary" style={{ width: "100%", textAlign: "center", textDecoration: "none", display: "block" }}>Voir le catalogue</Link>
             </div>
             {/* <div style={{ display: "flex", alignItems: "center", gap: "20px", marginTop: "28px" }}>
               <a href="#" className="hero-social" aria-label="Facebook"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg></a>

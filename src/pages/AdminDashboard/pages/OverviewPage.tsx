@@ -419,7 +419,7 @@ export default function OverviewPage() {
             </div>
             <button
               onClick={() => navigate("/devis")}
-              style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", padding: "3px 7px", borderRadius: "6px", transition: "all .12s" }}
+              style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "6px", transition: "all .12s" }}
               onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
               onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
             >
@@ -458,7 +458,7 @@ export default function OverviewPage() {
           </div>
           <button
             onClick={() => navigate("/contact")}
-            style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", padding: "3px 7px", borderRadius: "6px", transition: "all .12s" }}
+            style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "6px", transition: "all .12s" }}
             onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
             onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
           >

@@ -14,6 +14,13 @@ interface CatLeaf {
     children?: CatLeaf[];
 }
 
+// ── Title Case helper ─────────────────────────────────────────────────────────
+function toTitleCase(str: string): string {
+    return str.replace(/\S+/g, (word) =>
+        word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+    );
+}
+
 const CartIcon = ({ color }: { color: string }) => (
     <svg width="17" height="16" viewBox="0 0 17 16" fill="none">
         <path d="M13.6 12.8C12.6565 12.8 11.9 13.512 11.9 14.4C11.9 14.8243 12.0791 15.2313 12.3979 15.5314C12.7167 15.8314 13.1491 16 13.6 16C14.0509 16 14.4833 15.8314 14.8021 15.5314C15.1209 15.2313 15.3 14.8243 15.3 14.4C15.3 13.9757 15.1209 13.5687 14.8021 13.2686C14.4833 12.9686 14.0509 12.8 13.6 12.8ZM0 0V1.6H1.7L4.76 7.672L3.604 9.632C3.4765 9.856 3.4 10.12 3.4 10.4C3.4 10.8243 3.57911 11.2313 3.89792 11.5314C4.21673 11.8314 4.64913 12 5.1 12H15.3V10.4H5.457C5.40064 10.4 5.34659 10.3789 5.30674 10.3414C5.26689 10.3039 5.2445 10.253 5.2445 10.2C5.2445 10.16 5.253 10.128 5.27 10.104L6.035 8.8H12.3675C13.005 8.8 13.566 8.464 13.855 7.976L16.898 2.8C16.9575 2.672 17 2.536 17 2.4C17 2.18783 16.9104 1.98434 16.751 1.83431C16.5916 1.68429 16.3754 1.6 16.15 1.6H3.5785L2.7795 0M5.1 12.8C4.1565 12.8 3.4 13.512 3.4 14.4C3.4 14.8243 3.57911 15.2313 3.89792 15.5314C4.21673 15.8314 4.64913 16 5.1 16C5.55087 16 5.98327 15.8314 6.30208 15.5314C6.62089 15.2313 6.8 14.8243 6.8 14.4C6.8 13.9757 6.62089 13.5687 6.30208 13.2686C5.98327 12.9686 5.55087 12.8 5.1 12.8Z" fill={color} />
@@ -67,7 +74,6 @@ function MegaMenu({ cat, visible }: { cat: CatLeaf; visible: boolean }) {
     useEffect(() => {
         const el = scrollRef.current;
         if (!el) return;
-        // small delay so DOM is painted before measuring
         const id = setTimeout(checkScroll, 30);
         el.addEventListener("scroll", checkScroll, { passive: true });
         const ro = new ResizeObserver(checkScroll);
@@ -75,7 +81,6 @@ function MegaMenu({ cat, visible }: { cat: CatLeaf; visible: boolean }) {
         return () => { clearTimeout(id); el.removeEventListener("scroll", checkScroll); ro.disconnect(); };
     }, [visible, subs.length]);
 
-    // Reset scroll position when the menu switches category
     useEffect(() => {
         if (visible && scrollRef.current) scrollRef.current.scrollLeft = 0;
     }, [visible, cat.id]);
@@ -83,7 +88,6 @@ function MegaMenu({ cat, visible }: { cat: CatLeaf; visible: boolean }) {
     const scroll = (dir: "left" | "right") => {
         const el = scrollRef.current;
         if (!el) return;
-        // one step = one column = 72.91vw / 6
         const step = window.innerWidth * 0.7291 / 6;
         el.scrollBy({ left: dir === "left" ? -step : step, behavior: "smooth" });
     };
@@ -114,10 +118,8 @@ function MegaMenu({ cat, visible }: { cat: CatLeaf; visible: boolean }) {
                 .mega-scroll { scrollbar-width: thin; scrollbar-color: ${t.line} transparent; }
             `}</style>
 
-            {/* Outer wrapper constrains width but scroll arrows bleed to edges */}
             <div style={{ position: "relative" }}>
 
-                {/* Left fade + arrow */}
                 {canScrollLeft && (
                     <>
                         <div style={{ position: "absolute", left: 0, top: 0, bottom: "3px", width: "72px", background: `linear-gradient(to right, ${t.surface} 40%, transparent)`, zIndex: 2, pointerEvents: "none" }} />
@@ -126,10 +128,10 @@ function MegaMenu({ cat, visible }: { cat: CatLeaf; visible: boolean }) {
                             style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-60%)", zIndex: 3, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "50%", width: "42px", height: "42px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: t.text, boxShadow: "0 2px 8px rgba(0,0,0,0.08)" }}
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6" /></svg>
-                        </button>                    </>
+                        </button>
+                    </>
                 )}
 
-                {/* Scrollable columns track */}
                 <div
                     ref={scrollRef}
                     className="mega-scroll"
@@ -200,7 +202,6 @@ function MegaMenu({ cat, visible }: { cat: CatLeaf; visible: boolean }) {
                     ))}
                 </div>
 
-                {/* Right fade + arrow */}
                 {canScrollRight && (
                     <>
                         <div style={{ position: "absolute", right: 0, top: 0, bottom: "3px", width: "72px", background: `linear-gradient(to left, ${t.surface} 40%, transparent)`, zIndex: 2, pointerEvents: "none" }} />
@@ -404,8 +405,9 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                                         onClick={() => setOpenIdx(isOpen ? null : i)}
                                         style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "15px 0", background: "none", border: "none", cursor: "pointer", borderBottom: `1px solid ${isOpen ? "transparent" : t.line}` }}
                                     >
-                                        <span style={{ fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", textTransform: "uppercase", fontFamily: "inherit", color: isOpen ? t.text : t.muted, transition: "color 0.2s" }}>
-                                            {root.name}
+                                        {/* ✅ FIXED: removed textTransform uppercase, added toTitleCase */}
+                                        <span style={{ fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", fontFamily: "inherit", color: isOpen ? t.text : t.muted, transition: "color 0.2s" }}>
+                                            {toTitleCase(root.name)}
                                         </span>
                                         <span style={{ color: t.muted, display: "flex", alignItems: "center", transition: "transform 0.25s", transform: isOpen ? "rotate(45deg)" : "rotate(0deg)" }}>
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
@@ -464,7 +466,7 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                                 <Link
                                     to={to}
                                     onClick={onClose}
-                                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "15px 0", textDecoration: "none", fontFamily: "inherit", fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", textTransform: "uppercase", color: t.muted }}
+                                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "15px 0", textDecoration: "none", fontFamily: "inherit", fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", color: t.muted }}
                                 >
                                     {label}
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
@@ -474,7 +476,7 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
 
                         {user && (
                             <div style={{ borderBottom: `1px solid ${t.line}` }}>
-                                <button onClick={handleLogout} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "15px 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", textTransform: "uppercase", color: "#a32d2d" }}>
+                                <button onClick={handleLogout} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "15px 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", fontWeight: 500, letterSpacing: "0.05em", color: "#a32d2d" }}>
                                     Se déconnecter
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a32d2d" strokeWidth="1.5" strokeLinecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
                                 </button>
@@ -602,7 +604,8 @@ export default function Navbar() {
                                     className="flex items-center gap-1.5 px-1 py-2 font-medium transition-colors"
                                     style={{ fontSize: "12px", color: activeIndex === i ? t.muted : t.text, background: "none", border: "none", cursor: "pointer" }}
                                 >
-                                    {cat.name}
+                                    {/* ✅ FIXED: toTitleCase applied to desktop nav category names */}
+                                    {toTitleCase(cat.name)}
                                     <span style={{ display: "inline-flex", transition: "transform 0.2s", transform: activeIndex === i ? "rotate(180deg)" : "rotate(0deg)" }}>
                                         <ChevronDownIcon />
                                     </span>

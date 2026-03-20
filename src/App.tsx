@@ -30,6 +30,7 @@ import InspirationPage from "./pages/inspiration/inspirationpage";
 import InspirationAdminPage from "./pages/AdminDashboard/pages/Inspirationadminpage";
 import ContactPage from "./contact/ContactPage";
 import ContactAdminPage from "./pages/AdminDashboard/pages/ContactAdminPage";
+import MentionsLegalesPage from "./fotterpages/MentionsLegalesPage";
 
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
@@ -234,10 +235,11 @@ function CatalogueRedirect() {
 
 function AppInner() {
   const { user, loading } = useAuth();
+  const { t } = useTheme();
   if (loading) return null;
 
   return (
-    <>
+    <div style={{ background: t.bg }}>
       <ScrollToTop />
       <Routes>
         {user?.role === "admin" ? (
@@ -261,7 +263,7 @@ function AppInner() {
         <Route path="/catalogue/:slug" element={<CatalogueRedirect />} />
         <Route path="/inspiration" element={<InspirationLayout />} />
         <Route path="/contact" element={<ContactLayout />} />
-
+        <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
         <Route path="/login" element={
           <ZoomLayout><LoginGuard /></ZoomLayout>
         } />
@@ -284,7 +286,7 @@ function AppInner() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </>
+    </div>
   );
 }
 

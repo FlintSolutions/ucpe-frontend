@@ -84,7 +84,7 @@ const Section3 = () => {
         </div>
 
         <div style={{ width: "72.91%", margin: "0 auto", textAlign: "center", marginBottom: "56px" }}>
-          <p style={{ color: t.muted, fontSize: "15px", fontFamily: "Inter, sans-serif", fontWeight: 300, lineHeight: "24px", maxWidth: "440px", margin: "0 auto", transition: "color 0.3s" }}>
+          <p style={{ color: t.text, fontSize: "15px", fontFamily: "Inter, sans-serif", fontWeight: 300, lineHeight: "24px", maxWidth: "440px", margin: "0 auto", transition: "color 0.3s" }}>
             Depuis plus de vingt ans, UCPE équipe les plus beaux événements de France et d&apos;Europe. Notre expertise couvre les événements corporate, les mariages prestigieux et les grands festivals.
           </p>
         </div>
@@ -106,7 +106,7 @@ const Section3 = () => {
             <span style={{ color: t.text, fontSize: "36px", fontFamily: "Urbanist, sans-serif", fontWeight: 300, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>À propos</span>
             <span style={{ color: t.text, fontSize: "36px", fontFamily: "Urbanist, sans-serif", fontWeight: 600, textTransform: "uppercase", display: "inline", transition: "color 0.3s" }}>{" "}de nous</span>
           </h2>
-          <p style={{ color: t.muted, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 300, lineHeight: "21px", margin: 0, transition: "color 0.3s" }}>
+          <p style={{ color: t.text, fontSize: "14px", fontFamily: "Inter, sans-serif", fontWeight: 300, lineHeight: "21px", margin: 0, transition: "color 0.3s" }}>
             Depuis plus de vingt ans, UCPE équipe les plus beaux événements de France et d&apos;Europe.
           </p>
         </div>

@@ -91,9 +91,12 @@ function imgUrl(src?: string) {
     return `${API_URL}${src}`;
 }
 
-function fmtPrice(p: number | null | undefined) {
+function fmtPrice(p: number | null | undefined, showTTC = false) {
     if (p == null || isNaN(Number(p))) return "—";
-    return `${Number(p).toFixed(2)} €`;
+    const ht = Number(p);
+    const ttc = ht * 1.2;
+    if (showTTC) return `${ht.toFixed(2)} € HT · ${ttc.toFixed(2)} € TTC`;
+    return `${ht.toFixed(2)} € HT`;
 }
 
 function fmtDateShort(s: string) {
@@ -190,9 +193,9 @@ function DevisDrawer({
     ) : null;
 
     return (
-        <div style={{ height: "100%", display: "flex", flexDirection: "column", background: t.surface }}>
+        <div style={{ display: "flex", flexDirection: "column", background: t.surface, borderRadius: "12px", border: `1px solid ${t.line}` }}>
             {/* Drawer header */}
-            <div style={{ padding: "14px 18px", borderBottom: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+            <div style={{ padding: "14px 18px", borderBottom: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, borderRadius: "12px 12px 0 0" }}>
                 <div>
                     <div style={{ fontSize: "15px", fontWeight: 700, color: t.text, letterSpacing: "-0.01em" }}>
                         Demande <span style={{ color: t.muted, fontWeight: 400 }}>#{devis.id}</span>
@@ -204,8 +207,8 @@ function DevisDrawer({
                 </button>
             </div>
 
-            {/* Scrollable body */}
-            <div className="admin-drawer-scroll" style={{ flex: 1, overflowY: "auto", padding: "18px" }}>
+            {/* Body — height auto */}
+            <div style={{ padding: "18px" }}>
 
                 {/* Client */}
                 <div style={{ marginBottom: "18px", padding: "14px", background: t.bg, borderRadius: "10px" }}>
@@ -234,20 +237,20 @@ function DevisDrawer({
                                 <Thumb src={item.images?.[0]} size={38} />
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ fontSize: "12px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</div>
-                                    <div style={{ fontSize: "11px", color: t.muted }}>{item.quantity} × {fmtPrice(item.price)}</div>
+                                    <div style={{ fontSize: "11px", color: t.muted }}>{item.quantity} × {fmtPrice(item.price, true)}</div>
                                 </div>
-                                <div style={{ fontSize: "12px", fontWeight: 700, color: t.text, flexShrink: 0 }}>{fmtPrice(item.price * item.quantity)}</div>
+                                <div style={{ fontSize: "12px", fontWeight: 700, color: t.text, flexShrink: 0 }}>{fmtPrice(item.price * item.quantity, true)}</div>
                             </div>
                         ))}
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderTop: `1px dashed ${t.line}` }}>
                         <span style={{ fontSize: "11px", color: t.muted }}>Total estimé des produits</span>
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: t.text }}>{fmtPrice(totalProduits)}</span>
+                        <span style={{ fontSize: "12px", fontWeight: 600, color: t.text }}>{fmtPrice(totalProduits, true)}</span>
                     </div>
                     {devis.totalFinal != null && (
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderTop: `2px solid ${t.text}`, marginTop: "4px" }}>
                             <span style={{ fontSize: "13px", fontWeight: 800, color: t.text }}>Total final</span>
-                            <span style={{ fontSize: "18px", fontWeight: 800, color: t.text }}>{fmtPrice(devis.totalFinal)}</span>
+                            <span style={{ fontSize: "18px", fontWeight: 800, color: t.text }}>{fmtPrice(devis.totalFinal, true)}</span>
                         </div>
                     )}
                 </div>
@@ -369,20 +372,20 @@ function DevisDrawer({
                 <div style={{ ...sep, borderTopWidth: "2px" }}>
                     {label("Total final")}
                     <div style={{ fontSize: "11px", color: t.muted, marginBottom: "10px" }}>
-                        Total estimé des produits : <strong style={{ color: t.text }}>{fmtPrice(totalProduits)}</strong>
+                        Total estimé des produits : <strong style={{ color: t.text }}>{fmtPrice(totalProduits, true)}</strong>
                     </div>
                     <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "16px" }}>
                         <div style={{ position: "relative", flex: 1 }}>
                             <input
                                 type="number" min="0" step="0.01"
-                                placeholder={`ex: ${totalProduits.toFixed(2)}`}
+                                placeholder={`ex: ${totalProduits.toFixed(2)} HT / ${(totalProduits * 1.2).toFixed(2)} TTC`}
                                 value={finalStr}
                                 onChange={e => setFinalStr(e.target.value)}
                                 style={{
                                     width: "100%", height: "38px", padding: "0 32px 0 12px",
                                     fontSize: "13px", border: `1.5px solid ${t.line}`, borderRadius: "8px",
                                     background: t.bg, color: t.text, outline: "none",
-                                    boxSizing: "border-box", fontFamily: "inherit",
+                                    boxSizing: "border-box",
                                     transition: "border-color .15s",
                                 }}
                                 onFocus={e => (e.currentTarget.style.borderColor = t.text)}
@@ -391,7 +394,7 @@ function DevisDrawer({
                             <span style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", fontSize: "12px", color: t.muted, pointerEvents: "none" }}>€</span>
                         </div>
                         {finalStr && (
-                            <button onClick={() => setFinalStr("")} style={{ height: "38px", padding: "0 10px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.text, fontSize: "11px", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>
+                            <button onClick={() => setFinalStr("")} style={{ height: "38px", padding: "0 10px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.text, fontSize: "11px", cursor: "pointer", flexShrink: 0 }}>
                                 ✕
                             </button>
                         )}
@@ -406,7 +409,7 @@ function DevisDrawer({
                         style={{
                             width: "100%", padding: "10px 12px", fontSize: "12px",
                             border: `1.5px solid ${t.line}`, borderRadius: "8px",
-                            fontFamily: "inherit", resize: "vertical",
+                            resize: "vertical",
                             color: t.text, background: t.bg, boxSizing: "border-box",
                             outline: "none", marginBottom: "12px", transition: "border-color .15s",
                         }}
@@ -418,7 +421,7 @@ function DevisDrawer({
                         width: "100%", height: "40px", borderRadius: "8px", border: "none",
                         background: savedOk ? "#16a34a" : t.text, color: t.bg,
                         fontSize: "13px", fontWeight: 700, cursor: saving ? "not-allowed" : "pointer",
-                        fontFamily: "inherit", opacity: saving ? 0.6 : 1,
+                        opacity: saving ? 0.6 : 1,
                         transition: "background .25s",
                     }}>
                         {saving ? "Enregistrement…" : savedOk ? "✓ Enregistré" : "Enregistrer"}
@@ -445,13 +448,13 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
         return (
             <div style={{ padding: "12px 16px", background: "rgba(220,38,38,0.04)", border: "1px solid #fecaca", borderRadius: "10px", display: "flex", alignItems: "center", gap: "10px" }}>
                 <div style={{ flex: 1, fontSize: "12px", color: "#dc2626", fontWeight: 600 }}>Supprimer #{devis.id} ?</div>
-                <button onClick={() => setConfirmDel(false)} style={{ height: "28px", padding: "0 10px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: "3px" }}>
+                <button onClick={() => setConfirmDel(false)} style={{ height: "28px", padding: "0 10px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", display: "flex", alignItems: "center", gap: "3px" }}>
                     <X size={10} /> Annuler
                 </button>
                 <button
                     disabled={deleting}
                     onClick={async () => { setDeleting(true); await api.delete(`/api/devis/${devis.id}`); onDelete(); }}
-                    style={{ height: "28px", padding: "0 10px", borderRadius: "6px", border: "none", background: "#dc2626", color: "#fff", fontSize: "11px", fontWeight: 600, cursor: deleting ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: deleting ? 0.6 : 1, display: "flex", alignItems: "center", gap: "3px" }}
+                    style={{ height: "28px", padding: "0 10px", borderRadius: "6px", border: "none", background: "#dc2626", color: "#fff", fontSize: "11px", fontWeight: 600, cursor: deleting ? "not-allowed" : "pointer", opacity: deleting ? 0.6 : 1, display: "flex", alignItems: "center", gap: "3px" }}
                 >
                     <Trash2 size={10} />{deleting ? "…" : "OK"}
                 </button>
@@ -472,24 +475,17 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
             onMouseEnter={e => { if (!isSelected) { (e.currentTarget as HTMLElement).style.borderColor = t.muted; (e.currentTarget as HTMLElement).style.background = t.bg; } }}
             onMouseLeave={e => { if (!isSelected) { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.background = t.surface; } }}
         >
-            {/* Top row */}
             <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginBottom: "10px" }}>
-                {/* Image */}
                 <div style={{ width: "44px", height: "44px", borderRadius: "8px", overflow: "hidden", flexShrink: 0, background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     {firstImg ? <img src={imgUrl(firstImg)} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" /> : <Package size={18} color={t.muted} />}
                 </div>
-
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "2px" }}>
-                        <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>
-                            {devis.firstName} {devis.lastName}
-                        </span>
+                        <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>{devis.firstName} {devis.lastName}</span>
                         <span style={{ fontSize: "10px", color: t.muted }}>#{devis.id}</span>
                     </div>
                     <div style={{ fontSize: "11px", color: t.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{devis.email}</div>
                 </div>
-
-                {/* Delete */}
                 <button
                     onClick={e => { e.stopPropagation(); setConfirmDel(true); }}
                     style={{ width: "26px", height: "26px", borderRadius: "6px", border: "1px solid #fecaca", background: "transparent", color: "#dc2626", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background .12s" }}
@@ -500,7 +496,6 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
                 </button>
             </div>
 
-            {/* Article thumbnails */}
             <div style={{ display: "flex", gap: "4px", marginBottom: "10px", flexWrap: "wrap" }}>
                 {devis.items.map((item, idx) => (
                     <div key={idx} style={{ display: "flex", alignItems: "center", gap: "4px", padding: "2px 6px", background: t.bg, borderRadius: "5px", border: `1px solid ${t.line}` }}>
@@ -510,7 +505,6 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
                 ))}
             </div>
 
-            {/* Meta row */}
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "10px" }}>
                 {devis.dateEvenement && (
                     <span style={{ fontSize: "10px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}>
@@ -529,25 +523,23 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
                 )}
             </div>
 
-            {/* Bottom row: date + total */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontSize: "10px", color: t.muted }}>{fmtDateShort(devis.createdAt)}</span>
                 <div style={{ textAlign: "right" }}>
                     {devis.totalFinal != null ? (
                         <>
-                            <div style={{ fontSize: "14px", fontWeight: 800, color: t.text }}>{fmtPrice(devis.totalFinal)}</div>
-                            <div style={{ fontSize: "9px", color: t.muted }}>total final · {fmtPrice(totalProduits)} produits</div>
+                            <div style={{ fontSize: "14px", fontWeight: 800, color: t.text }}>{fmtPrice(devis.totalFinal, true)}</div>
+                            <div style={{ fontSize: "9px", color: t.muted }}>total final · {fmtPrice(totalProduits, true)} produits</div>
                         </>
                     ) : (
                         <>
-                            <div style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>{fmtPrice(totalProduits)}</div>
+                            <div style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>{fmtPrice(totalProduits, true)}</div>
                             <div style={{ fontSize: "9px", color: t.muted }}>estimé produits</div>
                         </>
                     )}
                 </div>
             </div>
 
-            {/* Open indicator */}
             {isSelected && (
                 <div style={{ position: "absolute", top: "12px", right: "12px", width: "6px", height: "6px", borderRadius: "50%", background: t.text }} />
             )}
@@ -563,7 +555,6 @@ export default function DevisAdminPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [selectedId, setSelectedId] = useState<number | null>(null);
-    //   const [filter,       setFilter]       = useState<DevisStatus | "all">("all");
     const [filter] = useState<DevisStatus | "all">("all");
     const [page, setPage] = useState(1);
     const PAGE_SIZE = 20;
@@ -592,24 +583,18 @@ export default function DevisAdminPage() {
     const total = pagination?.total ?? 0;
     const totalPages = pagination?.totalPages ?? 1;
 
-    //   const FILTERS: { value: DevisStatus | "all"; label: string }[] = [
-    //     { value: "all", label: "Tous" },
-    //     { value: "pending", label: "En attente" },
-    //     { value: "processing", label: "En cours" },
-    //     { value: "sent", label: "Envoyé" },
-    //     { value: "rejected", label: "Rejeté" },
-    //   ];
-
     return (
         <>
             <style>{`
-        .admin-drawer-scroll::-webkit-scrollbar { width: 4px; }
-        .admin-drawer-scroll::-webkit-scrollbar-track { background: transparent; }
-        .admin-drawer-scroll::-webkit-scrollbar-thumb { background: #ddd; border-radius: 99px; }
-        .admin-drawer-scroll { scrollbar-width: thin; scrollbar-color: #ddd transparent; }
-        .admin-list-scroll::-webkit-scrollbar { display: none; }
-        .admin-list-scroll { scrollbar-width: none; -ms-overflow-style: none; }
-      `}</style>
+                .admin-list-scroll::-webkit-scrollbar { width: 4px; }
+                .admin-list-scroll::-webkit-scrollbar-track { background: transparent; }
+                .admin-list-scroll::-webkit-scrollbar-thumb { background: #ddd; border-radius: 99px; }
+                .admin-list-scroll { scrollbar-width: thin; scrollbar-color: #ddd transparent; }
+                .admin-right-scroll::-webkit-scrollbar { width: 4px; }
+                .admin-right-scroll::-webkit-scrollbar-track { background: transparent; }
+                .admin-right-scroll::-webkit-scrollbar-thumb { background: #ddd; border-radius: 99px; }
+                .admin-right-scroll { scrollbar-width: thin; scrollbar-color: #ddd transparent; }
+            `}</style>
 
             <div style={{ display: "flex", flexDirection: "column", height: "100%", fontFamily: "inherit" }}>
 
@@ -624,24 +609,9 @@ export default function DevisAdminPage() {
                             Actualiser
                         </button>
                     </div>
-
-                    {/* Filter pills */}
-                    {/* <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-            {FILTERS.map(f => (
-              <button key={f.value} onClick={() => { setFilter(f.value); setPage(1); setSelectedId(null); }} style={{
-                padding: "5px 12px", borderRadius: "99px", border: `1px solid ${filter === f.value ? t.text : t.line}`,
-                background: filter === f.value ? t.text : "transparent",
-                color: filter === f.value ? t.surface : t.muted,
-                fontSize: "11px", fontWeight: filter === f.value ? 600 : 400,
-                cursor: "pointer", fontFamily: "inherit", transition: "all .12s",
-              }}>
-                {f.label}
-              </button>
-            ))}
-          </div> */}
                 </div>
 
-                {/* Main split area */}
+                {/* Main area */}
                 {loading ? (
                     <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         <div style={{ textAlign: "center" }}>
@@ -664,60 +634,70 @@ export default function DevisAdminPage() {
                         </div>
                     </div>
                 ) : (
-                    <div style={{ flex: 1, display: "flex", gap: "14px", minHeight: 0, overflow: "hidden" }}>
+                    /* ── 49% | 2% gap | 49% split ── */
+                    <div style={{
+                        flex: 1,
+                        display: "grid",
+                        gridTemplateColumns: isOpen ? "49% 49%" : "100%",
+                        gap: isOpen ? "2%" : "0",
+                        minHeight: 0,
+                        overflow: "hidden",
+                        transition: "grid-template-columns .25s ease",
+                    }}>
 
-                        {/* List */}
-                        <div style={{
-                            flex: isOpen ? "0 0 40%" : "0 0 100%",
-                            transition: "flex .25s ease",
-                            display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden",
-                        }}>
-                            <div className="admin-list-scroll" style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px", paddingRight: "2px" }}>
-                                {list.map(d => (
-                                    <DevisCard
-                                        key={d.id} devis={d}
-                                        isSelected={selectedId === d.id}
-                                        onClick={() => setSelectedId(selectedId === d.id ? null : d.id)}
-                                        onDelete={() => { setList(prev => prev.filter(x => x.id !== d.id)); if (selectedId === d.id) setSelectedId(null); }}
-                                        t={t}
-                                    />
-                                ))}
-
-                                {/* Pagination inline */}
-                                {totalPages > 1 && (
-                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", paddingTop: "8px", paddingBottom: "4px" }}>
-                                        <button disabled={page === 1} onClick={() => setPage(p => p - 1)} style={{ height: "28px", minWidth: "28px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: page === 1 ? t.muted : t.text, cursor: page === 1 ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                            <ChevronLeft size={13} />
-                                        </button>
-                                        <span style={{ fontSize: "11px", color: t.muted }}>{page} / {totalPages}</span>
-                                        <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)} style={{ height: "28px", minWidth: "28px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: page === totalPages ? t.muted : t.text, cursor: page === totalPages ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                            <ChevronRight size={13} />
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Drawer */}
-                        <div style={{
-                            flex: isOpen ? "0 0 60%" : "0 0 0%",
-                            transition: "flex .25s ease",
-                            overflow: "hidden", opacity: isOpen ? 1 : 0,
-                            border: isOpen ? `1px solid ${t.line}` : "none",
-                            borderRadius: "12px", minHeight: 0,
-                        }}>
-                            {selected && (
-                                <DevisDrawer
-                                    devis={selected}
-                                    onClose={() => setSelectedId(null)}
-                                    onRefresh={fetchAll}
+                        {/* LEFT — list with its own scroll */}
+                        <div
+                            className="admin-list-scroll"
+                            style={{
+                                overflowY: "auto",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "8px",
+                                paddingRight: "4px",
+                                minHeight: 0,
+                            }}
+                        >
+                            {list.map(d => (
+                                <DevisCard
+                                    key={d.id} devis={d}
+                                    isSelected={selectedId === d.id}
+                                    onClick={() => setSelectedId(selectedId === d.id ? null : d.id)}
+                                    onDelete={() => { setList(prev => prev.filter(x => x.id !== d.id)); if (selectedId === d.id) setSelectedId(null); }}
+                                    t={t}
                                 />
+                            ))}
+
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", paddingTop: "8px", paddingBottom: "4px", flexShrink: 0 }}>
+                                    <button disabled={page === 1} onClick={() => setPage(p => p - 1)} style={{ height: "28px", minWidth: "28px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: page === 1 ? t.muted : t.text, cursor: page === 1 ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                        <ChevronLeft size={13} />
+                                    </button>
+                                    <span style={{ fontSize: "11px", color: t.muted }}>{page} / {totalPages}</span>
+                                    <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)} style={{ height: "28px", minWidth: "28px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: page === totalPages ? t.muted : t.text, cursor: page === totalPages ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                        <ChevronRight size={13} />
+                                    </button>
+                                </div>
                             )}
                         </div>
 
-                        {/* Empty state when nothing selected */}
-                        {!isOpen && (
-                            <div style={{ display: "none" }} />
+                        {/* RIGHT — drawer with its own independent scroll */}
+                        {isOpen && (
+                            <div
+                                className="admin-right-scroll"
+                                style={{
+                                    overflowY: "auto",
+                                    minHeight: 0,
+                                }}
+                            >
+                                {selected && (
+                                    <DevisDrawer
+                                        devis={selected}
+                                        onClose={() => setSelectedId(null)}
+                                        onRefresh={fetchAll}
+                                    />
+                                )}
+                            </div>
                         )}
                     </div>
                 )}

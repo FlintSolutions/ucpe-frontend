@@ -2,6 +2,7 @@ import { useTheme } from "../context/ThemeContext";
 // import heroCta from "../assets/section6/section6.png";
 import heroCta from "../assets/section6/entreprise.webp";
 import rose from "../assets/rose.webp";
+import { Link } from "react-router-dom";
 
 export default function Section6() {
     const { t } = useTheme();
@@ -34,7 +35,7 @@ export default function Section6() {
 
                 {/* Content — above rose (zIndex 1) */}
                 <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 32 }}>
-                    <div style={{ marginBottom: "12px"  }} className="absolute left-[0%] top-[10px]">
+                    <div style={{ marginBottom: "12px" }} className="absolute left-[0%] top-[10px]">
                         <svg width="28" height="28" fill="none">
                             <rect x="8" y="8" width="20" height="20" rx="6" fill="#E3177B" />
                             <rect width="8" height="8" rx="3" fill="#E3177B" />
@@ -73,8 +74,8 @@ export default function Section6() {
                             Contactez notre équipe pour un devis personnalisé et une consultation sans engagement.
                         </p>
                         <div className="text-[14px]" style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                            <button className="hero-btn-primary">Demander un devis</button>
-                            <button className="hero-btn-secondary">Voir le catalogue</button>
+                            <Link to="/contact" className="hero-btn-primary" style={{ textDecoration: "none" }}>Demander un devis</Link>
+                            <Link to="/products" className="hero-btn-secondary" style={{ textDecoration: "none" }}>Voir le catalogue</Link>
                         </div>
                     </div>
 
@@ -119,10 +120,9 @@ export default function Section6() {
                     zIndex: 3,
                     display: "flex",
                     flexDirection: "column",
-                    alignItems: "center",
                     gap: 14,
                     padding: "48px 24px 28px",
-                    textAlign: "center",
+                    // textAlign: "center",
                 }}>
                     {/* <div  className="">
                         <svg width="28" height="28" fill="none">
@@ -132,7 +132,6 @@ export default function Section6() {
                     </div> */}
                     <h2 style={{
                         margin: 0,
-                        fontFamily: "Urbanist, sans-serif",
                         fontSize: "36px",
                         fontWeight: 300,
                         textTransform: "uppercase",
@@ -154,8 +153,8 @@ export default function Section6() {
                         Contactez notre équipe pour un devis personnalisé et une consultation sans engagement.
                     </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: "12px", width: "auto" }}>
-                        <button className="hero-btn-primary " >Demander un devis</button>
-                        <button className="hero-btn-secondary" >Voir le catalogue</button>
+                        <Link to="/contact" className="hero-btn-primary" style={{ textDecoration: "none" }}>Demander un devis</Link>
+                        <Link to="/products" className="hero-btn-secondary" style={{ textDecoration: "none" }}>Voir le catalogue</Link>
                     </div>
                 </div>
 

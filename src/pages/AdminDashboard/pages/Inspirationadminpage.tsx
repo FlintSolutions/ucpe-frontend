@@ -295,7 +295,7 @@ function UploadZone({ t, onUploaded }: {
                 display: "flex", alignItems: "center", gap: "7px",
                 height: "36px", padding: "0 18px", borderRadius: "8px",
                 border: "none", background: t.text, color: t.surface,
-                fontSize: "13px", fontWeight: 700, fontFamily: "inherit",
+                fontSize: "13px", fontWeight: 700,
                 cursor: uploading ? "not-allowed" : "pointer",
                 opacity: uploading ? 0.6 : 1, transition: "opacity 0.15s",
               }}
