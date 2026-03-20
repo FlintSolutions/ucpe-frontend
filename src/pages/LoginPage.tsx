@@ -533,7 +533,7 @@ export default function LoginPage() {
         .page-in         { animation: pageIn       0.45s cubic-bezier(0.23,1,0.32,1) both; }
       `}</style>
 
-      <div style={{ minHeight: "800px", backgroundColor: t.bg, display: "flex", flexDirection: "column", transition: "background-color 0.3s ease" }}>
+      <div style={{ minHeight: "1100px", backgroundColor: t.bg, display: "flex", flexDirection: "column", transition: "background-color 0.3s ease" }}>
         <Navbar />
 
         <div style={{
