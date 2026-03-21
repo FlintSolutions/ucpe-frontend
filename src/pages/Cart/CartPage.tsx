@@ -51,8 +51,24 @@ function useZoom() {
   return { zoom, isMobile, innerRef, scaledHeight };
 }
 
-function fmtPrice(p: number | null) { return p == null || isNaN(p) ? "—" : `${p.toFixed(2)} €`; }
-function clean(v: string) { return v.trim(); }
+// function fmtPriceStr(p: number | null): string {
+//   if (p == null || isNaN(p)) return "—";
+//   return `${p.toFixed(2)} € HT`;
+// }
+
+function fmtPrice(p: number | null): React.ReactNode {
+  if (p == null || isNaN(p)) return "—";
+  const ht = p;
+  const ttc = ht * 1.2;
+  return (
+    <span>
+      {ht.toFixed(2)} € HT
+      <span style={{ fontSize: "10px", opacity: 0.6, marginLeft: "5px" }}>
+        soit {ttc.toFixed(2)} € TTC
+      </span>
+    </span>
+  );
+} function clean(v: string) { return v.trim(); }
 function isEmpty(v: string) { return clean(v) === ""; }
 
 // ── Parse / format dates ─────────────────────────────────────────────────────
@@ -102,7 +118,7 @@ function DatePicker({
   // Keep view in sync when value changes externally
   useEffect(() => {
     if (selected) { setViewYear(selected.getFullYear()); setViewMonth(selected.getMonth()); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   useEffect(() => {
@@ -123,7 +139,7 @@ function DatePicker({
   // Build calendar grid — Mon-first
   function buildGrid() {
     const firstDay = new Date(viewYear, viewMonth, 1);
-    const lastDay  = new Date(viewYear, viewMonth + 1, 0);
+    const lastDay = new Date(viewYear, viewMonth + 1, 0);
     // Monday = 0
     let startDow = firstDay.getDay() - 1; if (startDow < 0) startDow = 6;
     const cells: (Date | null)[] = Array(startDow).fill(null);
@@ -172,7 +188,7 @@ function DatePicker({
         <span style={{ flex: 1 }}>{displayValue || "Choisir une date…"}</span>
         {selected && (
           <span onClick={e => { e.stopPropagation(); onChange(""); }} style={{ color: t.muted, lineHeight: 1, padding: "2px" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
           </span>
         )}
       </button>
@@ -228,8 +244,8 @@ function DatePicker({
             {grid.map((d, i) => {
               if (!d) return <div key={i} />;
               const disabled = isDisabled(d);
-              const sel      = isSelected(d);
-              const tod      = isToday(d);
+              const sel = isSelected(d);
+              const tod = isToday(d);
               return (
                 <button
                   key={i}
@@ -463,6 +479,7 @@ function CartItemRow({ item, onRemove, onUpdateQty }: { item: any; onRemove: () 
           <div style={{ fontSize: "12px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</div>
         </Link>
         <div style={{ fontSize: "12px", fontWeight: 700, color: t.text, marginTop: "3px" }}>{fmtPrice(item.price)}</div>
+
         <div style={{ display: "flex", alignItems: "center", gap: "5px", marginTop: "6px" }}>
           <button onClick={() => onUpdateQty(Math.max(1, item.quantity - 1))} style={{ width: "24px", height: "24px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Minus size={10} /></button>
           <span style={{ fontSize: "12px", fontWeight: 600, color: t.text, minWidth: "20px", textAlign: "center" }}>{item.quantity}</span>
@@ -529,7 +546,7 @@ function validateStep(step: number, form: FormData): Errors {
     if (form.livraisonZone === "autre" && isEmpty(form.autreDept)) errs.autreDept = "Sélectionnez un département";
     if (isEmpty(form.dateLivraison)) errs.dateLivraison = "Date de livraison requise";
     else {
-      const d = parseYMD(form.dateLivraison), today = new Date(); today.setHours(0,0,0,0);
+      const d = parseYMD(form.dateLivraison), today = new Date(); today.setHours(0, 0, 0, 0);
       if (d && d < today) errs.dateLivraison = "La date doit être dans le futur";
     }
     if (form.typeLivraison === "PREMIUM" && isEmpty(form.heurePremiumLivraison)) errs.heurePremiumLivraison = "Heure requise";
@@ -555,7 +572,7 @@ function validateStep(step: number, form: FormData): Errors {
   return errs;
 }
 
-const DEPTS = ["01 - Ain","02 - Aisne","03 - Allier","04 - Alpes-de-Haute-Provence","05 - Hautes-Alpes","06 - Alpes-Maritimes","07 - Ardèche","08 - Ardennes","09 - Ariège","10 - Aube","11 - Aude","12 - Aveyron","13 - Bouches-du-Rhône","14 - Calvados","15 - Cantal","16 - Charente","17 - Charente-Maritime","18 - Cher","19 - Corrèze","21 - Côte-d'Or","22 - Côtes-d'Armor","23 - Creuse","24 - Dordogne","25 - Doubs","26 - Drôme","27 - Eure","28 - Eure-et-Loir","29 - Finistère","2A - Corse-du-Sud","2B - Haute-Corse","30 - Gard","31 - Haute-Garonne","32 - Gers","33 - Gironde","34 - Hérault","35 - Ille-et-Vilaine","36 - Indre","37 - Indre-et-Loire","38 - Isère","39 - Jura","40 - Landes","41 - Loir-et-Cher","42 - Loire","43 - Haute-Loire","44 - Loire-Atlantique","45 - Loiret","46 - Lot","47 - Lot-et-Garonne","48 - Lozère","49 - Maine-et-Loire","50 - Manche","51 - Marne","52 - Haute-Marne","53 - Mayenne","54 - Meurthe-et-Moselle","55 - Meuse","56 - Morbihan","57 - Moselle","58 - Nièvre","59 - Nord","61 - Orne","62 - Pas-de-Calais","63 - Puy-de-Dôme","64 - Pyrénées-Atlantiques","65 - Hautes-Pyrénées","66 - Pyrénées-Orientales","67 - Bas-Rhin","68 - Haut-Rhin","69 - Rhône","70 - Haute-Saône","71 - Saône-et-Loire","72 - Sarthe","73 - Savoie","74 - Haute-Savoie","75 - Paris","76 - Seine-Maritime","77 - Seine-et-Marne","78 - Yvelines","79 - Deux-Sèvres","80 - Somme","81 - Tarn","82 - Tarn-et-Garonne","83 - Var","84 - Vaucluse","85 - Vendée","86 - Vienne","87 - Haute-Vienne","88 - Vosges","89 - Yonne","90 - Territoire de Belfort","91 - Essonne","92 - Hauts-de-Seine","93 - Seine-Saint-Denis","94 - Val-de-Marne","95 - Val-d'Oise"];
+const DEPTS = ["01 - Ain", "02 - Aisne", "03 - Allier", "04 - Alpes-de-Haute-Provence", "05 - Hautes-Alpes", "06 - Alpes-Maritimes", "07 - Ardèche", "08 - Ardennes", "09 - Ariège", "10 - Aube", "11 - Aude", "12 - Aveyron", "13 - Bouches-du-Rhône", "14 - Calvados", "15 - Cantal", "16 - Charente", "17 - Charente-Maritime", "18 - Cher", "19 - Corrèze", "21 - Côte-d'Or", "22 - Côtes-d'Armor", "23 - Creuse", "24 - Dordogne", "25 - Doubs", "26 - Drôme", "27 - Eure", "28 - Eure-et-Loir", "29 - Finistère", "2A - Corse-du-Sud", "2B - Haute-Corse", "30 - Gard", "31 - Haute-Garonne", "32 - Gers", "33 - Gironde", "34 - Hérault", "35 - Ille-et-Vilaine", "36 - Indre", "37 - Indre-et-Loire", "38 - Isère", "39 - Jura", "40 - Landes", "41 - Loir-et-Cher", "42 - Loire", "43 - Haute-Loire", "44 - Loire-Atlantique", "45 - Loiret", "46 - Lot", "47 - Lot-et-Garonne", "48 - Lozère", "49 - Maine-et-Loire", "50 - Manche", "51 - Marne", "52 - Haute-Marne", "53 - Mayenne", "54 - Meurthe-et-Moselle", "55 - Meuse", "56 - Morbihan", "57 - Moselle", "58 - Nièvre", "59 - Nord", "61 - Orne", "62 - Pas-de-Calais", "63 - Puy-de-Dôme", "64 - Pyrénées-Atlantiques", "65 - Hautes-Pyrénées", "66 - Pyrénées-Orientales", "67 - Bas-Rhin", "68 - Haut-Rhin", "69 - Rhône", "70 - Haute-Saône", "71 - Saône-et-Loire", "72 - Sarthe", "73 - Savoie", "74 - Haute-Savoie", "75 - Paris", "76 - Seine-Maritime", "77 - Seine-et-Marne", "78 - Yvelines", "79 - Deux-Sèvres", "80 - Somme", "81 - Tarn", "82 - Tarn-et-Garonne", "83 - Var", "84 - Vaucluse", "85 - Vendée", "86 - Vienne", "87 - Haute-Vienne", "88 - Vosges", "89 - Yonne", "90 - Territoire de Belfort", "91 - Essonne", "92 - Hauts-de-Seine", "93 - Seine-Saint-Denis", "94 - Val-de-Marne", "95 - Val-d'Oise"];
 const DEPT_OPTIONS = [{ value: "", label: "Autre département…" }, ...DEPTS.map(d => ({ value: d.split(" - ")[0], label: d }))];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 5);
 const HOUR_OPTIONS = [{ value: "", label: "Choisir une heure…" }, ...HOURS.map(h => ({ value: String(h).padStart(2, "0"), label: h === 12 ? "midi" : `${h}h00` }))];
@@ -583,9 +600,9 @@ export default function CartPage() {
   const [touched, setTouched] = useState(false);
 
   // eslint-disable-next-line no-empty
-  useEffect(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(form)); } catch {} }, [form]);
+  useEffect(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(form)); } catch { } }, [form]);
   // eslint-disable-next-line no-empty
-  useEffect(() => { try { localStorage.setItem(LS_STEP_KEY, String(step)); } catch {} }, [step]);
+  useEffect(() => { try { localStorage.setItem(LS_STEP_KEY, String(step)); } catch { } }, [step]);
 
   // When dateLivraison or nombreJours change, clear dateRetour if it's now invalid
   useEffect(() => {
@@ -595,7 +612,7 @@ export default function CartPage() {
     if (dR && dMin && dR < dMin) {
       setForm(f => ({ ...f, dateRetour: "" }));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.dateLivraison, form.nombreJours]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -626,7 +643,7 @@ export default function CartPage() {
         codePromo: clean(form.codePromo) || undefined,
       });
       setSubmitted(true); clearCart();
-      try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_STEP_KEY); } catch {} // eslint-disable-line no-empty
+      try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_STEP_KEY); } catch { } // eslint-disable-line no-empty
       setTimeout(() => navigate("/dashboard/devis"), 2500);
     } catch (e) {
       console.error(e); alert("Erreur lors de la soumission. Veuillez réessayer.");
@@ -640,7 +657,7 @@ export default function CartPage() {
 
   // ── Empty / Submitted ─────────────────────────────────────────────────────
   const EmptyState = (
-    <div style={{ textAlign: "center", padding: "64px 24px", background: t.bg, minHeight: "100vh" }}>
+    <div style={{ textAlign: "center", padding: "64px 24px", background: t.bg, height: "700px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: "64px", height: "64px", borderRadius: "50%", background: t.bg2, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
         <Package size={28} color={t.muted} />
       </div>
@@ -653,7 +670,7 @@ export default function CartPage() {
   );
 
   const SuccessState = (
-    <div style={{ textAlign: "center", padding: "64px 24px", background: t.bg, minHeight: "100vh" }}>
+    <div style={{ textAlign: "center", padding: "64px 24px", background: t.bg, height: "700px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: "80px", height: "80px", borderRadius: "50%", background: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
         <Check size={40} color="#fff" strokeWidth={2.5} />
       </div>
@@ -791,7 +808,7 @@ export default function CartPage() {
           <strong style={{ color: t.text }}>Durée :</strong> {form.nombreJours} jour{Number(form.nombreJours) > 1 ? "s" : ""}
           {minRetour && (
             <><br /><strong style={{ color: t.text }}>Reprise possible à partir du :</strong>{" "}
-            {parseYMD(minRetour)?.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</>
+              {parseYMD(minRetour)?.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</>
           )}
         </div>
       )}
@@ -856,8 +873,8 @@ export default function CartPage() {
         <button disabled={submitting} onClick={handleSubmit} style={{ width: "100%", height: "46px", borderRadius: "10px", border: "none", background: !user || form.cgv ? t.text : t.bg2, color: !user || form.cgv ? t.surface : t.muted, fontSize: "13px", fontWeight: 700, cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", transition: "all .2s", opacity: submitting ? 0.7 : 1 }}>
           {submitting ? <><Loader size={13} style={{ animation: "spin 1s linear infinite" }} /> Envoi…</>
             : !user ? <>Se connecter pour enregistrer <ChevronRight size={13} /></>
-            : !form.cgv ? "Acceptez les CGV pour continuer"
-            : <>Enregistrer la demande de devis <ChevronRight size={13} /></>}
+              : !form.cgv ? "Acceptez les CGV pour continuer"
+                : <>Enregistrer la demande de devis <ChevronRight size={13} /></>}
         </button>
         <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
       </Card>
@@ -929,11 +946,11 @@ export default function CartPage() {
               <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", padding: "16px" }}>
                 <div style={{ fontSize: "10px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "2px" }}>Produits</div>
                 {items.map(item => <CartItemRow key={item.productId} item={item} onRemove={() => removeItem(item.productId)} onUpdateQty={q => updateQuantity(item.productId, q)} />)}
-                <div style={{ paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                {/* <div style={{ paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontSize: "12px", color: t.muted }}>Sous-total</span>
                   <span style={{ fontSize: "13px", fontWeight: 600, color: t.text }}>{fmtPrice(total)}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${t.line}`, paddingTop: "10px", marginTop: "8px" }}>
+                </div> */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "10px", marginTop: "8px" }}>
                   <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>Total</span>
                   <span style={{ fontSize: "18px", fontWeight: 800, color: t.text }}>{fmtPrice(total)}</span>
                 </div>

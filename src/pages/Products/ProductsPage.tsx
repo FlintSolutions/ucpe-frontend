@@ -101,7 +101,7 @@ function normalise(raw: RawProduct): Product {
         variantImages: Array.isArray(raw.variantImages) ? raw.variantImages : [],
     };
 }
-function fmtPrice(p: number | null) { return p == null || isNaN(p) ? "—" : `${p.toFixed(2)} €`; }
+function fmtPrice(p: number | null) { return p == null || isNaN(p) ? "—" : `${p.toFixed(2)} € HT`; }
 function buildCatMap(nodes: RawCategory[], ancestors: RawCategory[] = []): Map<string, { name: string; ancestors: RawCategory[] }> {
     const map = new Map<string, { name: string; ancestors: RawCategory[] }>();
     for (const n of nodes) {

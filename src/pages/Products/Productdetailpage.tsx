@@ -59,7 +59,7 @@ function useWishlist(productId: number | null) {
         if (!user || !productId) { setWished(false); return; }
         api.get<{ success: boolean; data: { products: { id: number }[] } }>("/api/wishlists/me")
             .then(res => setWished((res.data?.products ?? []).map((p: { id: number }) => p.id).includes(productId)))
-            .catch(() => {});
+            .catch(() => { });
     }, [user, productId]);
     function toggle() {
         if (!productId) return;
@@ -80,7 +80,7 @@ function useWishlistMulti() {
         if (!user) { setWishedIds(new Set()); return; }
         api.get<{ success: boolean; data: { products: { id: number }[] } }>("/api/wishlists/me")
             .then(res => setWishedIds(new Set((res.data?.products ?? []).map((p: { id: number }) => p.id))))
-            .catch(() => {});
+            .catch(() => { });
     }, [user]);
     function toggle(productId: number) {
         if (!user) { navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
@@ -111,7 +111,20 @@ function withBase(src?: string): string | undefined {
     if (src.startsWith("http") || src.startsWith("blob:") || src.startsWith("data:")) return src;
     return `${API_URL}${src}`;
 }
-function fmtPrice(p: number | null) { return p == null || isNaN(p) ? "—" : `${p.toFixed(2)} €`; }
+function fmtPrice(p: number | null) { return p == null || isNaN(p) ? "—" : `${p.toFixed(2)} € HT`; }
+function PriceFull({ p }: { p: number | null }) {
+    const { t } = useTheme();
+    if (p == null || isNaN(p)) return <span>—</span>;
+    const ttc = p * 1.2;
+    return (
+        <span>
+            {p.toFixed(2)} € HT
+            <span style={{ fontSize: "20px", color: t.muted, marginLeft: "6px", fontWeight: 400 }}>
+                soit {ttc.toFixed(2)} € TTC
+            </span>
+        </span>
+    );
+}
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalise(raw: any): Product {
     return {
@@ -154,7 +167,7 @@ function Lightbox({ images, index, onClose, onChange }: { images: string[]; inde
         document.body.style.overflow = "hidden";
         const handler = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose();
-            if (e.key === "ArrowLeft")  onChange(Math.max(0, index - 1));
+            if (e.key === "ArrowLeft") onChange(Math.max(0, index - 1));
             if (e.key === "ArrowRight") onChange(Math.min(images.length - 1, index + 1));
         };
         window.addEventListener("keydown", handler);
@@ -417,7 +430,7 @@ function RelatedProducts({ categorySlug, currentProductId, isMobile }: { categor
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         api.get<{ success: boolean; data: any[]; pagination: any }>(`/api/products?filters[category][slug][$eq]=${categorySlug}&pagination[pageSize]=6`)
             .then(res => setProducts((res.data ?? []).map(normalise).filter((p: Product) => p.id !== currentProductId).slice(0, isMobile ? 4 : 5)))
-            .catch(() => {})
+            .catch(() => { })
             .finally(() => setLoading(false));
     }, [categorySlug, currentProductId, isMobile]);
     if (!categorySlug || (!loading && products.length === 0)) return null;
@@ -464,11 +477,11 @@ export default function ProductDetailPage() {
     const { addItem } = useCart();
     const { zoom, isMobile: zoomIsMobile, innerRef, scaledHeight } = useZoom();
 
-    const [product, setProduct]   = useState<Product | null>(null);
+    const [product, setProduct] = useState<Product | null>(null);
     const [variants, setVariants] = useState<Variant[]>([]);
-    const [loading, setLoading]   = useState(true);
-    const [inCart, setInCart]     = useState(false);
-    const [copied, setCopied]     = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [inCart, setInCart] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     const { wished, toggle: wishToggle } = useWishlist(product?.id ?? null);
 
@@ -486,7 +499,7 @@ export default function ProductDetailPage() {
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     api.get<{ success: boolean; data: any[] }>(`/api/products/${slug}/variants`)
                         .then(vres => setVariants((vres.data ?? []).map(normalise)))
-                        .catch(() => {});
+                        .catch(() => { });
                 }
             })
             .catch(() => navigate("/products"))
@@ -529,7 +542,7 @@ export default function ProductDetailPage() {
                         <h1 style={{ margin: "0 0 4px", fontSize: "20px", fontWeight: 800, color: t.text, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{product.title}</h1>
                         {product.reference && <div style={{ fontSize: "11px", color: t.muted, marginBottom: "14px" }}>Réf. {product.reference}</div>}
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
-                            <span style={{ fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.02em" }}>{fmtPrice(product.price)}</span>
+                            <span style={{ fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.02em" }}><PriceFull p={product.price} /></span>
                             {product.discountPercent > 0 && product.originalPrice != null && (
                                 <><span style={{ fontSize: "15px", color: t.muted, textDecoration: "line-through" }}>{fmtPrice(product.originalPrice)}</span><span style={{ fontSize: "11px", fontWeight: 800, padding: "2px 8px", borderRadius: "6px", background: "#e53535", color: "#fff" }}>-{product.discountPercent}%</span></>
                             )}
@@ -593,7 +606,7 @@ export default function ProductDetailPage() {
                                     <h1 style={{ margin: "0 0 4px", fontSize: "28px", fontWeight: 800, color: t.text, letterSpacing: "-0.025em", lineHeight: 1.2 }}>{product.title}</h1>
                                     {product.reference && <div style={{ fontSize: "12px", color: t.muted, marginBottom: "20px" }}>Référence: {product.reference}</div>}
                                     <div style={{ display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "8px" }}>
-                                        <span style={{ fontSize: "32px", fontWeight: 800, color: t.text, letterSpacing: "-0.03em" }}>{fmtPrice(product.price)}</span>
+                                        <span style={{ fontSize: "32px", fontWeight: 800, color: t.text, letterSpacing: "-0.03em" }}><PriceFull p={product.price} /></span>
                                         {product.discountPercent > 0 && product.originalPrice != null && (
                                             <><span style={{ fontSize: "18px", color: t.muted, textDecoration: "line-through" }}>{fmtPrice(product.originalPrice)}</span><span style={{ fontSize: "12px", fontWeight: 800, padding: "3px 9px", borderRadius: "6px", background: "#e53535", color: "#fff" }}>-{product.discountPercent}%</span></>
                                         )}
