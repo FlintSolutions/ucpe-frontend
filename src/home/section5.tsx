@@ -12,14 +12,15 @@ import img4 from "../assets/section5/img4.webp";
 import img5 from "../assets/section5/img5.webp";
 // import img6 from "../assets/section5/img6.png";
 import img6 from "../assets/section5/img6.webp";
+import { Link } from "react-router-dom";
 
 const PROJECTS = [
     { title: "Soirée d'entreprise", desc: "Décoration lumineuse tendance et moderne", tag: "# Décoration" },
-    { title: "Soirée d'entreprise", desc: "Décoration lumineuse tendance et moderne", tag: "# Production" },
-    { title: "Soirée d'entreprise", desc: "Décoration lumineuse tendance et moderne", tag: "# Technique" },
-    { title: "Soirée d'entreprise", desc: "Décoration lumineuse tendance et moderne", tag: "# Décoration" },
-    { title: "Soirée d'entreprise", desc: "Décoration lumineuse tendance et moderne", tag: "# Accueil" },
-    { title: "Soirée d'entreprise", desc: "Décoration lumineuse tendance et moderne", tag: "# Signalétique" },
+    { title: "Street marketing", desc: "Total covering de véhicules promotionnels", tag: "# Signalétique" },
+    { title: "Animation centre commercial", desc: "Une production professionnelle au cœur d'un centre commercial", tag: "# Production" },
+    { title: "Le Palais des Congrès de Paris", desc: "Du transport à l'organisation", tag: "# Accueil" },
+    { title: "Soirée d'entreprise", desc: "Une ambiance cosy et lumineuse", tag: "# Accueil" },
+    { title: "Soirée de Gala au grand palais", desc: "Une production a la hauteur de ce lieu mythique", tag: "# Technique" },
 ];
 
 const imgs = [img1, img2, img3, img4, img5, img6];
@@ -239,7 +240,7 @@ export default function Section5() {
                 <div style={{
                     display: "grid",
                     gridTemplateColumns: "1fr 1fr 1fr",
-                    gap: 16,
+                    gap: "30px",
                     alignItems: "start",
                 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -258,7 +259,9 @@ export default function Section5() {
 
                 {/* ── Button ── */}
                 <div style={{ display: "flex", justifyContent: "center", marginTop: 48 }}>
-                    <button className="hero-btn-primary">Plus d&apos;inspiration</button>
+                    {/* <button className="hero-btn-primary">Plus d&apos;inspiration</button> */}
+                    <Link to="/inspiration" className="hero-btn-primary" style={{ textDecoration: "none" }}>Plus d&apos;inspiration</Link>
+
                 </div>
 
             </div>
@@ -291,12 +294,7 @@ export default function Section5() {
                     padding: "20% 6% 32px", position: "relative",
                     zIndex: 3,
                 }}>
-                    {/* <div style={{ marginBottom: "12px" }}>
-                        <svg width="28" height="28" fill="none">
-                            <rect x="8" y="8" width="20" height="20" rx="6" fill="#E3177B" />
-                            <rect width="8" height="8" rx="3" fill="#E3177B" />
-                        </svg>
-                    </div> */}
+
                     <h2 style={{ margin: "0 0 12px", lineHeight: 1.05 }}>
                         <span style={{ color: t.text, fontSize: "36px", fontWeight: 600, textTransform: "uppercase", fontFamily: "Urbanist, sans-serif", display: "block", transition: "color 0.3s" }}>Nos derniers</span>
                         <span style={{ color: t.text, fontSize: "36px", fontWeight: 300, textTransform: "uppercase", fontFamily: "Urbanist, sans-serif", display: "block", transition: "color 0.3s" }}>projets</span>
@@ -315,7 +313,9 @@ export default function Section5() {
 
                 {/* Button */}
                 <div style={{ display: "flex", justifyContent: "center", marginTop: 36, padding: "0 16px" }}>
-                    <button className="hero-btn-primary">Plus d&apos;inspiration</button>
+                    {/* <button className="hero-btn-primary">Plus d&apos;inspiration</button> */}
+                    <Link to="/inspiration" className="hero-btn-primary" style={{ textDecoration: "none" }}>Plus d&apos;inspiration</Link>
+
                 </div>
 
             </div>
