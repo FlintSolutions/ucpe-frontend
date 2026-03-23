@@ -591,7 +591,7 @@ export default function Navbar() {
 
                 {/* Desktop */}
                 <div className="hidden lg:flex items-center justify-between"
-                    style={{ width: "72.91%", margin: "0 auto", height: "56px" }}>
+                    style={{ width: "72.91%",  margin: "0 auto", height: "56px" }}>
 
                     <Link to="/" style={{ lineHeight: 0 }}>
                         <img src={logo} alt="logo" style={{ height: "28px", width: "auto" }} />
@@ -624,7 +624,7 @@ export default function Navbar() {
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 -mr-4">
                         {user ? <UserDropdown /> : (
                             <Link to="/login" style={{ color: t.text, display: "flex", transition: "color 0.2s" }}
                                 onMouseEnter={e => (e.currentTarget.style.color = t.muted)}

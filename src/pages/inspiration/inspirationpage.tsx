@@ -316,7 +316,7 @@ export default function InspirationPage() {
                     textAlign: "center",
                 }}
             >
-                <h1
+                {/* <h1
                     style={{
                         margin: "0 0 14px",
                         fontSize: isMobile ? "30px" : "42px",
@@ -326,8 +326,12 @@ export default function InspirationPage() {
                         lineHeight: 1.05,
                     }}
                 >
-                    Nos RÉALISATIONS
-                </h1>
+                     
+                </h1> */}
+                <h2 className=" mx-auto"  style={{ lineHeight: 1.03 }}>
+                    <span style={{ color: t.text, fontSize: "42px", fontWeight: 300, textTransform: "uppercase", transition: "color 0.3s" }}>Nos{" "}</span>
+                    <span style={{ color: t.text, fontSize: "42px", fontWeight: 600, textTransform: "uppercase", transition: "color 0.3s" }}>{" "}RÉALISATIONS</span>
+                </h2>
                 <p
                     style={{
                         margin: 0,

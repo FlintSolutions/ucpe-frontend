@@ -2,14 +2,15 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
-import type { RegisterData } from "../context/AuthContext";
+import type { AuthUser, RegisterData } from "../context/AuthContext";
+import { isNotActivatedError } from "../utils/authErrors";
 import { api } from "../services/api";
 import Navbar from "../component/Navbar";
 import Footer from "../home/Footer";
 
 type Tab = "login" | "register";
 type ForgotStep = "email" | "otp" | "newpass" | "done";
-type View = "auth" | "forgot";
+type View = "auth" | "forgot" | "activate";
 
 type FieldDef = { name: string; label: string; type: string; placeholder: string };
 type ThemeTokens = ReturnType<typeof useTheme>["t"];
@@ -93,7 +94,6 @@ function ErrorBanner({ message }: { message: string }) {
   );
 }
 
-// ── SingleInput defined at module level so it never re-mounts on parent re-render
 function SingleInput({ label, type, value, onChange, placeholder, t }: {
   label: string; type: string; value: string;
   onChange: (v: string) => void; placeholder: string;
@@ -104,12 +104,8 @@ function SingleInput({ label, type, value, onChange, placeholder, t }: {
     <div style={{ border: `1px solid ${t.line}`, borderRadius: "10px", background: focused ? t.bg2 : t.surface, overflow: "hidden", marginBottom: "10px", transition: "background 0.15s" }}>
       <label style={{ display: "block", fontSize: "9px", fontWeight: 500, color: t.muted, padding: "7px 12px 0", fontFamily: "inherit", letterSpacing: "0.04em", textTransform: "uppercase", userSelect: "none" as const }}>{label}</label>
       <input
-        type={type}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={{ display: "block", width: "100%", boxSizing: "border-box" as const, height: "28px", padding: "0 12px 6px", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit" }}
       />
     </div>
@@ -156,13 +152,20 @@ function CountryPhoneRow({ t, selectedCountry, onCountryChange, phoneValue, onPh
   const [focusedPhone, setFocusedPhone] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const filtered = COUNTRIES.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.prefix.includes(search));
+  const filtered = COUNTRIES.filter(c =>
+    c.name.toLowerCase().includes(search.toLowerCase()) || c.prefix.includes(search)
+  );
 
   useEffect(() => {
-    function h(e: MouseEvent) { if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) { setOpen(false); setSearch(""); } }
+    function h(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setOpen(false); setSearch("");
+      }
+    }
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
   }, []);
+
   useEffect(() => { if (open) setTimeout(() => searchRef.current?.focus(), 50); }, [open]);
 
   return (
@@ -182,7 +185,10 @@ function CountryPhoneRow({ t, selectedCountry, onCountryChange, phoneValue, onPh
               {filtered.length === 0
                 ? <div style={{ padding: "12px", fontSize: "11px", color: t.muted, textAlign: "center" }}>Aucun résultat</div>
                 : filtered.map(c => (
-                  <button key={c.code} type="button" onClick={() => { onCountryChange(c); setOpen(false); setSearch(""); }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "8px 12px", fontSize: "11px", border: "none", background: selectedCountry?.code === c.code ? t.bg2 : "transparent", color: t.text, cursor: "pointer", fontFamily: "inherit", textAlign: "left" as const, borderBottom: `1px solid ${t.line}` }} onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = t.bg2)} onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = selectedCountry?.code === c.code ? t.bg2 : "transparent")}>
+                  <button key={c.code} type="button" onClick={() => { onCountryChange(c); setOpen(false); setSearch(""); }}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "8px 12px", fontSize: "11px", border: "none", background: selectedCountry?.code === c.code ? t.bg2 : "transparent", color: t.text, cursor: "pointer", fontFamily: "inherit", textAlign: "left" as const, borderBottom: `1px solid ${t.line}` }}
+                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = t.bg2)}
+                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = selectedCountry?.code === c.code ? t.bg2 : "transparent")}>
                     <span>{c.name}</span>
                     <span style={{ color: t.muted, fontSize: "10px" }}>{c.prefix}</span>
                   </button>
@@ -204,13 +210,14 @@ function CountryPhoneRow({ t, selectedCountry, onCountryChange, phoneValue, onPh
 
 // ─── OTP digit inputs ─────────────────────────────────────────────────────────
 function OtpInputs({ value, onChange, t }: { value: string; onChange: (v: string) => void; t: ThemeTokens }) {
-  const r0 = useRef<HTMLInputElement>(null);
-  const r1 = useRef<HTMLInputElement>(null);
-  const r2 = useRef<HTMLInputElement>(null);
-  const r3 = useRef<HTMLInputElement>(null);
-  const r4 = useRef<HTMLInputElement>(null);
-  const r5 = useRef<HTMLInputElement>(null);
-  const refs = [r0, r1, r2, r3, r4, r5];
+  const refs = [
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+  ];
 
   function handleChange(i: number, v: string) {
     const digit = v.replace(/\D/g, "").slice(-1);
@@ -226,9 +233,7 @@ function OtpInputs({ value, onChange, t }: { value: string; onChange: (v: string
         const arr = value.padEnd(6, " ").split("");
         arr[i] = " ";
         onChange(arr.join("").replace(/ /g, ""));
-      } else if (i > 0) {
-        refs[i - 1].current?.focus();
-      }
+      } else if (i > 0) refs[i - 1].current?.focus();
     }
   }
 
@@ -240,25 +245,105 @@ function OtpInputs({ value, onChange, t }: { value: string; onChange: (v: string
 
   return (
     <div style={{ display: "flex", gap: "8px", justifyContent: "center", margin: "20px 0" }}>
-      {[0, 1, 2, 3, 4, 5].map(i => (
+      {([0, 1, 2, 3, 4, 5] as const).map(i => (
         <input
           key={i} ref={refs[i]} type="text" inputMode="numeric" maxLength={1}
           value={value[i] ?? ""}
           onChange={e => handleChange(i, e.target.value)}
           onKeyDown={e => handleKeyDown(i, e)}
           onPaste={handlePaste}
-          style={{
-            width: "40px", height: "48px", textAlign: "center" as const,
-            fontSize: "20px", fontWeight: 700,
-            border: `1px solid ${value[i] ? t.text : t.line}`,
-            borderRadius: "10px",
-            background: value[i] ? t.bg2 : t.surface,
-            color: t.text, outline: "none", fontFamily: "inherit",
-            transition: "border-color 0.15s, background 0.15s",
-          }}
+          style={{ width: "40px", height: "48px", textAlign: "center" as const, fontSize: "20px", fontWeight: 700, border: `1px solid ${value[i] ? t.text : t.line}`, borderRadius: "10px", background: value[i] ? t.bg2 : t.surface, color: t.text, outline: "none", fontFamily: "inherit", transition: "border-color 0.15s, background 0.15s" }}
         />
       ))}
     </div>
+  );
+}
+
+// ─── Account activation panel ─────────────────────────────────────────────────
+function ActivatePanel({ t, email, onSuccess, onBack }: {
+  t: ThemeTokens;
+  email: string;
+  onSuccess: (userData: AuthUser) => void;
+  onBack: () => void;
+}) {
+  const [otp, setOtp] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [timer, setTimer] = useState(60);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    startTimer();
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, []);
+
+  function startTimer() {
+    setTimer(60);
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setTimer(v => { if (v <= 1) { clearInterval(timerRef.current!); return 0; } return v - 1; });
+    }, 1000);
+  }
+
+  async function handleResend() {
+    setOtp(""); setError(null);
+    try {
+      await api.post("/api/auth/resend-activation", { email });
+      startTimer();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Erreur lors du renvoi.");
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (otp.length < 6) { setError("Entrez les 6 chiffres."); return; }
+    setLoading(true); setError(null);
+    try {
+      const res = await api.post<{ success: boolean; data: AuthUser }>(
+        "/api/auth/verify-account", { email, otp }
+      );
+      onSuccess(res.data);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Code incorrect.");
+      setOtp("");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const submitBtn: React.CSSProperties = {
+    width: "100%", height: "38px", background: t.text, color: t.bg, border: "none",
+    borderRadius: "10px", fontSize: "12px", fontWeight: 500,
+    cursor: loading ? "not-allowed" : "pointer", fontFamily: "inherit",
+    letterSpacing: "0.02em", transition: "opacity 0.2s", marginTop: "6px",
+    opacity: (loading || otp.length < 6) ? 0.45 : 1,
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <button type="button" onClick={onBack}
+        style={{ display: "flex", alignItems: "center", gap: "5px", background: "none", border: "none", cursor: "pointer", color: t.muted, fontSize: "11px", fontFamily: "inherit", padding: "0 0 20px", letterSpacing: "0.02em" }}
+        onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = t.text}
+        onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6" /></svg>
+        Retour
+      </button>
+      <h1 style={{ fontSize: "18px", fontWeight: 600, margin: "0 0 6px", color: t.text, fontFamily: "inherit", letterSpacing: "-0.02em" }}>Activez votre compte.</h1>
+      <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 2px", lineHeight: 1.5 }}>Code envoyé à</p>
+      <p style={{ fontSize: "12px", fontWeight: 600, color: t.text, margin: "0 0 16px" }}>{email}</p>
+      {error && <ErrorBanner message={error} />}
+      <OtpInputs value={otp} onChange={setOtp} t={t} />
+      <button type="submit" disabled={loading || otp.length < 6} style={submitBtn}>
+        {loading ? "Vérification…" : "Activer mon compte"}
+      </button>
+      <div style={{ textAlign: "center", marginTop: "14px" }}>
+        {timer > 0
+          ? <p style={{ fontSize: "11px", color: t.muted, margin: 0 }}>Renvoyer dans <strong style={{ color: t.text }}>{timer}s</strong></p>
+          : <button type="button" onClick={handleResend} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px", color: t.muted, fontFamily: "inherit", textDecoration: "underline" }} onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = t.text} onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}>Renvoyer le code</button>
+        }
+      </div>
+    </form>
   );
 }
 
@@ -288,13 +373,10 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
     setLoading(true); setError(null);
     try {
       await api.post("/api/password-reset/request", { email: addr });
-      setStep("otp");
-      startTimer();
-    } catch (err) {
+      setStep("otp"); startTimer();
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erreur");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   }
 
   async function handleEmailSubmit(e: React.FormEvent) {
@@ -304,10 +386,7 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
     await doSendOtp(addr);
   }
 
-  async function handleResend() {
-    setOtp("");
-    await doSendOtp(email.trim());
-  }
+  async function handleResend() { setOtp(""); await doSendOtp(email.trim()); }
 
   async function handleOtpSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -316,12 +395,10 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
     try {
       await api.post("/api/password-reset/verify", { email: email.trim(), otp });
       setStep("newpass");
-    } catch (err) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Code incorrect");
       setOtp("");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   }
 
   async function handlePasswordSubmit(e: React.FormEvent) {
@@ -332,16 +409,14 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
     try {
       await api.post("/api/password-reset/reset", { email: email.trim(), newPassword: newPass });
       setStep("done");
-    } catch (err) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erreur");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   }
 
   const submitBtn: React.CSSProperties = {
-    width: "100%", height: "38px", background: t.text, color: t.bg,
-    border: "none", borderRadius: "10px", fontSize: "12px", fontWeight: 500,
+    width: "100%", height: "38px", background: t.text, color: t.bg, border: "none",
+    borderRadius: "10px", fontSize: "12px", fontWeight: 500,
     cursor: loading ? "not-allowed" : "pointer", fontFamily: "inherit",
     letterSpacing: "0.02em", transition: "opacity 0.2s", marginTop: "6px",
     opacity: loading ? 0.6 : 1,
@@ -349,16 +424,11 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
 
   return (
     <div>
-      {/* Back */}
       <button
-        onClick={() => {
-          if (step === "email" || step === "done") onBack();
-          else { setStep("email"); setOtp(""); setError(null); }
-        }}
+        onClick={() => { if (step === "email" || step === "done") onBack(); else { setStep("email"); setOtp(""); setError(null); } }}
         style={{ display: "flex", alignItems: "center", gap: "5px", background: "none", border: "none", cursor: "pointer", color: t.muted, fontSize: "11px", fontFamily: "inherit", padding: "0 0 20px", letterSpacing: "0.02em" }}
         onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = t.text}
-        onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}
-      >
+        onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6" /></svg>
         Retour
       </button>
@@ -368,11 +438,8 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
           <h1 style={{ fontSize: "18px", fontWeight: 600, margin: "0 0 6px", color: t.text, fontFamily: "inherit", letterSpacing: "-0.02em" }}>Mot de passe oublié.</h1>
           <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }}>Entrez votre email et nous vous enverrons un code.</p>
           {error && <ErrorBanner message={error} />}
-          {/* SingleInput is at module level — no re-mount on state change */}
           <SingleInput label="Email" type="email" value={email} onChange={setEmail} placeholder="votre@email.com" t={t} />
-          <button type="submit" disabled={loading} style={submitBtn}>
-            {loading ? "Envoi…" : "Envoyer le code"}
-          </button>
+          <button type="submit" disabled={loading} style={submitBtn}>{loading ? "Envoi…" : "Envoyer le code"}</button>
         </form>
       )}
 
@@ -383,9 +450,7 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
           <p style={{ fontSize: "12px", fontWeight: 600, color: t.text, margin: "0 0 4px" }}>{email.trim()}</p>
           {error && <ErrorBanner message={error} />}
           <OtpInputs value={otp} onChange={setOtp} t={t} />
-          <button type="submit" disabled={loading || otp.length < 6} style={{ ...submitBtn, opacity: (loading || otp.length < 6) ? 0.45 : 1 }}>
-            {loading ? "Vérification…" : "Vérifier"}
-          </button>
+          <button type="submit" disabled={loading || otp.length < 6} style={{ ...submitBtn, opacity: (loading || otp.length < 6) ? 0.45 : 1 }}>{loading ? "Vérification…" : "Vérifier"}</button>
           <div style={{ textAlign: "center", marginTop: "14px" }}>
             {timer > 0
               ? <p style={{ fontSize: "11px", color: t.muted, margin: 0 }}>Renvoyer dans <strong style={{ color: t.text }}>{timer}s</strong></p>
@@ -410,9 +475,7 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
               <input type="password" value={confirmPass} onChange={e => setConfirmPass(e.target.value)} placeholder="••••••••" style={{ display: "block", width: "100%", boxSizing: "border-box" as const, height: "28px", padding: "0 12px 6px", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit" }} />
             </div>
           </div>
-          <button type="submit" disabled={loading} style={submitBtn}>
-            {loading ? "Enregistrement…" : "Mettre à jour"}
-          </button>
+          <button type="submit" disabled={loading} style={submitBtn}>{loading ? "Enregistrement…" : "Mettre à jour"}</button>
         </form>
       )}
 
@@ -433,24 +496,25 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function LoginPage() {
   const { t } = useTheme();
-  const { login, register } = useAuth();
+  const { login, register, loginWithData } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const nextPath = new URLSearchParams(location.search).get("next") ?? "/";
 
-  const [view, setView] = useState<View>("auth");
-  const [tab, setTab] = useState<Tab>("login");
+  const [view, setView]           = useState<View>("auth");
+  const [tab, setTab]             = useState<Tab>("login");
   const [animating, setAnimating] = useState(false);
-  const [slideDir, setSlideDir] = useState<"left" | "right">("left");
+  const [slideDir, setSlideDir]   = useState<"left" | "right">("left");
   const [pageVisible, setPageVisible] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting]   = useState(false);
+  const [error, setError]             = useState<string | null>(null);
+  const [pendingEmail, setPendingEmail] = useState("");
 
   const [selectedCountry, setSelectedCountry] = useState<typeof COUNTRIES[0] | null>(null);
   const [phoneValue, setPhoneValue] = useState("");
 
-  const animRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loginFormRef = useRef<HTMLFormElement>(null);
+  const animRef        = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loginFormRef   = useRef<HTMLFormElement>(null);
   const registerFormRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -475,33 +539,62 @@ export default function LoginPage() {
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(null);
     const form = loginFormRef.current; if (!form) return;
-    const email = getField(form, "email"), password = getField(form, "password");
+    const email    = getField(form, "email");
+    const password = getField(form, "password");
     if (!email || !password) { setError("Veuillez remplir tous les champs."); return; }
     setSubmitting(true);
-    try { await login(email, password); navigate(nextPath); }
-    catch (err: unknown) { setError(err instanceof Error ? err.message : "Erreur de connexion."); }
-    finally { setSubmitting(false); }
+    try {
+      await login(email, password);
+      navigate(nextPath);
+    } catch (err: unknown) {
+      if (isNotActivatedError(err)) {
+        setPendingEmail(err.email);
+        setError(null);
+        setSubmitting(false);
+        setView("activate");
+        return;
+      }
+      setError(err instanceof Error ? err.message : "Erreur de connexion.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function handleRegister(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(null);
     const form = registerFormRef.current; if (!form) return;
-    const firstName = getField(form, "firstName"), lastName = getField(form, "lastName");
-    const email = getField(form, "email"), password = getField(form, "password");
-    const address = getField(form, "address");
+    const firstName = getField(form, "firstName");
+    const lastName  = getField(form, "lastName");
+    const email     = getField(form, "email");
+    const password  = getField(form, "password");
+    const address   = getField(form, "address");
     if (!firstName) { setError("Le prénom est requis."); return; }
-    if (!lastName) { setError("Le nom est requis."); return; }
-    if (!email) { setError("L'email est requis."); return; }
-    if (!password) { setError("Le mot de passe est requis."); return; }
+    if (!lastName)  { setError("Le nom est requis."); return; }
+    if (!email)     { setError("L'email est requis."); return; }
+    if (!password)  { setError("Le mot de passe est requis."); return; }
     if (password.length < 8) { setError("Mot de passe : 8 caractères minimum."); return; }
     const fullPhone = selectedCountry && phoneValue.trim()
       ? `${selectedCountry.prefix} ${phoneValue.trim()}` : phoneValue.trim() || undefined;
     setSubmitting(true);
     try {
-      await register({ firstName, lastName, email, password, ...(selectedCountry && { country: selectedCountry.name }), ...(fullPhone && { phone: fullPhone }), ...(address && { address }) } as RegisterData);
-      navigate(nextPath);
-    } catch (err: unknown) { setError(err instanceof Error ? err.message : "Erreur lors de la création du compte."); }
-    finally { setSubmitting(false); }
+      await register({
+        firstName, lastName, email, password,
+        ...(selectedCountry && { country: selectedCountry.name }),
+        ...(fullPhone        && { phone: fullPhone }),
+        ...(address          && { address }),
+      } as RegisterData);
+      setPendingEmail(email);
+      setView("activate");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Erreur lors de la création du compte.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleActivationSuccess(userData: AuthUser) {
+    loginWithData(userData);
+    navigate(nextPath);
   }
 
   const tabStyle = (active: boolean): React.CSSProperties => ({
@@ -513,8 +606,8 @@ export default function LoginPage() {
   });
 
   const submitBtnStyle: React.CSSProperties = {
-    width: "100%", height: "38px", background: t.text, color: t.bg,
-    border: "none", borderRadius: "10px", fontSize: "12px", fontWeight: 500,
+    width: "100%", height: "38px", background: t.text, color: t.bg, border: "none",
+    borderRadius: "10px", fontSize: "12px", fontWeight: 500,
     cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit",
     letterSpacing: "0.02em", transition: "opacity 0.2s",
     marginTop: "6px", opacity: submitting ? 0.6 : 1,
@@ -536,18 +629,17 @@ export default function LoginPage() {
       <div style={{ minHeight: "1100px", backgroundColor: t.bg, display: "flex", flexDirection: "column", transition: "background-color 0.3s ease" }}>
         <Navbar />
 
-        <div style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "80px 20px 40px",
-        }}>
-          <div
-            className={pageVisible ? "page-in" : ""}
-            style={{ width: "100%", maxWidth: "340px" }}
-          >
-            {view === "forgot" ? (
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 20px 40px" }}>
+          <div className={pageVisible ? "page-in" : ""} style={{ width: "100%", maxWidth: "340px" }}>
+
+            {view === "activate" ? (
+              <ActivatePanel
+                t={t}
+                email={pendingEmail}
+                onSuccess={handleActivationSuccess}
+                onBack={() => { setView("auth"); setError(null); setTab("login"); }}
+              />
+            ) : view === "forgot" ? (
               <ForgotPanel t={t} onBack={() => { setView("auth"); setError(null); }} />
             ) : (
               <>

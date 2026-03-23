@@ -781,7 +781,7 @@ export default function CartPage() {
       <Card style={{ border: errors.installationPar ? "1.5px solid #ef4444" : `1px solid ${t.line}` }}>
         <div style={{ fontSize: "11px", fontWeight: 700, color: errors.installationPar ? "#ef4444" : t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "10px" }}>Installation <span style={{ color: "#ef4444" }}>*</span></div>
         <RadioPills name="installationPar" value={form.installationPar}
-          options={[{ value: "pro", label: "Par Solutions-Événements (supplément)" }, { value: "client", label: "Par vos soins" }]}
+          options={[{ value: "pro", label: "Par UCPE (supplément)" }, { value: "client", label: "Par vos soins" }]}
           onChange={v => set("installationPar", v)} />
         {errors.installationPar && <div style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "8px" }}><AlertCircle size={10} color="#ef4444" /><span style={{ fontSize: "11px", color: "#ef4444" }}>{errors.installationPar}</span></div>}
         <p style={{ margin: "10px 0 0", fontSize: "11px", color: t.muted, lineHeight: 1.5 }}>La livraison ne comprend pas le montage/démontage du matériel.</p>

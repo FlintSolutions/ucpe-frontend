@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
+import { type NotActivatedError } from '../utils/authErrors';
 
 export interface AuthUser {
   id: number;
@@ -10,14 +11,16 @@ export interface AuthUser {
   country: string | null;
   address: string | null;
   phone: string | null;
+  isActivated: boolean;
 }
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
-  register: (data: RegisterData) => Promise<AuthUser>;
+  register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
+  loginWithData: (userData: AuthUser) => void;
 }
 
 export interface RegisterData {
@@ -33,10 +36,9 @@ export interface RegisterData {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser]       = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Rehydrate session on mount
   useEffect(() => {
     api.get<{ success: boolean; data: AuthUser }>('/api/users/me')
       .then(res => setUser(res.data))
@@ -45,19 +47,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(email: string, password: string): Promise<AuthUser> {
-    const res = await api.post<{ success: boolean; data: AuthUser }>(
-      '/api/auth/login', { email, password }
-    );
-    setUser(res.data);
-    return res.data;
+    try {
+      const res = await api.post<{ success: boolean; data: AuthUser }>(
+        '/api/auth/login', { email, password }
+      );
+      setUser(res.data);
+      return res.data;
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.code === 'ACCOUNT_NOT_ACTIVATED') {
+        const notActivated = new Error(err.message) as NotActivatedError;
+        notActivated.code  = 'ACCOUNT_NOT_ACTIVATED';
+        const d            = err.data as Record<string, unknown> | undefined;
+        notActivated.email = typeof d?.email === 'string' ? d.email : email;
+        throw notActivated;
+      }
+      throw new Error(err instanceof Error ? err.message : 'Erreur de connexion.');
+    }
   }
 
-  async function register(data: RegisterData): Promise<AuthUser> {
-    const res = await api.post<{ success: boolean; data: AuthUser }>(
-      '/api/auth/register', data
-    );
-    setUser(res.data);
-    return res.data;
+  async function register(data: RegisterData): Promise<void> {
+    await api.post('/api/auth/register', data);
+  }
+
+  function loginWithData(userData: AuthUser): void {
+    setUser(userData);
   }
 
   async function logout(): Promise<void> {
@@ -66,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, loginWithData }}>
       {children}
     </AuthContext.Provider>
   );
