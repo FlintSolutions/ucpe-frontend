@@ -6,51 +6,62 @@ import {
     Package, Tag, ChevronLeft, ChevronRight,
     ToggleLeft, ToggleRight, Percent, Plus, ArrowLeft,
     ImagePlus, Loader2, Link2, ChevronDown,
-    Pencil, Eye,
+    Pencil, Eye, Euro, FileText,
+    Share2, Heart, ShoppingCart, Tag as TagIcon,
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface CategoryNode {
-    id:   number;
+    id: number;
     name: string;
     slug: string;
-    sub:  CategoryNode | null;
+    sub: CategoryNode | null;
 }
 
 interface RawProduct {
-    id:              number;
-    title:           string;
-    slug:            string;
-    reference:       string | null;
-    description:     string | null;
-    price:           string | number | null;
+    id: number;
+    title: string;
+    slug: string;
+    reference: string | null;
+    description: string | null;
+    price: string | number | null;
+    originalPrice: string | number | null;
     discountPercent: string | number;
-    images:          string[] | string;
-    inStock:         number | boolean;
-    categoryId:      number | null;
-    category:        CategoryNode | null;
-    dimensions:      Record<string, string> | string | null;
-    isInVariant:     number | boolean;
-    variantId:       string | null;
-    createdAt:       string;
+    discountEuro: string | number | null;
+    images: string[] | string;
+    inStock: number | boolean;
+    isForSell: number | boolean;
+    ficheTechnique: string | null;
+    categoryId: number | null;
+    category: CategoryNode | null;
+    dimensions: Record<string, string> | string | null;
+    isInVariant: number | boolean;
+    variantId: string | null;
+    variantImages: string[];
+    createdAt: string;
 }
 
 interface Product {
-    id:              number;
-    title:           string;
-    slug:            string;
-    reference:       string | null;
-    description:     string | null;
-    price:           number | null;
+    id: number;
+    title: string;
+    slug: string;
+    reference: string | null;
+    description: string | null;
+    price: number | null;
+    originalPrice: number | null;
     discountPercent: number;
-    images:          string[];
-    inStock:         boolean;
-    categoryId:      number | null;
-    category:        CategoryNode | null;
-    dimensions:      Record<string, string> | null;
-    isInVariant:     boolean;
-    variantId:       string | null;
-    createdAt:       string;
+    discountEuro: number | null;
+    images: string[];
+    variantImages: string[];
+    inStock: boolean;
+    isForSell: boolean;
+    ficheTechnique: string | null;
+    categoryId: number | null;
+    category: CategoryNode | null;
+    dimensions: Record<string, string> | null;
+    isInVariant: boolean;
+    variantId: string | null;
+    createdAt: string;
 }
 
 interface Pagination {
@@ -58,16 +69,17 @@ interface Pagination {
 }
 
 interface RawCategory {
-    id:       number;
-    name:     string;
-    slug:     string;
+    id: number;
+    name: string;
+    slug: string;
     children?: RawCategory[];
-    sub?:     RawCategory | null;
+    sub?: RawCategory | null;
 }
 
 type ViewMode = "grid" | "list";
-type RowMode  = "idle" | "confirm-delete" | "set-discount";
+type RowMode = "idle" | "confirm-delete" | "set-discount";
 type PageView = "list" | "create" | "edit" | "view";
+type DiscountMode = "percent" | "euro";
 
 // ─── Image base URL ───────────────────────────────────────────────────────────
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -82,40 +94,49 @@ function withBase(src?: string): string | undefined {
 // ─── Normalise ────────────────────────────────────────────────────────────────
 function normalise(raw: RawProduct): Product {
     return {
-        id:              raw.id,
-        title:           raw.title ?? "",
-        slug:            raw.slug  ?? "",
-        reference:       raw.reference ?? null,
-        price:           raw.price != null ? parseFloat(String(raw.price)) : null,
+        id: raw.id,
+        title: raw.title ?? "",
+        slug: raw.slug ?? "",
+        reference: raw.reference ?? null,
+        price: raw.price != null ? parseFloat(String(raw.price)) : null,
+        originalPrice: raw.originalPrice != null ? parseFloat(String(raw.originalPrice)) : null,
         discountPercent: raw.discountPercent != null ? parseInt(String(raw.discountPercent), 10) : 0,
-        images:          Array.isArray(raw.images) ? raw.images
-                            : typeof raw.images === "string"
-                                ? (() => { try { return JSON.parse(raw.images as string); } catch { return []; } })()
-                                : [],
-        inStock:         Boolean(Number(raw.inStock)),
-        categoryId:      raw.categoryId ?? null,
-        category:        raw.category   ?? null,
-        description:     raw.description ?? null,
-        dimensions:      raw.dimensions != null
-                            ? (typeof raw.dimensions === "string"
-                                ? (() => { try { return JSON.parse(raw.dimensions as string); } catch { return null; } })()
-                                : raw.dimensions as Record<string, string>)
-                            : null,
-        isInVariant:     Boolean(Number(raw.isInVariant)),
-        variantId:       raw.variantId  ?? null,
-        createdAt:       raw.createdAt  ?? "",
+        discountEuro: raw.discountEuro != null ? parseFloat(String(raw.discountEuro)) : null,
+        images: Array.isArray(raw.images) ? raw.images
+            : typeof raw.images === "string"
+                ? (() => { try { return JSON.parse(raw.images as string); } catch { return []; } })()
+                : [],
+        variantImages: Array.isArray(raw.variantImages) ? raw.variantImages : [],
+        inStock: Boolean(Number(raw.inStock)),
+        isForSell: raw.isForSell !== undefined ? Boolean(Number(raw.isForSell)) : true,
+        ficheTechnique: raw.ficheTechnique ?? null,
+        categoryId: raw.categoryId ?? null,
+        category: raw.category ?? null,
+        description: raw.description ?? null,
+        dimensions: raw.dimensions != null
+            ? (typeof raw.dimensions === "string"
+                ? (() => { try { return JSON.parse(raw.dimensions as string); } catch { return null; } })()
+                : raw.dimensions as Record<string, string>)
+            : null,
+        isInVariant: Boolean(Number(raw.isInVariant)),
+        variantId: raw.variantId ?? null,
+        createdAt: raw.createdAt ?? "",
     };
 }
 
 function fmtPrice(p: number | null, showTTC = false) {
     if (p == null || isNaN(p)) return "—";
-    const ht  = p;
-    const ttc = ht * 1.2;
-    if (showTTC) return `${ht.toFixed(2)} € HT soit ${ttc.toFixed(2)} € TTC`;
-    return `${ht.toFixed(2)} € HT`;
+    const ttc = p * 1.2;
+    if (showTTC) return `${p.toFixed(2)} € HT soit ${ttc.toFixed(2)} € TTC`;
+    return `${p.toFixed(2)} € HT`;
 }
 
-function leafName(cat: CategoryNode | null) { if (!cat) return "—"; let n = cat; while (n.sub) n = n.sub; return n.name; }
+function leafName(cat: CategoryNode | null) {
+    if (!cat) return "—";
+    let n = cat;
+    while (n.sub) n = n.sub;
+    return n.name;
+}
 
 // ─── Thumb ────────────────────────────────────────────────────────────────────
 function Thumb({ src, size = 36 }: { src?: string; size?: number }) {
@@ -123,11 +144,11 @@ function Thumb({ src, size = 36 }: { src?: string; size?: number }) {
     const [err, setErr] = useState(false);
     const resolved = withBase(src);
     if (!resolved || err) return (
-        <div style={{ width: size, height: size, borderRadius: "8px", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <div style={{ width: size, height: size, borderRadius: "4px", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             <Package size={Math.round(size * 0.45)} color={t.muted} />
         </div>
     );
-    return <img src={resolved} onError={() => setErr(true)} style={{ width: size, height: size, borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: `1px solid ${t.line}`, display: "block" }} />;
+    return <img src={resolved} onError={() => setErr(true)} style={{ width: size, height: size, borderRadius: "4px", objectFit: "cover", flexShrink: 0, border: `1px solid ${t.line}`, display: "block" }} />;
 }
 
 // ─── StockBadge ───────────────────────────────────────────────────────────────
@@ -137,7 +158,11 @@ function StockBadge({ inStock }: { inStock: boolean }) {
     const s = inStock
         ? { bg: d ? "#0d1a12" : "#f0fdf4", color: d ? "#6ee7a0" : "#16a34a", border: d ? "#1a3326" : "#bbf7d0" }
         : { bg: d ? "#1f1010" : "#fef2f2", color: d ? "#f87171" : "#dc2626", border: d ? "#3d1515" : "#fecaca" };
-    return <span style={{ display: "inline-flex", alignItems: "center", height: "20px", padding: "0 8px", borderRadius: "5px", fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", background: s.bg, color: s.color, border: `1px solid ${s.border}` }}>{inStock ? "En stock" : "Épuisé"}</span>;
+    return (
+        <span style={{ display: "inline-flex", alignItems: "center", height: "20px", padding: "0 8px", borderRadius: "4px", fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", background: s.bg, color: s.color, border: `1px solid ${s.border}` }}>
+            {inStock ? "En stock" : "Épuisé"}
+        </span>
+    );
 }
 
 // ─── Btn ──────────────────────────────────────────────────────────────────────
@@ -149,7 +174,7 @@ function Btn({ children, title, onClick, disabled, t, danger = false, accent = f
     const borderColor = danger ? "#fecaca" : t.line;
     return (
         <button onClick={onClick} disabled={disabled} title={title}
-            style={{ width: "28px", height: "28px", borderRadius: "7px", border: `1px solid ${borderColor}`, background: "transparent", color, cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s, color 0.1s", flexShrink: 0 }}
+            style={{ width: "28px", height: "28px", borderRadius: "4px", border: `1px solid ${borderColor}`, background: "transparent", color, cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s, color 0.1s", flexShrink: 0 }}
             onMouseEnter={e => {
                 if (disabled) return;
                 const el = e.currentTarget as HTMLElement;
@@ -166,40 +191,207 @@ function Btn({ children, title, onClick, disabled, t, danger = false, accent = f
 }
 
 // ─── DeleteBanner ─────────────────────────────────────────────────────────────
-function DeleteBanner({ name, onConfirm, onCancel, busy, t }: { name: string; onConfirm: () => void; onCancel: () => void; busy: boolean; t: ReturnType<typeof useTheme>["t"]; }) {
+function DeleteBanner({ name, onConfirm, onCancel, busy, t }: {
+    name: string; onConfirm: () => void; onCancel: () => void; busy: boolean;
+    t: ReturnType<typeof useTheme>["t"];
+}) {
     return (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", height: "52px", background: "rgba(220,38,38,0.08)", borderLeft: "3px solid #dc2626" }}>
             <span style={{ fontSize: "12px", color: "#ef4444", fontWeight: 500, minWidth: 0, marginRight: "12px" }}>Supprimer « {name} » ? Cette action est irréversible.</span>
             <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
-                <button onClick={onCancel} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px", padding: "0 10px", borderRadius: "7px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}><X size={11} /> Annuler</button>
-                <button onClick={onConfirm} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px", padding: "0 10px", borderRadius: "7px", border: "none", background: "#dc2626", color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1 }}><Trash2 size={11} /> Supprimer</button>
+                <button onClick={onCancel} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px", padding: "0 10px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}><X size={11} /> Annuler</button>
+                <button onClick={onConfirm} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px", padding: "0 10px", borderRadius: "4px", border: "none", background: "#dc2626", color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1 }}><Trash2 size={11} /> Supprimer</button>
             </div>
         </div>
     );
 }
 
-// ─── DiscountBanner ───────────────────────────────────────────────────────────
-function DiscountBanner({ current, onSave, onCancel, busy, t }: { current: number; onSave: (v: number) => void; onCancel: () => void; busy: boolean; t: ReturnType<typeof useTheme>["t"]; }) {
-    const [val, setVal] = useState(String(current));
-    const n = Math.min(100, Math.max(0, parseInt(val, 10) || 0));
+// ─── DiscountBanner (list view, supports % and €) ────────────────────────────
+function DiscountBanner({ product, onSave, onCancel, busy, t }: {
+    product: Product;
+    onSave: (mode: DiscountMode, value: number) => void;
+    onCancel: () => void;
+    busy: boolean;
+    t: ReturnType<typeof useTheme>["t"];
+}) {
+    const [mode, setMode] = useState<DiscountMode>("percent");
+    const [val, setVal] = useState(
+        String(product.discountPercent ?? 0)
+    );
+
+    const base = product.originalPrice ?? product.price ?? 0;
+    const n = Math.max(0, parseFloat(val) || 0);
+    const cappedPct = Math.min(100, n);
+
     return (
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "0 16px", height: "52px", background: t.bg, borderLeft: `3px solid ${t.text}` }}>
-            <Percent size={13} color={t.muted} />
-            <span style={{ fontSize: "12px", color: t.muted, whiteSpace: "nowrap" }}>Remise :</span>
-            <input autoFocus type="number" min={0} max={100} value={val} onChange={e => setVal(e.target.value)} onKeyDown={e => { if (e.key === "Enter") onSave(n); if (e.key === "Escape") onCancel(); }} style={{ width: "64px", height: "30px", padding: "0 8px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "7px", outline: "none", fontFamily: "inherit" }} />
-            <span style={{ fontSize: "12px", color: t.muted }}>%</span>
-            <button onClick={onCancel} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px", padding: "0 10px", borderRadius: "7px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}><X size={11} /> Annuler</button>
-            <button onClick={() => onSave(n)} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px", padding: "0 10px", borderRadius: "7px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.45 : 1 }}><Check size={11} /> Appliquer</button>
+        <div
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "0 16px",
+                minHeight: "52px",
+                background: t.bg,
+                borderLeft: `3px solid ${t.text}`,
+                flexWrap: "wrap",
+            }}
+        >
+            {/* Mode toggle */}
+            <div
+                style={{
+                    display: "flex",
+                    borderRadius: "4px",
+                    border: `1px solid ${t.line}`,
+                    overflow: "hidden",
+                    flexShrink: 0
+                }}
+            >
+                {(["percent", "euro"] as DiscountMode[]).map(m => (
+                    <button
+                        key={m}
+                        onClick={() => {
+                            setMode(m);
+                            setVal(
+                                m === "percent"
+                                    ? String(product.discountPercent ?? 0)
+                                    : String(product.discountEuro ?? 0)
+                            );
+                        }}
+                        style={{
+                            width: "28px",
+                            height: "26px",
+                            border: "none",
+                            background: mode === m ? t.text : "transparent",
+                            color: mode === m ? t.surface : t.muted,
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            transition: "all 0.1s"
+                        }}
+                    >
+                        {m === "percent" ? <Percent size={11} /> : <Euro size={11} />}
+                    </button>
+                ))}
+            </div>
+
+            <span style={{ fontSize: "12px", color: t.muted, whiteSpace: "nowrap" }}>
+                Remise :
+            </span>
+
+            <input
+                autoFocus
+                type="number"
+                min={0}
+                max={mode === "percent" ? 100 : undefined}
+                value={val}
+                onChange={e => setVal(e.target.value)}
+                onKeyDown={e => {
+                    if (e.key === "Enter") onSave(mode, mode === "percent" ? cappedPct : n);
+                    if (e.key === "Escape") onCancel();
+                }}
+                style={{
+                    width: "72px",
+                    height: "30px",
+                    padding: "0 8px",
+                    fontSize: "13px",
+                    color: t.text,
+                    background: t.surface,
+                    border: `1px solid ${t.line}`,
+                    borderRadius: "4px",
+                    outline: "none",
+                    fontFamily: "inherit"
+                }}
+            />
+
+            <span style={{ fontSize: "12px", color: t.muted }}>
+                {mode === "percent" ? "%" : "€"}
+            </span>
+
+            <button
+                type="button"
+                onClick={() => setVal("0")}
+                disabled={busy}
+                style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    height: "28px",
+                    padding: "0 10px",
+                    borderRadius: "4px",
+                    border: `1px solid ${t.line}`,
+                    background: t.surface,
+                    color: t.muted,
+                    fontSize: "12px",
+                    cursor: busy ? "not-allowed" : "pointer",
+                    fontFamily: "inherit",
+                    opacity: busy ? 0.45 : 1,
+                    whiteSpace: "nowrap",
+                }}
+            >
+                Réinitialisation
+            </button>
+
+            {n > 0 && base > 0 && (
+                <span style={{ fontSize: "11px", color: t.muted }}>
+                    → {mode === "percent"
+                        ? `${Math.max(0, base * (1 - cappedPct / 100)).toFixed(2)} €`
+                        : `${Math.max(0, base - n).toFixed(2)} €`}
+                </span>
+            )}
+
+            <button
+                onClick={onCancel}
+                disabled={busy}
+                style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    height: "28px",
+                    padding: "0 10px",
+                    borderRadius: "4px",
+                    border: `1px solid ${t.line}`,
+                    background: t.surface,
+                    color: t.muted,
+                    fontSize: "12px",
+                    cursor: "pointer",
+                    fontFamily: "inherit"
+                }}
+            >
+                <X size={11} /> Annuler
+            </button>
+
+            <button
+                onClick={() => onSave(mode, mode === "percent" ? cappedPct : n)}
+                disabled={busy}
+                style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    height: "28px",
+                    padding: "0 10px",
+                    borderRadius: "4px",
+                    border: `1px solid ${t.line}`,
+                    background: t.text,
+                    color: t.surface,
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: busy ? "not-allowed" : "pointer",
+                    opacity: busy ? 0.45 : 1
+                }}
+            >
+                <Check size={11} /> Appliquer
+            </button>
         </div>
     );
 }
 
 // ─── Tree Category Select ─────────────────────────────────────────────────────
 function CategoryTreeSelect({ value, onChange, rawTree, t }: {
-    value:    number | "";
+    value: number | "";
     onChange: (id: number | "") => void;
-    rawTree:  RawCategory[];
-    t:        ReturnType<typeof useTheme>["t"];
+    rawTree: RawCategory[];
+    t: ReturnType<typeof useTheme>["t"];
 }) {
     const [open, setOpen] = useState(false);
     const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
@@ -225,24 +417,23 @@ function CategoryTreeSelect({ value, onChange, rawTree, t }: {
     const triggerLabel = value === "" ? null : findLabel(rawTree);
 
     function renderRoot(root: RawCategory) {
-        const kids       = root.children?.length ? root.children : root.sub ? [root.sub] : [];
-        const isColl     = isCollapsed(root.id);
+        const kids = root.children?.length ? root.children : root.sub ? [root.sub] : [];
+        const isColl = isCollapsed(root.id);
         const isSelected = root.id === value;
         return (
             <div key={root.id} style={{ marginBottom: "1px" }}>
                 <div style={{ display: "flex", alignItems: "center" }}>
                     {kids.length > 0 ? (
-                        <button type="button" onClick={() => toggle(root.id)} style={{ width: "26px", height: "34px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: t.muted, cursor: "pointer", borderRadius: "6px" }}
+                        <button type="button" onClick={() => toggle(root.id)} style={{ width: "26px", height: "34px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: t.muted, cursor: "pointer", borderRadius: "4px" }}
                             onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = t.text}
-                            onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}
-                        >
+                            onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}>
                             <ChevronRight size={12} style={{ transition: "transform 0.15s", transform: isColl ? "rotate(0deg)" : "rotate(90deg)" }} />
                         </button>
                     ) : <span style={{ width: "26px", flexShrink: 0 }} />}
-                    <button type="button" onClick={() => { onChange(root.id); setOpen(false); }} style={{ flex: 1, height: "34px", padding: "0 8px", display: "flex", alignItems: "center", gap: "6px", background: isSelected ? t.bg2 : "none", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: 600, color: t.text, cursor: "pointer", textAlign: "left", transition: "background 0.1s" }}
+                    <button type="button" onClick={() => { onChange(root.id); setOpen(false); }}
+                        style={{ flex: 1, height: "34px", padding: "0 8px", display: "flex", alignItems: "center", gap: "6px", background: isSelected ? t.bg2 : "none", border: "none", borderRadius: "4px", fontSize: "13px", fontWeight: 600, color: t.text, cursor: "pointer", textAlign: "left", transition: "background 0.1s" }}
                         onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = t.bg; }}
-                        onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "none"; }}
-                    >
+                        onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "none"; }}>
                         <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{root.name}</span>
                         {isSelected && <Check size={11} color={t.text} style={{ flexShrink: 0 }} />}
                     </button>
@@ -253,25 +444,24 @@ function CategoryTreeSelect({ value, onChange, rawTree, t }: {
     }
 
     function renderSub(sub: RawCategory) {
-        const kids       = sub.children?.length ? sub.children : sub.sub ? [sub.sub] : [];
-        const isColl     = isCollapsed(sub.id);
+        const kids = sub.children?.length ? sub.children : sub.sub ? [sub.sub] : [];
+        const isColl = isCollapsed(sub.id);
         const isSelected = sub.id === value;
         return (
             <div key={sub.id} style={{ marginBottom: "1px" }}>
                 <div style={{ display: "flex", alignItems: "center" }}>
                     {kids.length > 0 ? (
-                        <button type="button" onClick={() => toggle(sub.id)} style={{ width: "22px", height: "32px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: t.muted, cursor: "pointer", borderRadius: "5px" }}
+                        <button type="button" onClick={() => toggle(sub.id)} style={{ width: "22px", height: "32px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: t.muted, cursor: "pointer", borderRadius: "4px" }}
                             onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = t.text}
-                            onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}
-                        >
+                            onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}>
                             <ChevronRight size={11} style={{ transition: "transform 0.15s", transform: isColl ? "rotate(0deg)" : "rotate(90deg)" }} />
                         </button>
                     ) : <span style={{ width: "22px", flexShrink: 0 }} />}
-                    <button type="button" onClick={() => { onChange(sub.id); setOpen(false); }} style={{ flex: 1, height: "32px", padding: "0 8px", display: "flex", alignItems: "center", gap: "7px", background: isSelected ? t.bg2 : "none", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 500, color: isSelected ? t.text : t.muted, cursor: "pointer", textAlign: "left", transition: "background 0.1s" }}
+                    <button type="button" onClick={() => { onChange(sub.id); setOpen(false); }}
+                        style={{ flex: 1, height: "32px", padding: "0 8px", display: "flex", alignItems: "center", gap: "7px", background: isSelected ? t.bg2 : "none", border: "none", borderRadius: "4px", fontSize: "12px", fontWeight: 500, color: isSelected ? t.text : t.muted, cursor: "pointer", textAlign: "left", transition: "background 0.1s" }}
                         onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = t.bg; }}
-                        onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "none"; }}
-                    >
-                        <span style={{ width: "5px", height: "5px", borderRadius: "50%", flexShrink: 0, background: isSelected ? t.text : t.muted, opacity: isSelected ? 1 : 0.5 }} />
+                        onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "none"; }}>
+                        <span style={{ width: "5px", height: "5px", borderRadius: "4px%", flexShrink: 0, background: isSelected ? t.text : t.muted, opacity: isSelected ? 1 : 0.5 }} />
                         <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub.name}</span>
                         {isSelected && <Check size={11} color={t.text} style={{ flexShrink: 0 }} />}
                     </button>
@@ -284,11 +474,11 @@ function CategoryTreeSelect({ value, onChange, rawTree, t }: {
     function renderLeaf(leaf: RawCategory) {
         const isSelected = leaf.id === value;
         return (
-            <button key={leaf.id} type="button" onClick={() => { onChange(leaf.id); setOpen(false); }} style={{ width: "100%", height: "30px", padding: "0 8px 0 28px", display: "flex", alignItems: "center", gap: "7px", background: isSelected ? t.bg2 : "none", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 400, color: isSelected ? t.text : t.muted, cursor: "pointer", textAlign: "left", transition: "background 0.1s", marginBottom: "1px" }}
+            <button key={leaf.id} type="button" onClick={() => { onChange(leaf.id); setOpen(false); }}
+                style={{ width: "100%", height: "30px", padding: "0 8px 0 28px", display: "flex", alignItems: "center", gap: "7px", background: isSelected ? t.bg2 : "none", border: "none", borderRadius: "4px", fontSize: "12px", fontWeight: 400, color: isSelected ? t.text : t.muted, cursor: "pointer", textAlign: "left", transition: "background 0.1s", marginBottom: "1px" }}
                 onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = t.bg; }}
-                onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "none"; }}
-            >
-                <span style={{ width: "4px", height: "4px", borderRadius: "50%", flexShrink: 0, background: isSelected ? t.text : t.muted, opacity: isSelected ? 1 : 0.4 }} />
+                onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "none"; }}>
+                <span style={{ width: "4px", height: "4px", borderRadius: "4px%", flexShrink: 0, background: isSelected ? t.text : t.muted, opacity: isSelected ? 1 : 0.4 }} />
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{leaf.name}</span>
                 {isSelected && <Check size={11} color={t.text} style={{ flexShrink: 0 }} />}
             </button>
@@ -297,23 +487,24 @@ function CategoryTreeSelect({ value, onChange, rawTree, t }: {
 
     return (
         <>
-            <button type="button" onClick={() => setOpen(true)} style={{ width: "100%", height: "36px", padding: "0 32px 0 12px", fontSize: "13px", color: value === "" ? t.muted : t.text, background: t.bg, border: `1px solid ${open ? t.muted : t.line}`, borderRadius: "8px", outline: "none", cursor: "pointer", textAlign: "left", boxSizing: "border-box", display: "flex", alignItems: "center", position: "relative", transition: "border-color 0.15s", whiteSpace: "nowrap", overflow: "hidden" }}>
+            <button type="button" onClick={() => setOpen(true)}
+                style={{ width: "100%", height: "36px", padding: "0 32px 0 12px", fontSize: "13px", color: value === "" ? t.muted : t.text, background: t.bg, border: `1px solid ${open ? t.muted : t.line}`, borderRadius: "4px", outline: "none", cursor: "pointer", textAlign: "left", boxSizing: "border-box", display: "flex", alignItems: "center", position: "relative", transition: "border-color 0.15s", whiteSpace: "nowrap", overflow: "hidden" }}>
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{triggerLabel ?? "— Sans catégorie —"}</span>
                 <ChevronDown size={13} color={t.muted} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             </button>
             {open && (
                 <>
                     <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", backdropFilter: "blur(1px)", zIndex: 100 }} />
-                    <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "340px", maxWidth: "95vw", maxHeight: "68vh", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "14px", zIndex: 101, display: "flex", flexDirection: "column", boxShadow: "0 20px 60px rgba(0,0,0,0.2)", overflow: "hidden" }}>
+                    <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "340px", maxWidth: "95vw", maxHeight: "68vh", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", zIndex: 101, display: "flex", flexDirection: "column", boxShadow: "0 20px 60px rgba(0,0,0,0.2)", overflow: "hidden" }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 12px", borderBottom: `1px solid ${t.line}`, flexShrink: 0 }}>
                             <span style={{ fontSize: "14px", fontWeight: 600, color: t.text }}>Choisir une catégorie</span>
-                            <button type="button" onClick={() => setOpen(false)} style={{ width: "26px", height: "26px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={13} /></button>
+                            <button type="button" onClick={() => setOpen(false)} style={{ width: "26px", height: "26px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={13} /></button>
                         </div>
                         <div style={{ padding: "8px 10px 4px", flexShrink: 0 }}>
-                            <button type="button" onClick={() => { onChange(""); setOpen(false); }} style={{ width: "100%", height: "34px", padding: "0 10px", display: "flex", alignItems: "center", background: value === "" ? t.bg2 : "none", border: `1px solid ${value === "" ? t.line : "transparent"}`, borderRadius: "7px", fontSize: "12px", color: t.muted, cursor: "pointer", textAlign: "left", transition: "background 0.1s" }}
+                            <button type="button" onClick={() => { onChange(""); setOpen(false); }}
+                                style={{ width: "100%", height: "34px", padding: "0 10px", display: "flex", alignItems: "center", background: value === "" ? t.bg2 : "none", border: `1px solid ${value === "" ? t.line : "transparent"}`, borderRadius: "4px", fontSize: "12px", color: t.muted, cursor: "pointer", textAlign: "left", transition: "background 0.1s" }}
                                 onMouseEnter={e => { if (value !== "") (e.currentTarget as HTMLElement).style.background = t.bg; }}
-                                onMouseLeave={e => { if (value !== "") (e.currentTarget as HTMLElement).style.background = "none"; }}
-                            >
+                                onMouseLeave={e => { if (value !== "") (e.currentTarget as HTMLElement).style.background = "none"; }}>
                                 — Sans catégorie —
                                 {value === "" && <Check size={11} color={t.muted} style={{ marginLeft: "auto" }} />}
                             </button>
@@ -322,8 +513,7 @@ function CategoryTreeSelect({ value, onChange, rawTree, t }: {
                         <div style={{ flex: 1, overflowY: "auto", padding: "4px 10px 12px" }}>
                             {rawTree.length === 0
                                 ? <p style={{ margin: 0, padding: "20px 0", textAlign: "center", fontSize: "12px", color: t.muted }}>Aucune catégorie</p>
-                                : rawTree.map(root => renderRoot(root))
-                            }
+                                : rawTree.map(root => renderRoot(root))}
                         </div>
                     </div>
                 </>
@@ -332,16 +522,26 @@ function CategoryTreeSelect({ value, onChange, rawTree, t }: {
     );
 }
 
+// ─── RowProps ─────────────────────────────────────────────────────────────────
+interface RowProps {
+    product: Product; mode: RowMode; busy: boolean;
+    onAskDelete: () => void; onConfirmDelete: () => void; onCancelDelete: () => void;
+    onToggleStock: () => void; onOpenDiscount: () => void;
+    onSaveDiscount: (mode: DiscountMode, value: number) => void;
+    onCancelDiscount: () => void;
+    onEdit: () => void; onView: () => void;
+    t: ReturnType<typeof useTheme>["t"];
+}
+
 // ─── ListRow ──────────────────────────────────────────────────────────────────
 function ListRow({ product, mode, busy, isLast, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onEdit, onView, t }: RowProps & { isLast: boolean }) {
     const border = isLast ? "none" : `1px solid ${t.line}`;
     if (mode === "confirm-delete") return <div style={{ borderBottom: border }}><DeleteBanner name={product.title} onConfirm={onConfirmDelete} onCancel={onCancelDelete} busy={busy} t={t} /></div>;
-    if (mode === "set-discount") return <div style={{ borderBottom: border }}><DiscountBanner current={product.discountPercent} onSave={onSaveDiscount} onCancel={onCancelDiscount} busy={busy} t={t} /></div>;
+    if (mode === "set-discount") return <div style={{ borderBottom: border }}><DiscountBanner product={product} onSave={onSaveDiscount} onCancel={onCancelDiscount} busy={busy} t={t} /></div>;
     return (
         <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 120px 160px 60px 156px", padding: "0 16px", height: "56px", alignItems: "center", gap: "10px", borderBottom: border, opacity: busy ? 0.45 : 1, transition: "background 0.1s, opacity 0.15s" }}
             onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg}
-            onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}
-        >
+            onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}>
             <Thumb src={product.images[0]} size={36} />
             <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{product.title}</div>
@@ -350,7 +550,11 @@ function ListRow({ product, mode, busy, isLast, onAskDelete, onConfirmDelete, on
             <span style={{ fontSize: "12px", color: t.muted, display: "flex", alignItems: "center", gap: "4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Tag size={11} style={{ flexShrink: 0 }} />{leafName(product.category)}</span>
             <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                 <span style={{ fontSize: "12px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fmtPrice(product.price, true)}</span>
-                {product.discountPercent > 0 && <span style={{ fontSize: "10px", fontWeight: 600, padding: "1px 5px", borderRadius: "4px", background: "rgba(220,38,38,0.1)", color: "#ef4444", width: "fit-content" }}>-{product.discountPercent}%</span>}
+                {product.discountPercent > 0 && (
+                    <span style={{ fontSize: "10px", fontWeight: 600, padding: "1px 5px", borderRadius: "4px", background: "rgba(220,38,38,0.1)", color: "#ef4444", width: "fit-content" }}>
+                        -{product.discountPercent}%{product.discountEuro ? ` (${product.discountEuro}€)` : ""}
+                    </span>
+                )}
             </div>
             <StockBadge inStock={product.inStock} />
             <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
@@ -364,14 +568,67 @@ function ListRow({ product, mode, busy, isLast, onAskDelete, onConfirmDelete, on
     );
 }
 
+// ─── DiscountOverlay (card view, supports % and €) ────────────────────────────
+function DiscountOverlay({ product, onSave, onCancel, busy, t }: {
+    product: Product;
+    onSave: (mode: DiscountMode, value: number) => void;
+    onCancel: () => void;
+    busy: boolean;
+    t: ReturnType<typeof useTheme>["t"];
+}) {
+    const [mode, setMode] = useState<DiscountMode>("percent");
+    const [val, setVal] = useState(String(product.discountPercent));
+    const base = product.originalPrice ?? product.price ?? 0;
+    const n = Math.max(0, parseFloat(val) || 0);
+    const cappedPct = Math.min(100, n);
+
+    return (
+        <div style={{ position: "absolute", inset: 0, background: t.surface + "ee", backdropFilter: "blur(3px)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "12px", padding: "20px", zIndex: 10 }}>
+            <Percent size={24} color={t.text} />
+            <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: t.text, textAlign: "center" }}>Modifier la remise</p>
+            {/* Mode toggle */}
+            <div style={{ display: "flex", borderRadius: "4px", border: `1px solid ${t.line}`, overflow: "hidden" }}>
+                {(["percent", "euro"] as DiscountMode[]).map(m => (
+                    <button key={m} onClick={() => { setMode(m); setVal(m === "percent" ? String(product.discountPercent) : String(product.discountEuro ?? 0)); }}
+                        style={{ padding: "6px 14px", border: "none", background: mode === m ? t.text : "transparent", color: mode === m ? t.surface : t.muted, cursor: "pointer", fontSize: "12px", fontWeight: 600, display: "flex", alignItems: "center", gap: "5px", transition: "all 0.1s" }}>
+                        {m === "percent" ? <><Percent size={11} /> %</> : <><Euro size={11} /> €</>}
+                    </button>
+                ))}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <input autoFocus type="number" min={0} max={mode === "percent" ? 100 : undefined} value={val}
+                    onChange={e => setVal(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Enter") onSave(mode, mode === "percent" ? cappedPct : n); if (e.key === "Escape") onCancel(); }}
+                    style={{ width: "80px", height: "34px", padding: "0 10px", fontSize: "14px", fontWeight: 600, color: t.text, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", outline: "none", textAlign: "center" }}
+                />
+                <span style={{ fontSize: "14px", color: t.muted }}>{mode === "percent" ? "%" : "€"}</span>
+            </div>
+            {n > 0 && base > 0 && (
+                <span style={{ fontSize: "11px", color: t.muted }}>
+                    Prix final : {mode === "percent"
+                        ? `${Math.max(0, base * (1 - cappedPct / 100)).toFixed(2)} €`
+                        : `${Math.max(0, base - n).toFixed(2)} €`}
+                </span>
+            )}
+            <div style={{ display: "flex", gap: "8px" }}>
+                <button onClick={onCancel} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.bg, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}><X size={12} /> Annuler</button>
+                <button onClick={() => onSave(mode, mode === "percent" ? cappedPct : n)} disabled={busy}
+                    style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.45 : 1 }}>
+                    <Check size={12} /> Appliquer
+                </button>
+            </div>
+        </div>
+    );
+}
+
 // ─── ProductCard ──────────────────────────────────────────────────────────────
 function ProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onEdit, onView, t }: RowProps) {
     const img = withBase(product.images[0]);
     return (
-        <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", overflow: "hidden", opacity: busy ? 0.5 : 1, transition: "opacity 0.15s", display: "flex", flexDirection: "column", position: "relative" }}>
+        <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden", opacity: busy ? 0.5 : 1, transition: "opacity 0.15s", display: "flex", flexDirection: "column", position: "relative" }}>
             <div style={{ height: "150px", background: t.bg, display: "flex", alignItems: "center", justifyContent: "center", borderBottom: `1px solid ${t.line}`, overflow: "hidden", position: "relative" }}>
                 {img ? <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} /> : <Package size={36} color={t.muted} />}
-                {product.discountPercent > 0 && <span style={{ position: "absolute", top: "8px", right: "8px", fontSize: "11px", fontWeight: 700, padding: "2px 7px", borderRadius: "5px", background: "#dc2626", color: "#fff" }}>-{product.discountPercent}%</span>}
+                {product.discountPercent > 0 && <span style={{ position: "absolute", top: "8px", right: "8px", fontSize: "11px", fontWeight: 700, padding: "2px 7px", borderRadius: "4px", background: "#dc2626", color: "#fff" }}>-{product.discountPercent}%</span>}
             </div>
             <div style={{ padding: "12px", flex: 1, display: "flex", flexDirection: "column", gap: "5px" }}>
                 <div style={{ fontSize: "13px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{product.title}</div>
@@ -396,45 +653,17 @@ function ProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, onCanc
                     <Trash2 size={28} color="#dc2626" />
                     <p style={{ margin: 0, textAlign: "center", fontSize: "13px", fontWeight: 600, color: "#dc2626", lineHeight: 1.4 }}>Supprimer<br /><span style={{ fontWeight: 400, fontSize: "12px" }}>« {product.title} »</span><br /><span style={{ fontWeight: 400, fontSize: "11px", opacity: 0.8 }}>Cette action est irréversible.</span></p>
                     <div style={{ display: "flex", gap: "8px" }}>
-                        <button onClick={onCancelDelete} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}><X size={12} /> Annuler</button>
-                        <button onClick={onConfirmDelete} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "8px", border: "none", background: "#dc2626", color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1 }}><Trash2 size={12} /> Supprimer</button>
+                        <button onClick={onCancelDelete} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}><X size={12} /> Annuler</button>
+                        <button onClick={onConfirmDelete} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "4px", border: "none", background: "#dc2626", color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1 }}><Trash2 size={12} /> Supprimer</button>
                     </div>
                 </div>
             )}
-            {mode === "set-discount" && <DiscountOverlay current={product.discountPercent} onSave={onSaveDiscount} onCancel={onCancelDiscount} busy={busy} t={t} />}
+            {mode === "set-discount" && <DiscountOverlay product={product} onSave={onSaveDiscount} onCancel={onCancelDiscount} busy={busy} t={t} />}
         </div>
     );
 }
 
-// ─── DiscountOverlay ──────────────────────────────────────────────────────────
-function DiscountOverlay({ current, onSave, onCancel, busy, t }: { current: number; onSave: (v: number) => void; onCancel: () => void; busy: boolean; t: ReturnType<typeof useTheme>["t"]; }) {
-    const [val, setVal] = useState(String(current));
-    const n = Math.min(100, Math.max(0, parseInt(val, 10) || 0));
-    return (
-        <div style={{ position: "absolute", inset: 0, background: t.surface + "ee", backdropFilter: "blur(3px)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "14px", padding: "20px", zIndex: 10 }}>
-            <Percent size={26} color={t.text} />
-            <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: t.text, textAlign: "center" }}>Modifier la remise</p>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <input autoFocus type="number" min={0} max={100} value={val} onChange={e => setVal(e.target.value)} onKeyDown={e => { if (e.key === "Enter") onSave(n); if (e.key === "Escape") onCancel(); }} style={{ width: "72px", height: "34px", padding: "0 10px", fontSize: "14px", fontWeight: 600, color: t.text, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "8px", outline: "none", textAlign: "center" }} />
-                <span style={{ fontSize: "14px", color: t.muted }}>%</span>
-            </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-                <button onClick={onCancel} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.bg, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}><X size={12} /> Annuler</button>
-                <button onClick={() => onSave(n)} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "32px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.45 : 1 }}><Check size={12} /> Appliquer</button>
-            </div>
-        </div>
-    );
-}
-
-// ─── RowProps ─────────────────────────────────────────────────────────────────
-interface RowProps {
-    product: Product; mode: RowMode; busy: boolean;
-    onAskDelete: () => void; onConfirmDelete: () => void; onCancelDelete: () => void;
-    onToggleStock: () => void; onOpenDiscount: () => void;
-    onSaveDiscount: (v: number) => void; onCancelDiscount: () => void;
-    onEdit: () => void; onView: () => void;
-    t: ReturnType<typeof useTheme>["t"];
-}
+// ─── PState ───────────────────────────────────────────────────────────────────
 interface PState { mode: RowMode; busy: boolean; }
 const defState = (): PState => ({ mode: "idle", busy: false });
 
@@ -450,7 +679,7 @@ function buildPages(cur: number, total: number): (number | "…")[] {
 
 function PBtn({ label, disabled, active = false, onClick, t }: { label: React.ReactNode; disabled: boolean; active?: boolean; onClick: () => void; t: ReturnType<typeof useTheme>["t"]; }) {
     return (
-        <button disabled={disabled} onClick={onClick} style={{ height: "28px", minWidth: "28px", padding: "0 6px", fontSize: "12px", fontWeight: active ? 600 : 400, border: `1px solid ${active ? t.text : t.line}`, borderRadius: "7px", background: active ? t.text : "transparent", color: active ? t.surface : disabled ? t.muted : t.text, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled && !active ? 0.45 : 1, display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}>
+        <button disabled={disabled} onClick={onClick} style={{ height: "28px", minWidth: "28px", padding: "0 6px", fontSize: "12px", fontWeight: active ? 600 : 400, border: `1px solid ${active ? t.text : t.line}`, borderRadius: "4px", background: active ? t.text : "transparent", color: active ? t.surface : disabled ? t.muted : t.text, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled && !active ? 0.45 : 1, display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}>
             {label}
         </button>
     );
@@ -467,10 +696,10 @@ function Label({ children, required, t }: { children: React.ReactNode; required?
 
 const inp = (t: ReturnType<typeof useTheme>["t"]): React.CSSProperties => ({
     height: "36px", padding: "0 12px", fontSize: "13px", color: t.text,
-    background: t.bg, border: `1px solid ${t.line}`, borderRadius: "8px",
+    background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px",
     outline: "none", width: "100%", boxSizing: "border-box", transition: "border-color 0.15s",
 });
-const focusIn  = (e: React.FocusEvent<HTMLElement>, t: ReturnType<typeof useTheme>["t"]) => ((e.target as HTMLElement).style.borderColor = t.muted);
+const focusIn = (e: React.FocusEvent<HTMLElement>, t: ReturnType<typeof useTheme>["t"]) => ((e.target as HTMLElement).style.borderColor = t.muted);
 const focusOut = (e: React.FocusEvent<HTMLElement>, t: ReturnType<typeof useTheme>["t"]) => ((e.target as HTMLElement).style.borderColor = t.line);
 
 // ─── Variant Dialog ───────────────────────────────────────────────────────────
@@ -512,13 +741,13 @@ function VariantDialogFull({ onClose, onConfirm, t }: {
     return (
         <>
             <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", backdropFilter: "blur(2px)", zIndex: 100 }} />
-            <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "480px", maxWidth: "95vw", maxHeight: "80vh", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "16px", zIndex: 101, display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 24px 64px rgba(0,0,0,0.25)" }}>
+            <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "480px", maxWidth: "95vw", maxHeight: "80vh", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", zIndex: 101, display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 24px 64px rgba(0,0,0,0.25)" }}>
                 <div style={{ padding: "18px 20px 14px", borderBottom: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div>
                         <div style={{ fontSize: "15px", fontWeight: 700, color: t.text }}>Lier des variantes</div>
                         <div style={{ fontSize: "12px", color: t.muted, marginTop: "2px" }}>Sélectionnez les produits à lier comme variantes</div>
                     </div>
-                    <button onClick={onClose} style={{ width: "28px", height: "28px", borderRadius: "7px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={13} /></button>
+                    <button onClick={onClose} style={{ width: "28px", height: "28px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={13} /></button>
                 </div>
                 <div style={{ padding: "12px 20px", borderBottom: `1px solid ${t.line}`, position: "relative" }}>
                     <Search size={13} style={{ position: "absolute", left: "32px", top: "50%", transform: "translateY(-50%)", color: t.muted, pointerEvents: "none" }} />
@@ -531,15 +760,14 @@ function VariantDialogFull({ onClose, onConfirm, t }: {
                     {results.map(p => {
                         const checked = !!selected.find(x => x.id === p.id);
                         return (
-                            <div key={p.id} onClick={() => toggle(p)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "8px", cursor: "pointer", background: checked ? t.bg : "transparent", border: `1px solid ${checked ? t.line : "transparent"}`, marginBottom: "2px", transition: "background 0.1s" }}
+                            <div key={p.id} onClick={() => toggle(p)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "4px", cursor: "pointer", background: checked ? t.bg : "transparent", border: `1px solid ${checked ? t.line : "transparent"}`, marginBottom: "2px", transition: "background 0.1s" }}
                                 onMouseEnter={e => { if (!checked) (e.currentTarget as HTMLElement).style.background = t.bg; }}
-                                onMouseLeave={e => { if (!checked) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-                            >
-                                <div style={{ width: "18px", height: "18px", borderRadius: "5px", border: `2px solid ${checked ? t.text : t.line}`, background: checked ? t.text : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "all 0.1s" }}>{checked && <Check size={11} color={t.surface} />}</div>
+                                onMouseLeave={e => { if (!checked) (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
+                                <div style={{ width: "18px", height: "18px", borderRadius: "4px", border: `2px solid ${checked ? t.text : t.line}`, background: checked ? t.text : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "all 0.1s" }}>{checked && <Check size={11} color={t.surface} />}</div>
                                 <Thumb src={p.images[0]} size={32} />
                                 <div style={{ minWidth: 0, flex: 1 }}>
                                     <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</div>
-                                    <div style={{ fontSize: "11px", color: t.muted }}>{[p.reference ? `Réf. ${p.reference}` : "", p.price != null ? fmtPrice(p.price, true) : ""].filter(Boolean).join(" · ")}</div>
+                                    <div style={{ fontSize: "11px", color: t.muted }}>{[p.reference ? `Réf. ${p.reference}` : "", p.price != null ? fmtPrice(p.price) : ""].filter(Boolean).join(" · ")}</div>
                                 </div>
                                 {p.isInVariant && <span style={{ fontSize: "9px", fontWeight: 700, padding: "2px 6px", borderRadius: "4px", background: t.bg2, color: t.muted, border: `1px solid ${t.line}`, flexShrink: 0 }}>VARIANTE</span>}
                             </div>
@@ -549,7 +777,7 @@ function VariantDialogFull({ onClose, onConfirm, t }: {
                 {selected.length > 0 && (
                     <div style={{ padding: "10px 20px", borderTop: `1px solid ${t.line}`, display: "flex", flexWrap: "wrap", gap: "6px", maxHeight: "80px", overflowY: "auto" }}>
                         {selected.map(p => (
-                            <span key={p.id} style={{ display: "inline-flex", alignItems: "center", gap: "4px", height: "24px", padding: "0 8px", borderRadius: "6px", background: t.bg, border: `1px solid ${t.line}`, fontSize: "11px", color: t.text }}>
+                            <span key={p.id} style={{ display: "inline-flex", alignItems: "center", gap: "4px", height: "24px", padding: "0 8px", borderRadius: "4px", background: t.bg, border: `1px solid ${t.line}`, fontSize: "11px", color: t.text }}>
                                 {p.title.length > 22 ? p.title.slice(0, 22) + "…" : p.title}
                                 <button onClick={e => { e.stopPropagation(); toggle(p); }} style={{ background: "none", border: "none", cursor: "pointer", color: t.muted, display: "flex", padding: 0 }}><X size={10} /></button>
                             </span>
@@ -559,14 +787,240 @@ function VariantDialogFull({ onClose, onConfirm, t }: {
                 <div style={{ padding: "14px 20px", borderTop: `1px solid ${t.line}`, background: t.bg, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "12px", color: t.muted }}>{selected.length} produit{selected.length !== 1 ? "s" : ""} sélectionné{selected.length !== 1 ? "s" : ""}</span>
                     <div style={{ display: "flex", gap: "8px" }}>
-                        <button onClick={onClose} style={{ height: "34px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
-                        <button onClick={confirm} disabled={selected.length === 0} style={{ display: "flex", alignItems: "center", gap: "5px", height: "34px", padding: "0 16px", borderRadius: "8px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: selected.length === 0 ? "not-allowed" : "pointer", opacity: selected.length === 0 ? 0.45 : 1 }}>
+                        <button onClick={onClose} style={{ height: "34px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
+                        <button onClick={confirm} disabled={selected.length === 0} style={{ display: "flex", alignItems: "center", gap: "5px", height: "34px", padding: "0 16px", borderRadius: "4px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: selected.length === 0 ? "not-allowed" : "pointer", opacity: selected.length === 0 ? 0.45 : 1 }}>
                             <Link2 size={12} /> Lier {selected.length > 0 ? `(${selected.length})` : ""}
                         </button>
                     </div>
                 </div>
             </div>
         </>
+    );
+}
+
+// ─── Lightbox (for admin preview) ─────────────────────────────────────────────
+function Lightbox({ images, index, onClose, onChange }: { images: string[]; index: number; onClose: () => void; onChange: (i: number) => void; }) {
+    useEffect(() => {
+        document.body.style.overflow = "hidden";
+        const handler = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose();
+            if (e.key === "ArrowLeft") onChange(Math.max(0, index - 1));
+            if (e.key === "ArrowRight") onChange(Math.min(images.length - 1, index + 1));
+        };
+        window.addEventListener("keydown", handler);
+        return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", handler); };
+    }, [index, images.length, onClose, onChange]);
+    return (
+        <div style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(0,0,0,.92)", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={onClose}>
+            <button onClick={e => { e.stopPropagation(); onClose(); }} style={{ position: "absolute", top: "20px", right: "20px", width: "40px", height: "40px", borderRadius: "4px%", border: "none", background: "rgba(255,255,255,.15)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><X size={18} /></button>
+            {index > 0 && <button onClick={e => { e.stopPropagation(); onChange(index - 1); }} style={{ position: "absolute", left: "20px", width: "44px", height: "44px", borderRadius: "4px%", border: "none", background: "rgba(255,255,255,.15)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><ChevronLeft size={20} /></button>}
+            <img src={withBase(images[index])} onClick={e => e.stopPropagation()} style={{ maxWidth: "90vw", maxHeight: "88vh", objectFit: "contain", borderRadius: "4px" }} />
+            {index < images.length - 1 && <button onClick={e => { e.stopPropagation(); onChange(index + 1); }} style={{ position: "absolute", right: "20px", width: "44px", height: "44px", borderRadius: "4px%", border: "none", background: "rgba(255,255,255,.15)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><ChevronRight size={20} /></button>}
+            <div style={{ position: "absolute", bottom: "20px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px" }}>
+                {images.map((_, i) => <button key={i} onClick={e => { e.stopPropagation(); onChange(i); }} style={{ width: i === index ? "20px" : "6px", height: "6px", borderRadius: "4px", border: "none", background: i === index ? "#fff" : "rgba(255,255,255,.4)", cursor: "pointer", transition: "all .2s", padding: 0 }} />)}
+            </div>
+        </div>
+    );
+}
+
+// ─── Admin Gallery (desktop style) ────────────────────────────────────────────
+function AdminGallery({ images }: { images: string[] }) {
+    const { t } = useTheme();
+    const [active, setActive] = useState(0);
+    const [lightbox, setLightbox] = useState<number | null>(null);
+    return (
+        <>
+            {lightbox !== null && <Lightbox images={images} index={lightbox} onClose={() => setLightbox(null)} onChange={setLightbox} />}
+            <div style={{ display: "flex", gap: "12px" }}>
+                {images.length > 1 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "64px", flexShrink: 0 }}>
+                        {images.map((img, i) => (
+                            <div key={i} onClick={() => setActive(i)} style={{ width: "64px", height: "64px", borderRadius: "4px", overflow: "hidden", cursor: "pointer", border: `2px solid ${i === active ? t.text : t.line}`, flexShrink: 0, transition: "border-color .15s" }}>
+                                <img src={withBase(img)} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+                            </div>
+                        ))}
+                    </div>
+                )}
+                <div style={{ flex: 1, position: "relative" }}>
+                    <div style={{ paddingBottom: "100%", position: "relative", background: t.bg, borderRadius: "4px", overflow: "hidden" }}>
+                        {images[active]
+                            ? <img src={withBase(images[active])} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                            : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Package size={48} color={t.muted} /></div>}
+                    </div>
+                    {images.length > 1 && (
+                        <>
+                            {active > 0 && <button onClick={() => setActive(a => a - 1)} style={{ position: "absolute", left: "8px", top: "50%", transform: "translateY(-50%)", width: "32px", height: "32px", borderRadius: "4px%", border: "none", background: `${t.surface}e6`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><ChevronLeft size={14} color={t.text} /></button>}
+                            {active < images.length - 1 && <button onClick={() => setActive(a => a + 1)} style={{ position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)", width: "32px", height: "32px", borderRadius: "4px%", border: "none", background: `${t.surface}e6`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><ChevronRight size={14} color={t.text} /></button>}
+                        </>
+                    )}
+                </div>
+            </div>
+        </>
+    );
+}
+
+// ─── Description accordion ────────────────────────────────────────────────────
+function DescriptionSection({ description, t }: { description: string | null; t: ReturnType<typeof useTheme>["t"]; }) {
+    const [open, setOpen] = useState(false);
+    if (!description) return null;
+    return (
+        <div style={{ border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden", marginBottom: "10px" }}>
+            <button onClick={() => setOpen(v => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+                <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>Description</span>
+                <ChevronDown size={15} color={t.muted} style={{ transition: "transform .2s", transform: open ? "rotate(180deg)" : "rotate(0)" }} />
+            </button>
+            {open && (
+                <div style={{ padding: "12px 14px 14px", fontSize: "13px", color: t.muted, lineHeight: 1.7, borderTop: `1px solid ${t.line}` }}>
+                    {description.split("\n").map((line, i) => <p key={i} style={{ margin: "0 0 6px 0" }}>{line}</p>)}
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ─── Dimensions accordion ─────────────────────────────────────────────────────
+function DimensionsSection({ dimensions, t }: { dimensions: Record<string, string> | null; t: ReturnType<typeof useTheme>["t"]; }) {
+    const [open, setOpen] = useState(false);
+    if (!dimensions || Object.keys(dimensions).length === 0) return null;
+    return (
+        <div style={{ border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden", marginBottom: "10px" }}>
+            <button onClick={() => setOpen(v => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+                <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>Dimensions & Caractéristiques</span>
+                <ChevronDown size={15} color={t.muted} style={{ transition: "transform .2s", transform: open ? "rotate(180deg)" : "rotate(0)" }} />
+            </button>
+            {open && (
+                <div style={{ borderTop: `1px solid ${t.line}` }}>
+                    {Object.entries(dimensions).map(([key, val], i) => (
+                        <div key={key} style={{ display: "flex", justifyContent: "space-between", padding: "8px 14px", background: i % 2 === 0 ? t.bg : t.surface, fontSize: "12px" }}>
+                            <span style={{ color: t.muted, textTransform: "capitalize" }}>{key.replace(/_/g, " ")}</span>
+                            <span style={{ fontWeight: 600, color: t.text }}>{val}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ─── FicheTechnique link ──────────────────────────────────────────────────────
+function FicheTechniqueLink({ url }: { url: string | null }) {
+    const { t } = useTheme();
+    if (!url) return null;
+    return (
+        <a href={url} target="_blank" rel="noopener noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "12px 16px", color: t.text, fontSize: "13px", fontWeight: 500, textDecoration: "none", marginBottom: "12px", transition: "border-color 0.15s, background 0.15s" }}>
+            <FileText size={16} color="#ef4444" />
+            <span>Voir la fiche technique</span>
+            <ChevronRight size={13} color={t.muted} style={{ marginLeft: "auto" }} />
+        </a>
+    );
+}
+
+// ─── Product Preview (mimics client ProductDetailPage, no related products) ───
+function ProductPreview({ product, onBack, onEdit, t }: {
+    product: Product; onBack: () => void; onEdit: () => void;
+    t: ReturnType<typeof useTheme>["t"];
+}) {
+    function fmtPriceFull(p: number | null) {
+        if (p == null || isNaN(p)) return <span style={{ color: t.muted }}>—</span>;
+        const ttc = p * 1.2;
+        return (
+            <span>
+                {p.toFixed(2)} € HT
+                <span style={{ fontSize: "18px", color: t.muted, marginLeft: "6px", fontWeight: 400 }}>
+                    soit {ttc.toFixed(2)} € TTC
+                </span>
+            </span>
+        );
+    }
+
+    return (
+        <div style={{ display: "flex", flexDirection: "column", gap: "0" }}>
+            {/* Header */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "24px", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                    <button onClick={onBack} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", flexShrink: 0 }}>
+                        <ArrowLeft size={13} /> Retour
+                    </button>
+                    <div>
+                        <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 700, color: t.text, letterSpacing: "-0.02em" }}>{product.title}</h1>
+                        {product.reference && <p style={{ margin: "2px 0 0", fontSize: "12px", color: t.muted }}>Réf. {product.reference}</p>}
+                    </div>
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "4px 10px", borderRadius: "4px", background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)", fontSize: "11px", color: "#6366f1", fontWeight: 600 }}>
+                        <Eye size={11} /> Aperçu client
+                    </div>
+                    <button onClick={onEdit} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.text, fontSize: "13px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
+                        <Pencil size={13} /> Modifier
+                    </button>
+                </div>
+            </div>
+
+            {/* Main layout: gallery + info */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "40px", alignItems: "start" }}>
+                {/* Gallery */}
+                <div style={{ position: "sticky", top: "20px" }}>
+                    <AdminGallery images={product.images} />
+                </div>
+
+                {/* Info panel */}
+                <div>
+                    {/* Category */}
+                    {product.category && (
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 600, color: t.muted, marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                            <TagIcon size={10} />{leafName(product.category)}
+                        </div>
+                    )}
+
+                    {/* Title */}
+                    <h2 style={{ margin: "0 0 4px", fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.025em", lineHeight: 1.2 }}>{product.title}</h2>
+                    {product.reference && <div style={{ fontSize: "12px", color: t.muted, marginBottom: "18px" }}>Référence : {product.reference}</div>}
+
+                    {/* Price */}
+                    <div style={{ display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "8px", flexWrap: "wrap" }}>
+                        <span style={{ fontSize: "28px", fontWeight: 800, color: t.text, letterSpacing: "-0.03em" }}>{fmtPriceFull(product.price)}</span>
+                        {product.discountPercent > 0 && product.originalPrice != null && (
+                            <>
+                                <span style={{ fontSize: "16px", color: t.muted, textDecoration: "line-through" }}>{fmtPrice(product.originalPrice)}</span>
+                                <span style={{ fontSize: "12px", fontWeight: 800, padding: "3px 9px", borderRadius: "4px", background: "#e53535", color: "#fff" }}>-{product.discountPercent}%</span>
+                            </>
+                        )}
+                    </div>
+
+                    {/* Stock + isForSell */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "22px", flexWrap: "wrap" }}>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 600, color: product.inStock ? "#16a34a" : "#e53535" }}>
+                            <div style={{ width: "8px", height: "8px", borderRadius: "4px%", background: product.inStock ? "#16a34a" : "#e53535" }} />
+                            {product.inStock ? "En stock" : "Épuisé"}
+                        </div>
+                        {product.isForSell && (
+                            <span style={{ fontSize: "12px", color: t.muted, fontStyle: "italic" }}>
+                                — contactez nous pour acheter ce produit
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Action buttons (non-functional in preview) */}
+                    <div style={{ display: "flex", gap: "10px", marginBottom: "24px", opacity: 0.6 }}>
+                        <div style={{ flex: 1, height: "48px", borderRadius: "4px", border: "none", background: t.text, color: t.surface, fontSize: "14px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                            <ShoppingCart size={15} /> Ajouter au devis
+                        </div>
+                        <div style={{ width: "48px", height: "48px", borderRadius: "4px", border: `1.5px solid ${t.line}`, background: t.surface, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <Heart size={17} color={t.muted} />
+                        </div>
+                        <div style={{ width: "48px", height: "48px", borderRadius: "4px", border: `1.5px solid ${t.line}`, background: t.surface, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <Share2 size={15} color={t.muted} />
+                        </div>
+                    </div>
+
+                    {/* Accordions */}
+                    <DescriptionSection description={product.description} t={t} />
+                    <DimensionsSection dimensions={product.dimensions} t={t} />
+                    <FicheTechniqueLink url={product.ficheTechnique} />
+                </div>
+            </div>
+        </div>
     );
 }
 
@@ -577,35 +1031,49 @@ function ProductForm({ initial, onBack, onSaved, t }: {
 }) {
     const isEdit = !!initial;
 
-    const [title,           setTitle]           = useState(initial?.title           ?? "");
-    const [reference,       setReference]       = useState(initial?.reference       ?? "");
-    const [price,           setPrice]           = useState(initial?.price != null   ? String(initial.price) : "");
+    const [title, setTitle] = useState(initial?.title ?? "");
+    const [reference, setReference] = useState(initial?.reference ?? "");
+    const [price, setPrice] = useState(initial?.originalPrice != null ? String(initial.originalPrice) : initial?.price != null ? String(initial.price) : "");
     const [discountPercent, setDiscountPercent] = useState(String(initial?.discountPercent ?? 0));
-    const [description,     setDescription]     = useState(initial?.description ?? "");
-    const [dimensions,      setDimensions]      = useState<{ key: string; value: string }[]>(
+    const [discountEuro, setDiscountEuro] = useState(initial?.discountEuro != null ? String(initial.discountEuro) : "");
+    const [discountMode, setDiscountMode] = useState<DiscountMode>(initial?.discountEuro ? "euro" : "percent");
+    const [description, setDescription] = useState(initial?.description ?? "");
+    const [dimensions, setDimensions] = useState<{ key: string; value: string }[]>(
         initial?.dimensions
             ? Object.entries(initial.dimensions).map(([key, value]) => ({ key, value: String(value) }))
             : []
     );
-    const [categoryId,      setCategoryId]      = useState<number | "">(initial?.categoryId ?? "");
-    const [inStock,         setInStock]         = useState(initial?.inStock ?? true);
-    const [isInVariant,     setIsInVariant]     = useState(initial?.isInVariant ?? false);
-    const [variantLinks,    setVariantLinks]    = useState<Product[]>([]);
-    const [variantId,       setVariantId]       = useState<string | null>(initial?.variantId ?? null);
-    const [showVDialog,     setShowVDialog]     = useState(false);
-    const [images,          setImages]          = useState<string[]>(initial?.images ?? []);
-    const [uploading,       setUploading]       = useState(false);
-    const [uploadError,     setUploadError]     = useState<string | null>(null);
-    const [dragOver,        setDragOver]        = useState(false);
-    const [categories,      setCategories]      = useState<RawCategory[]>([]);
-    const [submitting,      setSubmitting]      = useState(false);
-    const [submitError,     setSubmitError]     = useState<string | null>(null);
+    const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId ?? "");
+    const [inStock, setInStock] = useState(initial?.inStock ?? true);
+    const [isForSell, setIsForSell] = useState(initial?.isForSell ?? false);
+    const [ficheTechnique, setFicheTechnique] = useState(initial?.ficheTechnique ?? "");
+    const [isInVariant, setIsInVariant] = useState(initial?.isInVariant ?? false);
+    const [variantLinks, setVariantLinks] = useState<Product[]>([]);
+    const [variantId, setVariantId] = useState<string | null>(initial?.variantId ?? null);
+    const [showVDialog, setShowVDialog] = useState(false);
+    const [images, setImages] = useState<string[]>(initial?.images ?? []);
+    const [uploading, setUploading] = useState(false);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const [dragOver, setDragOver] = useState(false);
+    const [categories, setCategories] = useState<RawCategory[]>([]);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+
+    // Computed price preview
+    const basePrice = parseFloat(price) || 0;
+    const pctVal = parseInt(discountPercent, 10) || 0;
+    const euroVal = parseFloat(discountEuro) || 0;
+    const finalPrice = discountMode === "euro" && euroVal > 0
+        ? Math.max(0, basePrice - euroVal)
+        : pctVal > 0
+            ? basePrice * (1 - pctVal / 100)
+            : basePrice;
 
     useEffect(() => {
         api.get<{ success: boolean; data: RawCategory[] }>("/api/categories/tree")
             .then(res => setCategories(res.data ?? []))
-            .catch(() => {});
+            .catch(() => { });
     }, []);
 
     async function uploadFiles(files: File[]) {
@@ -628,17 +1096,21 @@ function ProductForm({ initial, onBack, onSaved, t }: {
         if (!title.trim()) { setSubmitError("Le titre est requis."); return; }
         setSubmitting(true); setSubmitError(null);
         try {
-            const body = {
+            const body: Record<string, unknown> = {
                 title: title.trim(),
                 reference: reference.trim() || undefined,
                 price: price !== "" ? parseFloat(price) : undefined,
-                discountPercent: parseInt(discountPercent, 10) || 0,
+                discountPercent: discountMode === "percent" ? (parseInt(discountPercent, 10) || 0) : 0,
+                discountEuro: discountMode === "euro" ? (parseFloat(discountEuro) || null) : null,
                 description: description.trim() || undefined,
                 categoryId: categoryId !== "" ? Number(categoryId) : undefined,
                 dimensions: dimensions.length > 0
                     ? Object.fromEntries(dimensions.filter(d => d.key.trim()).map(d => [d.key.trim(), d.value.trim()]))
                     : undefined,
-                inStock, images,
+                inStock,
+                isForSell,
+                ficheTechnique: ficheTechnique.trim() || null,
+                images,
                 isInVariant: isInVariant && variantLinks.length > 0,
                 variantId: isInVariant && variantId ? variantId : undefined,
             };
@@ -649,7 +1121,7 @@ function ProductForm({ initial, onBack, onSaved, t }: {
             }
             if (isInVariant && variantLinks.length > 0 && variantId) {
                 await Promise.all(variantLinks.map(p =>
-                    api.patch(`/api/products/${p.id}/variant`, { isInVariant: true, variantId }).catch(() => {})
+                    api.patch(`/api/products/${p.id}/variant`, { isInVariant: true, variantId }).catch(() => { })
                 ));
             }
             onSaved();
@@ -666,7 +1138,7 @@ function ProductForm({ initial, onBack, onSaved, t }: {
             {showVDialog && <VariantDialogFull onClose={() => setShowVDialog(false)} onConfirm={handleVariantConfirm} t={t} />}
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                    <button onClick={onBack} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 12px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", flexShrink: 0 }}>
+                    <button onClick={onBack} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", flexShrink: 0 }}>
                         <ArrowLeft size={13} /> Retour
                     </button>
                     <div>
@@ -687,15 +1159,13 @@ function ProductForm({ initial, onBack, onSaved, t }: {
                             onDrop={e => { e.preventDefault(); setDragOver(false); uploadFiles(Array.from(e.dataTransfer.files).filter(f => f.type.startsWith("image/"))); }}
                             onDragOver={e => { e.preventDefault(); setDragOver(true); }}
                             onDragLeave={() => setDragOver(false)}
-                            style={{ height: "240px", borderRadius: "12px", border: `2px dashed ${dragOver ? t.text : t.line}`, background: dragOver ? t.bg2 : t.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "10px", cursor: uploading ? "not-allowed" : "pointer", transition: "all 0.15s", overflow: "hidden", position: "relative" }}
-                        >
+                            style={{ height: "240px", borderRadius: "4px", border: `2px dashed ${dragOver ? t.text : t.line}`, background: dragOver ? t.bg2 : t.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "10px", cursor: uploading ? "not-allowed" : "pointer", transition: "all 0.15s", overflow: "hidden", position: "relative" }}>
                             {images.length > 0 ? (
                                 <>
                                     <img src={withBase(images[0])} style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0 }} />
                                     <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.35)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", opacity: 0, transition: "opacity 0.15s" }}
                                         onMouseEnter={e => (e.currentTarget as HTMLElement).style.opacity = "1"}
-                                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity = "0"}
-                                    >
+                                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity = "0"}>
                                         <ImagePlus size={28} color="#fff" />
                                         <span style={{ fontSize: "12px", color: "#fff", fontWeight: 500 }}>Changer l'image principale</span>
                                     </div>
@@ -710,18 +1180,16 @@ function ProductForm({ initial, onBack, onSaved, t }: {
                         {images.length > 0 && (
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px" }}>
                                 {images.map((url, i) => (
-                                    <div key={i} style={{ position: "relative", aspectRatio: "1", borderRadius: "8px", overflow: "hidden", border: `1px solid ${t.line}`, cursor: "pointer" }}
-                                        onClick={() => setImages(prev => [prev[i], ...prev.filter((_, j) => j !== i)])}
-                                    >
+                                    <div key={i} style={{ position: "relative", aspectRatio: "1", borderRadius: "4px", overflow: "hidden", border: `1px solid ${t.line}`, cursor: "pointer" }}
+                                        onClick={() => setImages(prev => [prev[i], ...prev.filter((_, j) => j !== i)])}>
                                         <img src={withBase(url)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                                         {i === 0 && <div style={{ position: "absolute", bottom: "3px", left: "3px", fontSize: "9px", fontWeight: 700, background: t.text, color: t.surface, padding: "1px 5px", borderRadius: "4px" }}>MAIN</div>}
-                                        <button onClick={e => { e.stopPropagation(); setImages(prev => prev.filter((_, j) => j !== i)); }} style={{ position: "absolute", top: "3px", right: "3px", width: "18px", height: "18px", borderRadius: "50%", border: "none", background: "rgba(220,38,38,0.85)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={9} /></button>
+                                        <button onClick={e => { e.stopPropagation(); setImages(prev => prev.filter((_, j) => j !== i)); }} style={{ position: "absolute", top: "3px", right: "3px", width: "18px", height: "18px", borderRadius: "4px%", border: "none", background: "rgba(220,38,38,0.85)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={9} /></button>
                                     </div>
                                 ))}
-                                <div onClick={() => fileRef.current?.click()} style={{ aspectRatio: "1", borderRadius: "8px", border: `2px dashed ${t.line}`, background: t.bg, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "all 0.15s" }}
+                                <div onClick={() => fileRef.current?.click()} style={{ aspectRatio: "1", borderRadius: "4px", border: `2px dashed ${t.line}`, background: t.bg, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "all 0.15s" }}
                                     onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = t.muted}
-                                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = t.line}
-                                >
+                                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = t.line}>
                                     <Plus size={16} color={t.muted} />
                                 </div>
                             </div>
@@ -732,39 +1200,188 @@ function ProductForm({ initial, onBack, onSaved, t }: {
                     </div>
 
                     {/* RIGHT: Fields */}
-                    <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "14px", overflow: "hidden" }}>
+                    <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
                         <div style={{ padding: "20px 22px", display: "flex", flexDirection: "column", gap: "16px" }}>
 
+                            {/* Title */}
                             <div><Label required t={t}>Titre</Label>
                                 <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Nom du produit" style={is} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
                             </div>
 
+                            {/* Reference */}
                             <div><Label t={t}>Référence</Label>
                                 <input value={reference} onChange={e => setReference(e.target.value)} placeholder="REF-001" style={is} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
                             </div>
 
-                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                                <div><Label t={t}>Prix HT (€)</Label>
-                                    <input type="number" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)} placeholder="0.00" style={is} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
-                                    {price !== "" && !isNaN(parseFloat(price)) && (
-                                        <div style={{ fontSize: "11px", color: t.muted, marginTop: "4px" }}>
-                                            TTC : {(parseFloat(price) * 1.2).toFixed(2)} €
+                            {/* Price + Discount */}
+                            {/* Price + Discount */}
+                            <div>
+                                <Label t={t}>Prix & Remise</Label>
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr auto", gap: "10px", alignItems: "start" }}>
+                                    {/* Base price */}
+                                    <div>
+                                        <div style={{ fontSize: "10px", color: t.muted, marginBottom: "4px", fontWeight: 600 }}>PRIX DE BASE HT (€)</div>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={price}
+                                            onChange={e => setPrice(e.target.value)}
+                                            placeholder="0.00"
+                                            style={is}
+                                            onFocus={e => focusIn(e, t)}
+                                            onBlur={e => focusOut(e, t)}
+                                        />
+                                        {price !== "" && !isNaN(parseFloat(price)) && (
+                                            <div style={{ fontSize: "10px", color: t.muted, marginTop: "3px" }}>
+                                                TTC : {(parseFloat(price) * 1.2).toFixed(2)} €
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Mode toggle */}
+                                    <div style={{ paddingTop: "18px" }}>
+                                        <div style={{ display: "flex", borderRadius: "4px", border: `1px solid ${t.line}`, overflow: "hidden" }}>
+                                            {(["percent", "euro"] as DiscountMode[]).map(m => (
+                                                <button
+                                                    key={m}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setDiscountMode(m);
+                                                        setDiscountPercent("0");
+                                                        setDiscountEuro("");
+                                                    }}
+                                                    style={{
+                                                        width: "36px",
+                                                        height: "36px",
+                                                        border: "none",
+                                                        background: discountMode === m ? t.text : t.bg,
+                                                        color: discountMode === m ? t.surface : t.muted,
+                                                        cursor: "pointer",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        transition: "all 0.1s"
+                                                    }}
+                                                >
+                                                    {m === "percent" ? <Percent size={13} /> : <Euro size={13} />}
+                                                </button>
+                                            ))}
                                         </div>
-                                    )}
+                                    </div>
+
+                                    {/* Discount value */}
+                                    <div>
+                                        <div style={{ fontSize: "10px", color: t.muted, marginBottom: "4px", fontWeight: 600 }}>
+                                            {discountMode === "percent" ? "REMISE (%)" : "REMISE (€)"}
+                                        </div>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            max={discountMode === "percent" ? 100 : undefined}
+                                            value={discountMode === "percent" ? discountPercent : discountEuro}
+                                            onChange={e =>
+                                                discountMode === "percent"
+                                                    ? setDiscountPercent(e.target.value)
+                                                    : setDiscountEuro(e.target.value)
+                                            }
+                                            placeholder="0"
+                                            style={is}
+                                            onFocus={e => focusIn(e, t)}
+                                            onBlur={e => focusOut(e, t)}
+                                        />
+                                    </div>
+
+                                    {/* Reset button */}
+                                    <div style={{ paddingTop: "18px" }}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (discountMode === "percent") {
+                                                    setDiscountPercent("0");
+                                                } else {
+                                                    setDiscountEuro("0");
+                                                }
+                                            }}
+                                            style={{
+                                                height: "36px",
+                                                padding: "0 12px",
+                                                borderRadius: "4px",
+                                                border: `1px solid ${t.line}`,
+                                                background: "transparent",
+                                                color: t.muted,
+                                                fontSize: "12px",
+                                                fontWeight: 600,
+                                                cursor: "pointer",
+                                                whiteSpace: "nowrap",
+                                                fontFamily: "inherit",
+                                                transition: "all 0.1s",
+                                            }}
+                                            onMouseEnter={e => {
+                                                const el = e.currentTarget as HTMLButtonElement;
+                                                el.style.borderColor = t.muted;
+                                                el.style.color = t.text;
+                                                el.style.background = t.bg;
+                                            }}
+                                            onMouseLeave={e => {
+                                                const el = e.currentTarget as HTMLButtonElement;
+                                                el.style.borderColor = t.line;
+                                                el.style.color = t.muted;
+                                                el.style.background = "transparent";
+                                            }}
+                                        >
+                                            Réinitialisation
+                                        </button>
+                                    </div>
                                 </div>
-                                <div><Label t={t}>Remise (%)</Label>
-                                    <input type="number" min="0" max="100" value={discountPercent} onChange={e => setDiscountPercent(e.target.value)} placeholder="0" style={is} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
-                                </div>
+
+                                {/* Price preview */}
+                                {basePrice > 0 && (discountMode === "percent" ? pctVal > 0 : euroVal > 0) && (
+                                    <div
+                                        style={{
+                                            marginTop: "8px",
+                                            padding: "8px 12px",
+                                            background: t.bg,
+                                            borderRadius: "4px",
+                                            border: `1px solid ${t.line}`,
+                                            fontSize: "12px",
+                                            color: t.text,
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px"
+                                        }}
+                                    >
+                                        <span style={{ color: t.muted }}>Prix final :</span>
+                                        <span style={{ fontWeight: 700 }}>{finalPrice.toFixed(2)} € HT</span>
+                                        <span style={{ color: t.muted }}>soit {(finalPrice * 1.2).toFixed(2)} € TTC</span>
+                                        <span
+                                            style={{
+                                                marginLeft: "auto",
+                                                fontSize: "11px",
+                                                fontWeight: 700,
+                                                padding: "1px 7px",
+                                                borderRadius: "4px",
+                                                background: "rgba(220,38,38,0.1)",
+                                                color: "#ef4444"
+                                            }}
+                                        >
+                                            -{discountMode === "percent" ? `${pctVal}%` : `${euroVal}€`}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
 
+                            {/* Category */}
                             <div><Label t={t}>Catégorie</Label>
                                 <CategoryTreeSelect value={categoryId} onChange={setCategoryId} rawTree={categories} t={t} />
                             </div>
 
+                            {/* Description */}
                             <div><Label t={t}>Description</Label>
                                 <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Description du produit…" rows={5} style={{ ...is, height: "auto", padding: "10px 12px", resize: "vertical", lineHeight: "1.55" }} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
                             </div>
 
+                            {/* Dimensions */}
                             <div>
                                 <Label t={t}>Dimensions</Label>
                                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -772,51 +1389,84 @@ function ProductForm({ initial, onBack, onSaved, t }: {
                                         <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 28px", gap: "6px", alignItems: "center" }}>
                                             <input value={dim.key} onChange={e => setDimensions(prev => prev.map((d, j) => j === i ? { ...d, key: e.target.value } : d))} placeholder="ex: longueur" style={{ ...is, fontSize: "12px" }} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
                                             <input value={dim.value} onChange={e => setDimensions(prev => prev.map((d, j) => j === i ? { ...d, value: e.target.value } : d))} placeholder="ex: 50 cm" style={{ ...is, fontSize: "12px" }} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
-                                            <button type="button" onClick={() => setDimensions(prev => prev.filter((_, j) => j !== i))} style={{ width: "28px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${t.line}`, borderRadius: "8px", background: "transparent", color: t.muted, cursor: "pointer", flexShrink: 0 }}
+                                            <button type="button" onClick={() => setDimensions(prev => prev.filter((_, j) => j !== i))} style={{ width: "28px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${t.line}`, borderRadius: "4px", background: "transparent", color: t.muted, cursor: "pointer", flexShrink: 0 }}
                                                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#fecaca"; (e.currentTarget as HTMLElement).style.color = "#dc2626"; }}
-                                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; }}
-                                            ><X size={12} /></button>
+                                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; }}>
+                                                <X size={12} />
+                                            </button>
                                         </div>
                                     ))}
-                                    <button type="button" onClick={() => setDimensions(prev => [...prev, { key: "", value: "" }])} style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "32px", padding: "0 12px", borderRadius: "8px", border: `1px dashed ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: "pointer", alignSelf: "flex-start", transition: "all 0.1s" }}
+                                    <button type="button" onClick={() => setDimensions(prev => [...prev, { key: "", value: "" }])}
+                                        style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "32px", padding: "0 12px", borderRadius: "4px", border: `1px dashed ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: "pointer", alignSelf: "flex-start", transition: "all 0.1s" }}
                                         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = t.muted; (e.currentTarget as HTMLElement).style.color = t.text; }}
-                                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; }}
-                                    ><Plus size={12} /> Ajouter une dimension</button>
+                                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; }}>
+                                        <Plus size={12} /> Ajouter une dimension
+                                    </button>
                                 </div>
+                            </div>
+
+                            {/* Fiche technique */}
+                            <div>
+                                <Label t={t}>Fiche technique (URL PDF)</Label>
+                                <div style={{ position: "relative" }}>
+                                    <FileText size={13} style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)", color: t.muted, pointerEvents: "none" }} />
+                                    <input value={ficheTechnique} onChange={e => setFicheTechnique(e.target.value)} placeholder="https://…/fiche.pdf" style={{ ...is, paddingLeft: "34px" }} onFocus={e => focusIn(e, t)} onBlur={e => focusOut(e, t)} />
+                                </div>
+                                {ficheTechnique && (
+                                    <a href={ficheTechnique} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "5px", marginTop: "5px", fontSize: "11px", color: t.muted, textDecoration: "none" }}>
+                                        <Eye size={10} /> Prévisualiser le lien
+                                    </a>
+                                )}
                             </div>
 
                             <div style={{ height: "1px", background: t.line, margin: "0 -22px" }} />
 
+                            {/* Stock */}
                             <div><Label t={t}>Disponibilité</Label>
                                 <div style={{ display: "flex", gap: "8px" }}>
                                     {([true, false] as const).map(v => (
-                                        <button key={String(v)} onClick={() => setInStock(v)} style={{ flex: 1, height: "36px", borderRadius: "8px", border: `1px solid ${inStock === v ? t.text : t.line}`, background: inStock === v ? t.text : "transparent", color: inStock === v ? t.surface : t.muted, fontSize: "12px", fontWeight: 600, cursor: "pointer", transition: "all 0.12s" }}>
+                                        <button key={String(v)} onClick={() => setInStock(v)} style={{ flex: 1, height: "36px", borderRadius: "4px", border: `1px solid ${inStock === v ? t.text : t.line}`, background: inStock === v ? t.text : "transparent", color: inStock === v ? t.surface : t.muted, fontSize: "12px", fontWeight: 600, cursor: "pointer", transition: "all 0.12s" }}>
                                             {v ? "En stock" : "Épuisé"}
                                         </button>
                                     ))}
                                 </div>
                             </div>
 
+                            {/* isForSell toggle */}
+                            <div>
+                                <Label t={t}>Vente</Label>
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", cursor: "pointer" }}
+                                    onClick={() => setIsForSell(v => !v)}>
+                                    <div>
+                                        <div style={{ fontSize: "13px", fontWeight: 500, color: t.text }}>Produit sur demande</div>
+                                        <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>Affiche "contactez nous pour acheter ce produit"</div>
+                                    </div>
+                                    <div style={{ width: "38px", height: "22px", borderRadius: "4px", background: isForSell ? t.text : t.line, transition: "background 0.2s", position: "relative", flexShrink: 0 }}>
+                                        <div style={{ width: "16px", height: "16px", borderRadius: "4px%", background: "#fff", position: "absolute", top: "3px", left: isForSell ? "19px" : "3px", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+                                    </div>
+                                </div>
+                            </div>
+
                             <div style={{ height: "1px", background: t.line, margin: "0 -22px" }} />
 
+                            {/* Variants */}
                             <div><Label t={t}>Variantes</Label>
-                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "8px", cursor: "pointer" }}
-                                    onClick={() => { setIsInVariant(v => !v); if (isInVariant) { setVariantLinks([]); setVariantId(null); } }}
-                                >
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", cursor: "pointer" }}
+                                    onClick={() => { setIsInVariant(v => !v); if (isInVariant) { setVariantLinks([]); setVariantId(null); } }}>
                                     <div>
                                         <div style={{ fontSize: "13px", fontWeight: 500, color: t.text }}>Ce produit a des variantes</div>
                                         <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>Lier à d'autres produits comme variantes</div>
                                     </div>
-                                    <div style={{ width: "38px", height: "22px", borderRadius: "11px", background: isInVariant ? t.text : t.line, transition: "background 0.2s", position: "relative", flexShrink: 0 }}>
-                                        <div style={{ width: "16px", height: "16px", borderRadius: "50%", background: "#fff", position: "absolute", top: "3px", left: isInVariant ? "19px" : "3px", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+                                    <div style={{ width: "38px", height: "22px", borderRadius: "4px", background: isInVariant ? t.text : t.line, transition: "background 0.2s", position: "relative", flexShrink: 0 }}>
+                                        <div style={{ width: "16px", height: "16px", borderRadius: "4px%", background: "#fff", position: "absolute", top: "3px", left: isInVariant ? "19px" : "3px", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
                                     </div>
                                 </div>
                                 {isInVariant && (
-                                    <div style={{ marginTop: "10px", padding: "12px 14px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "8px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                                    <div style={{ marginTop: "10px", padding: "12px 14px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", display: "flex", flexDirection: "column", gap: "10px" }}>
                                         {variantLinks.length === 0 ? (
                                             <div style={{ textAlign: "center", padding: "8px 0" }}>
                                                 <p style={{ margin: "0 0 10px", fontSize: "12px", color: t.muted }}>Aucun produit lié</p>
-                                                <button onClick={() => setShowVDialog(true)} style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "32px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.surface, color: t.text, fontSize: "12px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
+                                                <button onClick={() => setShowVDialog(true)} style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "32px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.text, fontSize: "12px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
                                                     <Search size={12} /> Rechercher des produits
                                                 </button>
                                             </div>
@@ -832,7 +1482,7 @@ function ProductForm({ initial, onBack, onSaved, t }: {
                                                         <button onClick={() => setVariantLinks(prev => prev.filter(x => x.id !== p.id))} style={{ background: "none", border: "none", cursor: "pointer", color: t.muted, padding: 0, display: "flex" }}><X size={13} /></button>
                                                     </div>
                                                 ))}
-                                                <button onClick={() => setShowVDialog(true)} style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "28px", padding: "0 10px", borderRadius: "7px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", alignSelf: "flex-start" }}>
+                                                <button onClick={() => setShowVDialog(true)} style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "28px", padding: "0 10px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", alignSelf: "flex-start" }}>
                                                     <Plus size={11} /> Ajouter d'autres
                                                 </button>
                                             </>
@@ -845,8 +1495,8 @@ function ProductForm({ initial, onBack, onSaved, t }: {
                         <div style={{ padding: "14px 22px", borderTop: `1px solid ${t.line}`, background: t.bg, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                             {submitError ? <span style={{ fontSize: "12px", color: "#ef4444" }}>{submitError}</span> : <span />}
                             <div style={{ display: "flex", gap: "8px" }}>
-                                <button onClick={onBack} disabled={submitting} style={{ height: "36px", padding: "0 16px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
-                                <button onClick={handleSubmit} disabled={submitting || !title.trim()} style={{ display: "flex", alignItems: "center", gap: "6px", height: "36px", padding: "0 20px", borderRadius: "8px", border: "none", background: t.text, color: t.surface, fontSize: "13px", fontWeight: 600, cursor: submitting || !title.trim() ? "not-allowed" : "pointer", opacity: submitting || !title.trim() ? 0.5 : 1, transition: "opacity 0.15s" }}>
+                                <button onClick={onBack} disabled={submitting} style={{ height: "36px", padding: "0 16px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
+                                <button onClick={handleSubmit} disabled={submitting || !title.trim()} style={{ display: "flex", alignItems: "center", gap: "6px", height: "36px", padding: "0 20px", borderRadius: "4px", border: "none", background: t.text, color: t.surface, fontSize: "13px", fontWeight: 600, cursor: submitting || !title.trim() ? "not-allowed" : "pointer", opacity: submitting || !title.trim() ? 0.5 : 1, transition: "opacity 0.15s" }}>
                                     {submitting ? <><Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> Enregistrement…</> : <><Check size={13} /> {isEdit ? "Enregistrer" : "Créer le produit"}</>}
                                 </button>
                             </div>
@@ -859,111 +1509,23 @@ function ProductForm({ initial, onBack, onSaved, t }: {
     );
 }
 
-// ─── Product View ─────────────────────────────────────────────────────────────
-function ProductView({ product, onBack, onEdit, t }: {
-    product: Product; onBack: () => void; onEdit: () => void;
-    t: ReturnType<typeof useTheme>["t"];
-}) {
-    const [activeImg, setActiveImg] = useState(0);
-
-    const row = (label: string, value: React.ReactNode) => (
-        <div style={{ display: "flex", gap: "16px", padding: "10px 0", borderBottom: `1px solid ${t.line}` }}>
-            <span style={{ fontSize: "11px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", width: "120px", flexShrink: 0, paddingTop: "2px" }}>{label}</span>
-            <span style={{ fontSize: "13px", color: t.text, flex: 1 }}>{value ?? <span style={{ color: t.muted }}>—</span>}</span>
-        </div>
-    );
-
-    return (
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                    <button onClick={onBack} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 12px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: "pointer", flexShrink: 0 }}>
-                        <ArrowLeft size={13} /> Retour
-                    </button>
-                    <div>
-                        <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700, color: t.text, letterSpacing: "-0.03em" }}>{product.title}</h1>
-                        {product.reference && <p style={{ margin: "2px 0 0", fontSize: "13px", color: t.muted }}>Réf. {product.reference}</p>}
-                    </div>
-                </div>
-                <button onClick={onEdit} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.surface, color: t.text, fontSize: "13px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
-                    <Pencil size={13} /> Modifier
-                </button>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: "20px", alignItems: "start" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                    <div style={{ height: "280px", borderRadius: "12px", overflow: "hidden", background: t.bg, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        {product.images.length > 0
-                            ? <img src={withBase(product.images[activeImg])} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                            : <Package size={48} color={t.muted} />
-                        }
-                    </div>
-                    {product.images.length > 1 && (
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px" }}>
-                            {product.images.map((url, i) => (
-                                <div key={i} onClick={() => setActiveImg(i)} style={{ aspectRatio: "1", borderRadius: "8px", overflow: "hidden", border: `2px solid ${activeImg === i ? t.text : t.line}`, cursor: "pointer", transition: "border-color 0.1s" }}>
-                                    <img src={withBase(url)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "14px", overflow: "hidden" }}>
-                    <div style={{ padding: "16px 22px 0", borderBottom: `1px solid ${t.line}` }}>
-                        <div style={{ fontSize: "11px", fontWeight: 700, color: t.muted, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: "4px" }}>Informations produit</div>
-                    </div>
-                    <div style={{ padding: "0 22px 16px" }}>
-                        {row("Titre",       product.title)}
-                        {row("Référence",   product.reference)}
-                        {product.description && row("Description", <span style={{ lineHeight: 1.6, whiteSpace: "pre-wrap", fontSize: "13px" }}>{product.description}</span>)}
-                        {row("Prix",        product.price != null ? fmtPrice(product.price, true) : null)}
-                        {row("Remise",      product.discountPercent > 0 ? `${product.discountPercent}%` : "Aucune")}
-                        {row("Catégorie",   leafName(product.category))}
-                        {row("Stock",       <StockBadge inStock={product.inStock} />)}
-                        {product.dimensions && Object.keys(product.dimensions).length > 0 && row("Dimensions",
-                            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                                {Object.entries(product.dimensions).map(([k, v]) => (
-                                    <div key={k} style={{ display: "flex", gap: "8px" }}>
-                                        <span style={{ fontSize: "12px", color: t.muted, minWidth: "90px", textTransform: "capitalize" }}>{k}</span>
-                                        <span style={{ fontSize: "12px", color: t.text, fontWeight: 500 }}>{v}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                        {row("Variante",    product.isInVariant ? <span style={{ fontSize: "11px", fontWeight: 700, padding: "2px 8px", borderRadius: "5px", background: t.bg2, color: t.muted, border: `1px solid ${t.line}` }}>Oui — ID: {product.variantId}</span> : "Non")}
-                        {row("Slug",        <span style={{ fontFamily: "monospace", fontSize: "12px", color: t.muted }}>{product.slug}</span>)}
-                        {row("Créé le",     new Date(product.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}
-                        <div style={{ padding: "10px 0" }}>
-                            <div style={{ display: "flex", gap: "16px" }}>
-                                <span style={{ fontSize: "11px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", width: "120px", flexShrink: 0, paddingTop: "2px" }}>Images</span>
-                                <span style={{ fontSize: "13px", color: product.images.length ? t.text : t.muted }}>{product.images.length > 0 ? `${product.images.length} image${product.images.length > 1 ? "s" : ""}` : "Aucune"}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 const PAGE_SIZE = 20;
 
 export default function ProductsPage() {
     const { t } = useTheme();
-    const [view,          setView]          = useState<PageView>("list");
+    const [view, setView] = useState<PageView>("list");
     const [activeProduct, setActiveProduct] = useState<Product | null>(null);
-    const [products,      setProducts]      = useState<Product[]>([]);
-    const [pagination,    setPagination]    = useState<Pagination | null>(null);
-    const [loading,       setLoading]       = useState(true);
-    const [error,         setError]         = useState<string | null>(null);
-    const [page,          setPage]          = useState(1);
-    const [search,        setSearch]        = useState("");
-    const [inputVal,      setInputVal]      = useState("");
-    const [viewMode,      setViewMode]      = useState<ViewMode>("list");
-    const [states,        setStates]        = useState<Record<number, PState>>({});
-    const [focused,       setFocused]       = useState(false);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [pagination, setPagination] = useState<Pagination | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [page, setPage] = useState(1);
+    const [search, setSearch] = useState("");
+    const [inputVal, setInputVal] = useState("");
+    const [viewMode, setViewMode] = useState<ViewMode>("list");
+    const [states, setStates] = useState<Record<number, PState>>({});
+    const [focused, setFocused] = useState(false);
     const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const load = useCallback(async (p: number, q: string) => {
@@ -1015,10 +1577,13 @@ export default function ProductsPage() {
         }
     }
 
-    async function doDiscount(id: number, pct: number) {
+    async function doDiscount(id: number, mode: DiscountMode, value: number) {
         patch(id, { busy: true, mode: "idle" });
         try {
-            const res = await api.patch<{ success: boolean; data: RawProduct }>(`/api/products/${id}/discount`, { discountPercent: pct });
+            const body = mode === "euro"
+                ? { discountMode: "euro", discountEuro: value }
+                : { discountMode: "percent", discountPercent: value };
+            const res = await api.patch<{ success: boolean; data: RawProduct }>(`/api/products/${id}/discount`, body);
             const updated = normalise(res.data);
             setProducts(prev => prev.map(p => p.id === id ? updated : p));
         } catch {
@@ -1035,25 +1600,25 @@ export default function ProductsPage() {
         const s = states[product.id] ?? defState();
         return {
             product, mode: s.mode, busy: s.busy,
-            onAskDelete:      () => patch(product.id, { mode: "confirm-delete" }),
-            onConfirmDelete:  () => doDelete(product.id),
-            onCancelDelete:   () => patch(product.id, { mode: "idle" }),
-            onToggleStock:    () => doToggleStock(product),
-            onOpenDiscount:   () => patch(product.id, { mode: "set-discount" }),
-            onSaveDiscount:   v  => doDiscount(product.id, v),
+            onAskDelete: () => patch(product.id, { mode: "confirm-delete" }),
+            onConfirmDelete: () => doDelete(product.id),
+            onCancelDelete: () => patch(product.id, { mode: "idle" }),
+            onToggleStock: () => doToggleStock(product),
+            onOpenDiscount: () => patch(product.id, { mode: "set-discount" }),
+            onSaveDiscount: (mode, val) => doDiscount(product.id, mode, val),
             onCancelDiscount: () => patch(product.id, { mode: "idle" }),
-            onEdit:           () => goEdit(product),
-            onView:           () => goView(product),
+            onEdit: () => goEdit(product),
+            onView: () => goView(product),
             t,
         };
     }
 
     const totalPages = pagination?.totalPages ?? 1;
-    const total      = pagination?.total      ?? 0;
+    const total = pagination?.total ?? 0;
 
     if (view === "create") return <ProductForm t={t} onBack={() => setView("list")} onSaved={() => { setView("list"); setPage(1); load(1, search); }} />;
     if (view === "edit" && activeProduct) return <ProductForm initial={activeProduct} t={t} onBack={() => setView("list")} onSaved={() => { setView("list"); load(page, search); }} />;
-    if (view === "view" && activeProduct) return <ProductView product={activeProduct} t={t} onBack={() => setView("list")} onEdit={() => setView("edit")} />;
+    if (view === "view" && activeProduct) return <ProductPreview product={activeProduct} t={t} onBack={() => setView("list")} onEdit={() => setView("edit")} />;
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -1065,40 +1630,39 @@ export default function ProductsPage() {
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <div style={{ position: "relative" }}>
                         <Search size={13} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: t.muted, opacity: 0.6, pointerEvents: "none" }} />
-                        <input value={inputVal} onChange={e => handleSearch(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} placeholder="Rechercher…" style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "210px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "8px", outline: "none", transition: "border-color 0.15s" }} />
+                        <input value={inputVal} onChange={e => handleSearch(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} placeholder="Rechercher…" style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "210px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "4px", outline: "none", transition: "border-color 0.15s" }} />
                     </div>
-                    <div style={{ display: "flex", gap: "2px", padding: "3px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "9px" }}>
+                    <div style={{ display: "flex", gap: "2px", padding: "3px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px" }}>
                         {(["list", "grid"] as ViewMode[]).map(v => (
-                            <button key={v} onClick={() => setViewMode(v)} style={{ width: "28px", height: "28px", borderRadius: "6px", display: "flex", alignItems: "center", justifyContent: "center", border: "none", cursor: "pointer", background: viewMode === v ? t.surface : "transparent", color: viewMode === v ? t.text : t.muted, boxShadow: viewMode === v ? `0 0 0 1px ${t.line}` : "none", transition: "background 0.12s, color 0.12s" }}>
+                            <button key={v} onClick={() => setViewMode(v)} style={{ width: "28px", height: "28px", borderRadius: "4px", display: "flex", alignItems: "center", justifyContent: "center", border: "none", cursor: "pointer", background: viewMode === v ? t.surface : "transparent", color: viewMode === v ? t.text : t.muted, boxShadow: viewMode === v ? `0 0 0 1px ${t.line}` : "none", transition: "background 0.12s, color 0.12s" }}>
                                 {v === "list" ? <List size={14} /> : <LayoutGrid size={14} />}
                             </button>
                         ))}
                     </div>
-                    <button onClick={() => setView("create")} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "8px", border: "none", background: t.text, color: t.surface, fontSize: "13px", fontWeight: 600, cursor: "pointer", flexShrink: 0, transition: "opacity 0.15s" }}
+                    <button onClick={() => setView("create")} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "4px", border: "none", background: t.text, color: t.surface, fontSize: "13px", fontWeight: 600, cursor: "pointer", flexShrink: 0, transition: "opacity 0.15s" }}
                         onMouseEnter={e => (e.currentTarget as HTMLElement).style.opacity = "0.82"}
-                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity = "1"}
-                    >
+                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity = "1"}>
                         <Plus size={14} /> Nouveau produit
                     </button>
                 </div>
             </div>
 
             {error && (
-                <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid #fecaca", borderRadius: "10px", padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid #fecaca", borderRadius: "4px", padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
                     <span style={{ fontSize: "13px", color: "#ef4444" }}>{error}</span>
-                    <button onClick={() => load(page, search)} style={{ height: "28px", padding: "0 12px", borderRadius: "7px", border: "1px solid #fecaca", background: "transparent", color: "#ef4444", fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Réessayer</button>
+                    <button onClick={() => load(page, search)} style={{ height: "28px", padding: "0 12px", borderRadius: "4px", border: "1px solid #fecaca", background: "transparent", color: "#ef4444", fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Réessayer</button>
                 </div>
             )}
 
             {loading ? (
-                <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", padding: "80px 20px", textAlign: "center", fontSize: "13px", color: t.muted }}>Chargement…</div>
+                <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", padding: "80px 20px", textAlign: "center", fontSize: "13px", color: t.muted }}>Chargement…</div>
             ) : !error && products.length === 0 ? (
-                <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", padding: "80px 20px", textAlign: "center" }}>
+                <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", padding: "80px 20px", textAlign: "center" }}>
                     <p style={{ margin: 0, fontSize: "14px", fontWeight: 500, color: t.text }}>Aucun produit</p>
                     {search && <p style={{ margin: "4px 0 0", fontSize: "12px", color: t.muted }}>Aucun résultat pour « {search} »</p>}
                 </div>
             ) : viewMode === "list" ? (
-                <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", overflow: "hidden" }}>
+                <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
                     <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 120px 160px 60px 156px", padding: "0 16px", height: "36px", alignItems: "center", gap: "10px", borderBottom: `1px solid ${t.line}`, background: t.bg }}>
                         {["", "Produit", "Catégorie", "Prix", "Stock", ""].map((h, i) => (
                             <span key={i} style={{ fontSize: "10px", fontWeight: 600, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.7 }}>{h}</span>

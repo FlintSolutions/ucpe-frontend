@@ -31,17 +31,18 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw new ApiError(
       body?.message ?? 'Une erreur est survenue',
       res.status,
-      body?.code,   // ← preserves ACCOUNT_NOT_ACTIVATED etc.
-      body?.data,   // ← preserves { email } etc.
+      body?.code,
+      body?.data,
     );
   }
 
   return body;
 }
 
-async function upload<T>(path: string, formData: FormData): Promise<T> {
+// ✅ Updated: supports method param for PATCH uploads
+async function upload<T>(path: string, formData: FormData, method: 'POST' | 'PATCH' = 'POST'): Promise<T> {
   const res  = await fetch(`${BASE}${path}`, {
-    method:      'POST',
+    method,
     credentials: 'include',
     body:        formData,
   });

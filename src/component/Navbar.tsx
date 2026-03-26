@@ -335,8 +335,9 @@ function mStyle(t: ReturnType<typeof useTheme>["t"]): React.CSSProperties {
 }
 
 const STATIC_LINKS = [
-    { label: "Inspiration", to: "/inspiration" },
+    { label: "Projet & Réalisation", to: "/inspiration" },
     { label: "Contact",     to: "/contact"     },
+    { label: "Blog",     to: "/blog"     },
 ];
 
 function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => void; cats: CatLeaf[] }) {

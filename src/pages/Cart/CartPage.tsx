@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
@@ -7,7 +8,7 @@ import { api } from "../../services/api";
 import {
   ChevronLeft, Trash2, Minus, Plus, Package, Check, Loader,
   Calendar, MapPin, RotateCcw, ClipboardList, ChevronRight,
-  AlertCircle, ChevronDown,
+  AlertCircle, ChevronDown, Tag, X, Loader2,
 } from "lucide-react";
 
 const BASE_WIDTH = 1440;
@@ -51,11 +52,6 @@ function useZoom() {
   return { zoom, isMobile, innerRef, scaledHeight };
 }
 
-// function fmtPriceStr(p: number | null): string {
-//   if (p == null || isNaN(p)) return "—";
-//   return `${p.toFixed(2)} € HT`;
-// }
-
 function fmtPrice(p: number | null): React.ReactNode {
   if (p == null || isNaN(p)) return "—";
   const ht = p;
@@ -68,11 +64,10 @@ function fmtPrice(p: number | null): React.ReactNode {
       </span>
     </span>
   );
-} function clean(v: string) { return v.trim(); }
+}
+function clean(v: string) { return v.trim(); }
 function isEmpty(v: string) { return clean(v) === ""; }
 
-// ── Parse / format dates ─────────────────────────────────────────────────────
-// Internal format: "YYYY-MM-DD"
 function parseYMD(s: string): Date | null {
   if (!s || s.length < 10) return null;
   const [y, m, d] = s.split("-").map(Number);
@@ -87,7 +82,6 @@ function addDays(d: Date, n: number): Date {
   const r = new Date(d); r.setDate(r.getDate() + n); return r;
 }
 
-// ── Creative Calendar Date Picker ─────────────────────────────────────────────
 const DAYS_FR = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const MONTHS_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
@@ -111,11 +105,9 @@ function DatePicker({
   const minD = minDate ? parseYMD(minDate) : null;
   const maxD = maxDate ? parseYMD(maxDate) : null;
 
-  // View month/year
   const [viewYear, setViewYear] = useState(() => selected ? selected.getFullYear() : today.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => selected ? selected.getMonth() : today.getMonth());
 
-  // Keep view in sync when value changes externally
   useEffect(() => {
     if (selected) { setViewYear(selected.getFullYear()); setViewMonth(selected.getMonth()); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -136,11 +128,9 @@ function DatePicker({
     else setViewMonth(m => m + 1);
   }
 
-  // Build calendar grid — Mon-first
   function buildGrid() {
     const firstDay = new Date(viewYear, viewMonth, 1);
     const lastDay = new Date(viewYear, viewMonth + 1, 0);
-    // Monday = 0
     let startDow = firstDay.getDay() - 1; if (startDow < 0) startDow = 6;
     const cells: (Date | null)[] = Array(startDow).fill(null);
     for (let d = 1; d <= lastDay.getDate(); d++) cells.push(new Date(viewYear, viewMonth, d));
@@ -153,9 +143,7 @@ function DatePicker({
     if (maxD && d > maxD) return true;
     return false;
   }
-  function isSelected(d: Date) {
-    return selected ? toYMD(d) === toYMD(selected) : false;
-  }
+  function isSelected(d: Date) { return selected ? toYMD(d) === toYMD(selected) : false; }
   function isToday(d: Date) { return toYMD(d) === toYMD(today); }
 
   const displayValue = selected
@@ -166,18 +154,15 @@ function DatePicker({
 
   return (
     <div ref={ref} style={{ position: "relative" }}>
-      {/* Trigger */}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
         style={{
-          width: "100%", height: "40px",
-          padding: "0 12px",
+          width: "100%", height: "40px", padding: "0 12px",
           display: "flex", alignItems: "center", gap: "9px",
           border: `1.5px solid ${error ? "#ef4444" : open ? t.text : t.line}`,
           borderRadius: "10px",
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          background: error ? (t === (useTheme as any) ? "#2a0a0a" : "#fff5f5") : t.surface,
+          background: t.surface,
           color: selected ? t.text : t.muted,
           fontSize: "13px", fontFamily: "inherit",
           cursor: "pointer", textAlign: "left" as const,
@@ -201,7 +186,6 @@ function DatePicker({
         </div>
       )}
 
-      {/* Calendar popup */}
       {open && (
         <div style={{
           position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 300,
@@ -211,35 +195,25 @@ function DatePicker({
           width: "280px",
           animation: "calIn 0.15s ease",
         }}>
-          <style>{`
-            @keyframes calIn { from { opacity:0; transform:translateY(-6px) scale(0.98) } to { opacity:1; transform:translateY(0) scale(1) } }
-          `}</style>
-
-          {/* Month nav */}
+          <style>{`@keyframes calIn { from { opacity:0; transform:translateY(-6px) scale(0.98) } to { opacity:1; transform:translateY(0) scale(1) } }`}</style>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-            <button type="button" onClick={prevMonth} style={{ width: "28px", height: "28px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}
+            <button type="button" onClick={prevMonth} style={{ width: "28px", height: "28px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
               onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg2}
               onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}>
               <ChevronLeft size={14} />
             </button>
-            <span style={{ fontSize: "13px", fontWeight: 700, color: t.text, letterSpacing: "0.01em" }}>
-              {MONTHS_FR[viewMonth]} {viewYear}
-            </span>
-            <button type="button" onClick={nextMonth} style={{ width: "28px", height: "28px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}
+            <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>{MONTHS_FR[viewMonth]} {viewYear}</span>
+            <button type="button" onClick={nextMonth} style={{ width: "28px", height: "28px", borderRadius: "8px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
               onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg2}
               onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}>
               <ChevronRight size={14} />
             </button>
           </div>
-
-          {/* Day headers */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px", marginBottom: "4px" }}>
             {DAYS_FR.map(d => (
               <div key={d} style={{ textAlign: "center", fontSize: "9px", fontWeight: 700, color: t.muted, letterSpacing: "0.06em", padding: "2px 0", textTransform: "uppercase" }}>{d}</div>
             ))}
           </div>
-
-          {/* Day cells */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
             {grid.map((d, i) => {
               if (!d) return <div key={i} />;
@@ -247,44 +221,20 @@ function DatePicker({
               const sel = isSelected(d);
               const tod = isToday(d);
               return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => { onChange(toYMD(d)); setOpen(false); }}
-                  style={{
-                    width: "100%", aspectRatio: "1",
-                    borderRadius: "8px", border: "none",
-                    background: sel ? t.text : tod ? `${t.text}18` : "transparent",
-                    color: sel ? t.surface : t.text,
-                    fontSize: "12px", fontWeight: sel || tod ? 700 : 400,
-                    cursor: disabled ? "not-allowed" : "pointer",
-                    fontFamily: "inherit",
-                    transition: "background 0.1s, color 0.1s, opacity 0.1s",
-                    opacity: disabled ? 0.5 : 1,
-                    outline: tod && !sel ? `1.5px solid ${t.text}` : "none",
-                    outlineOffset: "-1.5px",
-                  }}
+                <button key={i} type="button" disabled={disabled} onClick={() => { onChange(toYMD(d)); setOpen(false); }}
+                  style={{ width: "100%", aspectRatio: "1", borderRadius: "8px", border: "none", background: sel ? t.text : tod ? `${t.text}18` : "transparent", color: sel ? t.surface : t.text, fontSize: "12px", fontWeight: sel || tod ? 700 : 400, cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit", transition: "background 0.1s", opacity: disabled ? 0.5 : 1, outline: tod && !sel ? `1.5px solid ${t.text}` : "none", outlineOffset: "-1.5px" }}
                   onMouseEnter={e => { if (!disabled && !sel) (e.currentTarget as HTMLElement).style.background = t.bg2; }}
-                  onMouseLeave={e => { if (!disabled && !sel) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-                >
+                  onMouseLeave={e => { if (!disabled && !sel) (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
                   {d.getDate()}
                 </button>
               );
             })}
           </div>
-
-          {/* Today shortcut */}
           <div style={{ borderTop: `1px solid ${t.line}`, marginTop: "10px", paddingTop: "10px" }}>
-            <button type="button"
-              onClick={() => {
-                const td = today;
-                if (!isDisabled(td)) { onChange(toYMD(td)); setOpen(false); }
-              }}
+            <button type="button" onClick={() => { if (!isDisabled(today)) { onChange(toYMD(today)); setOpen(false); } }}
               style={{ fontSize: "11px", color: t.muted, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", padding: 0 }}
               onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = t.text}
-              onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}
-            >
+              onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = t.muted}>
               Aujourd'hui
             </button>
           </div>
@@ -294,7 +244,6 @@ function DatePicker({
   );
 }
 
-// ── Select ────────────────────────────────────────────────────────────────────
 function Select({ value, onChange, options, placeholder, error, style }: {
   value: string; onChange: (v: string) => void;
   options: { value: string; label: string }[];
@@ -334,7 +283,6 @@ function Select({ value, onChange, options, placeholder, error, style }: {
   );
 }
 
-// ── Field ─────────────────────────────────────────────────────────────────────
 function Field({ label, error, required, children, style }: {
   label: string; error?: string; required?: boolean; children: React.ReactNode; style?: React.CSSProperties;
 }) {
@@ -355,7 +303,6 @@ function Field({ label, error, required, children, style }: {
   );
 }
 
-// ── Input / Card / Checkbox / RadioCard / RadioPills ──────────────────────────
 function TextInput({ value, onChange, placeholder, error, style, maxLength }: {
   value: string; onChange: (v: string) => void; placeholder?: string; error?: string; style?: React.CSSProperties; maxLength?: number;
 }) {
@@ -436,7 +383,6 @@ function SectionTitle({ icon, label }: { icon: React.ReactNode; label: string })
   );
 }
 
-// ── StepBar ───────────────────────────────────────────────────────────────────
 const STEPS = [
   { icon: Calendar, label: "Événement" },
   { icon: MapPin, label: "Livraison" },
@@ -463,8 +409,6 @@ function StepBar({ current, onClick }: { current: number; onClick: (i: number) =
   );
 }
 
-// ── CartItemRow ───────────────────────────────────────────────────────────────
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function CartItemRow({ item, onRemove, onUpdateQty }: { item: any; onRemove: () => void; onUpdateQty: (q: number) => void }) {
   const { t } = useTheme();
   return (
@@ -479,7 +423,6 @@ function CartItemRow({ item, onRemove, onUpdateQty }: { item: any; onRemove: () 
           <div style={{ fontSize: "12px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</div>
         </Link>
         <div style={{ fontSize: "12px", fontWeight: 700, color: t.text, marginTop: "3px" }}>{fmtPrice(item.price)}</div>
-
         <div style={{ display: "flex", alignItems: "center", gap: "5px", marginTop: "6px" }}>
           <button onClick={() => onUpdateQty(Math.max(1, item.quantity - 1))} style={{ width: "24px", height: "24px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Minus size={10} /></button>
           <span style={{ fontSize: "12px", fontWeight: 600, color: t.text, minWidth: "20px", textAlign: "center" }}>{item.quantity}</span>
@@ -491,7 +434,86 @@ function CartItemRow({ item, onRemove, onUpdateQty }: { item: any; onRemove: () 
   );
 }
 
-// ── Form data ─────────────────────────────────────────────────────────────────
+interface PromoResult {
+  id: number;
+  code: string;
+  value: number; // percentage
+}
+
+// ── PromoInput Component ─────────────────────────────────────────────────────
+function PromoInput({ promo, onApply, onRemove }: {
+  promo: PromoResult | null;
+  onApply: (p: PromoResult) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTheme();
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleApply = async () => {
+    const code = input.trim().toUpperCase();
+    if (!code) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get<{ success: boolean; data: PromoResult }>(`/api/codepromo/validate?code=${encodeURIComponent(code)}`);
+      onApply(res.data);
+      setInput("");
+    } catch (e: any) {
+      setError(e?.response?.data?.message || "Code invalide.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (promo) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "11px 14px", background: "rgba(22,163,74,0.06)", border: "1px solid rgba(22,163,74,0.25)", borderRadius: "10px" }}>
+        <Tag size={14} color="#16a34a" style={{ flexShrink: 0 }} />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: "12px", fontWeight: 800, color: "#16a34a", letterSpacing: "0.04em" }}>{promo.code}</div>
+          <div style={{ fontSize: "11px", color: "#16a34a", opacity: 0.8 }}>−{promo.value}% sur le total HT</div>
+        </div>
+        <button onClick={onRemove} style={{ width: "24px", height: "24px", borderRadius: "6px", border: "1px solid rgba(22,163,74,0.3)", background: "transparent", color: "#16a34a", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <X size={11} />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: "7px" }}>
+        <div style={{ flex: 1, position: "relative" }}>
+          <Tag size={13} color={t.muted} style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+          <input
+            type="text"
+            value={input}
+            onChange={e => { setInput(e.target.value.toUpperCase()); setError(null); }}
+            onKeyDown={e => e.key === "Enter" && handleApply()}
+            placeholder="Code promo"
+            maxLength={20}
+            style={{ width: "100%", height: "40px", padding: "0 12px 0 34px", borderRadius: "10px", border: `1.5px solid ${error ? "#ef4444" : t.line}`, background: t.surface, fontSize: "13px", color: t.text, outline: "none", fontFamily: "inherit", boxSizing: "border-box", letterSpacing: "0.05em", fontWeight: 600, transition: "border-color .15s" }}
+            onFocus={e => (e.target as HTMLElement).style.borderColor = error ? "#ef4444" : t.text}
+            onBlur={e => (e.target as HTMLElement).style.borderColor = error ? "#ef4444" : t.line}
+          />
+        </div>
+        <button onClick={handleApply} disabled={loading || !input.trim()}
+          style={{ height: "40px", padding: "0 16px", borderRadius: "10px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 700, cursor: loading || !input.trim() ? "not-allowed" : "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: "6px", opacity: !input.trim() ? 0.4 : 1, flexShrink: 0, transition: "opacity .15s" }}>
+          {loading ? <Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} /> : "Appliquer"}
+        </button>
+      </div>
+      {error && (
+        <div style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "6px" }}>
+          <AlertCircle size={10} color="#ef4444" />
+          <span style={{ fontSize: "11px", color: "#ef4444" }}>{error}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface FormData {
   dateEvenement: string; nombreJours: string;
   livraisonZone: "paris" | "oise" | "autre" | "enlevement"; autreDept: string;
@@ -522,17 +544,11 @@ const defaultForm: FormData = {
 
 type Errors = Partial<Record<keyof FormData, string>>;
 
-// ── Date logic helpers ────────────────────────────────────────────────────────
-// Livraison must be >= today
-// Retour (reprise) must be > dateLivraison + nombreJours - 1
 function getMinLivraison(): string { return toYMD(new Date()); }
 function getMinRetour(dateLivraison: string, nombreJours: string): string | undefined {
   const d = parseYMD(dateLivraison);
   if (!d) return toYMD(new Date());
   const n = Math.max(1, Number(nombreJours) || 1);
-  // reprise must be strictly after the last day of event
-  // event starts on dateLivraison, lasts nombreJours → last day = dateLivraison + n - 1
-  // reprise = at least dateLivraison + n
   return toYMD(addDays(d, n));
 }
 
@@ -577,9 +593,6 @@ const DEPT_OPTIONS = [{ value: "", label: "Autre département…" }, ...DEPTS.ma
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 5);
 const HOUR_OPTIONS = [{ value: "", label: "Choisir une heure…" }, ...HOURS.map(h => ({ value: String(h).padStart(2, "0"), label: h === 12 ? "midi" : `${h}h00` }))];
 
-// ═════════════════════════════════════════════════════════════════════════════
-// MAIN
-// ═════════════════════════════════════════════════════════════════════════════
 export default function CartPage() {
   const { items, removeItem, updateQuantity, clearCart, total } = useCart();
   const { user } = useAuth();
@@ -599,12 +612,14 @@ export default function CartPage() {
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState(false);
 
+  // Promo state
+  const [appliedPromo, setAppliedPromo] = useState<PromoResult | null>(null);
+
   // eslint-disable-next-line no-empty
   useEffect(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(form)); } catch { } }, [form]);
   // eslint-disable-next-line no-empty
   useEffect(() => { try { localStorage.setItem(LS_STEP_KEY, String(step)); } catch { } }, [step]);
 
-  // When dateLivraison or nombreJours change, clear dateRetour if it's now invalid
   useEffect(() => {
     if (!form.dateRetour) return;
     const minR = getMinRetour(form.dateLivraison, form.nombreJours);
@@ -615,7 +630,6 @@ export default function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.dateLivraison, form.nombreJours]);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const set = (field: keyof FormData, value: any) => setForm(f => ({ ...f, [field]: value }));
   const scrollTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -630,6 +644,9 @@ export default function CartPage() {
 
   const goTo = (i: number) => { setErrors({}); setTouched(false); setStep(i); scrollTop(); };
 
+  // Discounted total
+  const discountedTotal = appliedPromo ? total * (1 - appliedPromo.value / 100) : null;
+
   const handleSubmit = async () => {
     if (!user) { navigate(`/login?next=${encodeURIComponent("/cart")}`); return; }
     if (!form.cgv) return;
@@ -640,7 +657,7 @@ export default function CartPage() {
         dateEvenement: clean(form.dateEvenement), nombreJours: Number(form.nombreJours),
         delivery: { zone: form.livraisonZone, autreDept: form.autreDept, date: form.dateLivraison, type: form.typeLivraison, ecoSlot: form.ecoSlotLivraison, heurePremium: form.heurePremiumLivraison, suppSamedi: form.suppSamediLivraison, suppDimanche: form.suppDimancheLivraison, marche: form.marche, ascenseur: form.ascenseur, accesPlat: form.accesPlat, ascenseurDims: form.ascenseurDims, lieuNom: clean(form.lieuNom), lieuAdresse1: clean(form.lieuAdresse1), lieuAdresse2: clean(form.lieuAdresse2), lieuCP: clean(form.lieuCP), lieuVille: clean(form.lieuVille), lieuContact: clean(form.lieuContact), lieuTelFixe: clean(form.lieuTelFixe), lieuTelPortable: clean(form.lieuTelPortable), installationPar: form.installationPar },
         pickup: { date: form.dateRetour, type: form.typeReprise, ecoSlot: form.ecoSlotReprise, heurePremium: form.heurePremiumReprise, suppSamedi: form.suppSamediReprise, suppDimanche: form.suppDimancheReprise },
-        codePromo: clean(form.codePromo) || undefined,
+        codePromo: appliedPromo?.code ?? undefined,
       });
       setSubmitted(true); clearCart();
       try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_STEP_KEY); } catch { } // eslint-disable-line no-empty
@@ -655,7 +672,6 @@ export default function CartPage() {
   const minLivraison = getMinLivraison();
   const minRetour = getMinRetour(form.dateLivraison, form.nombreJours);
 
-  // ── Empty / Submitted ─────────────────────────────────────────────────────
   const EmptyState = (
     <div style={{ textAlign: "center", padding: "64px 24px", background: t.bg, height: "700px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: "64px", height: "64px", borderRadius: "50%", background: t.bg2, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
@@ -719,14 +735,11 @@ export default function CartPage() {
           </div>
         )}
       </Card>
-
       <Card>
         <Field label="Date de livraison" error={errors.dateLivraison} required style={{ marginBottom: 0 }}>
-          <DatePicker value={form.dateLivraison} onChange={v => set("dateLivraison", v)} minDate={minLivraison} error={errors.dateLivraison}
-            hint="Doit être une date future" />
+          <DatePicker value={form.dateLivraison} onChange={v => set("dateLivraison", v)} minDate={minLivraison} error={errors.dateLivraison} hint="Doit être une date future" />
         </Field>
       </Card>
-
       <Card>
         <div style={{ fontSize: "11px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "10px" }}>Type de livraison <span style={{ color: "#ef4444" }}>*</span></div>
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
@@ -748,7 +761,6 @@ export default function CartPage() {
           />
         </div>
       </Card>
-
       <Card>
         <div style={{ fontSize: "11px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "10px" }}>Accès au lieu</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "10px" }}>
@@ -758,7 +770,6 @@ export default function CartPage() {
         </div>
         {form.ascenseur && <Field label="Dimensions ascenseur (cm)" style={{ marginBottom: 0 }}><TextInput value={form.ascenseurDims} onChange={v => set("ascenseurDims", v)} placeholder="ex: 100 × 140 × 220" /></Field>}
       </Card>
-
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "10px", marginBottom: "12px" }}>
         <Card style={{ margin: 0 }}>
           <div style={{ fontSize: "11px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "12px" }}>Lieu de l'événement</div>
@@ -777,7 +788,6 @@ export default function CartPage() {
           <Field label="Tél. portable" error={errors.lieuTelPortable} required style={{ marginBottom: 0 }}><TextInput value={form.lieuTelPortable} onChange={v => set("lieuTelPortable", v)} placeholder="06 XX XX XX XX" error={errors.lieuTelPortable} /></Field>
         </Card>
       </div>
-
       <Card style={{ border: errors.installationPar ? "1.5px solid #ef4444" : `1px solid ${t.line}` }}>
         <div style={{ fontSize: "11px", fontWeight: 700, color: errors.installationPar ? "#ef4444" : t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "10px" }}>Installation <span style={{ color: "#ef4444" }}>*</span></div>
         <RadioPills name="installationPar" value={form.installationPar}
@@ -786,7 +796,6 @@ export default function CartPage() {
         {errors.installationPar && <div style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "8px" }}><AlertCircle size={10} color="#ef4444" /><span style={{ fontSize: "11px", color: "#ef4444" }}>{errors.installationPar}</span></div>}
         <p style={{ margin: "10px 0 0", fontSize: "11px", color: t.muted, lineHeight: 1.5 }}>La livraison ne comprend pas le montage/démontage du matériel.</p>
       </Card>
-
       <div style={{ fontSize: "11px", color: t.muted, lineHeight: 1.7, padding: "12px 14px", background: t.bg2, borderRadius: "10px", border: `1px solid ${t.line}` }}>
         <strong style={{ color: t.text }}>Conditions principales :</strong>
         <ul style={{ margin: "6px 0 0", paddingLeft: "14px" }}>
@@ -858,6 +867,49 @@ export default function CartPage() {
           </Card>
         ))}
       </div>
+
+      {/* ── Promo Code ── */}
+      <Card>
+        <div style={{ fontSize: "10px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+          <Tag size={11} /> Code promo
+        </div>
+        <PromoInput
+          promo={appliedPromo}
+          onApply={p => { setAppliedPromo(p); set("codePromo", p.code); }}
+          onRemove={() => { setAppliedPromo(null); set("codePromo", ""); }}
+        />
+
+        {/* Total with discount */}
+        <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: `1px solid ${t.line}` }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: appliedPromo ? "6px" : "0" }}>
+            <span style={{ fontSize: "12px", color: t.muted }}>Total produits (estimé)</span>
+            <span style={{ fontSize: "13px", fontWeight: 600, color: appliedPromo ? t.muted : t.text, textDecoration: appliedPromo ? "line-through" : "none" }}>
+              {total.toFixed(2)} € HT
+            </span>
+          </div>
+          {appliedPromo && discountedTotal != null && (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                <span style={{ fontSize: "12px", color: "#16a34a", display: "flex", alignItems: "center", gap: "5px" }}>
+                  <Tag size={11} /> Remise {appliedPromo.value}%
+                </span>
+                <span style={{ fontSize: "12px", fontWeight: 700, color: "#16a34a" }}>
+                  −{(total - discountedTotal).toFixed(2)} € HT
+                </span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", marginTop: "4px", borderTop: `2px solid ${t.text}` }}>
+                <span style={{ fontSize: "13px", fontWeight: 800, color: t.text }}>Total remisé</span>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: "16px", fontWeight: 800, color: t.text }}>{discountedTotal.toFixed(2)} € HT</div>
+                  <div style={{ fontSize: "10px", color: t.muted }}>soit {(discountedTotal * 1.2).toFixed(2)} € TTC</div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </Card>
+
+      {/* ── Submit ── */}
       <Card>
         <p style={{ fontSize: "12px", color: t.muted, margin: "0 0 14px", lineHeight: 1.6 }}>
           Pour finaliser votre demande, cliquez ci-dessous. Nous répondons sous <strong style={{ color: t.text }}>24 à 48h</strong>.
@@ -901,8 +953,13 @@ export default function CartPage() {
         <div style={{ padding: "10px 16px", background: t.surface, borderBottom: `1px solid ${t.line}` }}>
           {items.map(item => <CartItemRow key={item.productId} item={item} onRemove={() => removeItem(item.productId)} onUpdateQty={q => updateQuantity(item.productId, q)} />)}
           <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "10px", fontSize: "13px", fontWeight: 700, color: t.text }}>
-            <span>Total</span><span>{fmtPrice(total)}</span>
+            <span>Total</span><span>{fmtPrice(appliedPromo && discountedTotal != null ? discountedTotal : total)}</span>
           </div>
+          {appliedPromo && discountedTotal != null && (
+            <div style={{ fontSize: "11px", color: "#16a34a", textAlign: "right", marginTop: "2px" }}>
+              Code {appliedPromo.code} — −{appliedPromo.value}%
+            </div>
+          )}
         </div>
         <div style={{ padding: "16px" }}>
           <StepBar current={step} onClick={goTo} />
@@ -946,14 +1003,16 @@ export default function CartPage() {
               <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", padding: "16px" }}>
                 <div style={{ fontSize: "10px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "2px" }}>Produits</div>
                 {items.map(item => <CartItemRow key={item.productId} item={item} onRemove={() => removeItem(item.productId)} onUpdateQty={q => updateQuantity(item.productId, q)} />)}
-                {/* <div style={{ paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "12px", color: t.muted }}>Sous-total</span>
-                  <span style={{ fontSize: "13px", fontWeight: 600, color: t.text }}>{fmtPrice(total)}</span>
-                </div> */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "10px", marginTop: "8px" }}>
                   <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>Total</span>
-                  <span style={{ fontSize: "18px", fontWeight: 800, color: t.text }}>{fmtPrice(total)}</span>
+                  <span style={{ fontSize: "18px", fontWeight: 800, color: t.text }}>{fmtPrice(appliedPromo && discountedTotal != null ? discountedTotal : total)}</span>
                 </div>
+                {appliedPromo && discountedTotal != null && (
+                  <div style={{ fontSize: "11px", color: "#16a34a", textAlign: "right", marginTop: "4px", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "4px" }}>
+                    <Tag size={10} />
+                    {appliedPromo.code} −{appliedPromo.value}%
+                  </div>
+                )}
               </div>
             </div>
             {/* Steps */}

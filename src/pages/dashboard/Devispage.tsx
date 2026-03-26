@@ -126,7 +126,20 @@ function DSection({ title, children, t }: { title: string; children: React.React
 function DevisDetail({ devis, onClose, t }: { devis: Devis; onClose: () => void; t: ThemeTokens }) {
   const API = import.meta.env.VITE_API_URL ?? "";
   const totalProduits = devis.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const [promoPercent, setPromoPercent] = useState<number | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPromoPercent(null);
+    if (!devis.codePromo) return;
+    api.get<{ success: boolean; data: { value: number } }>(
+      `/api/codepromo/validate?code=${encodeURIComponent(devis.codePromo)}`
+    )
+      .then(res => setPromoPercent(res.data?.value ?? null))
+      .catch(() => setPromoPercent(null));
+  }, [devis.codePromo]);
 
+  const discountAmount = promoPercent != null ? (totalProduits * promoPercent) / 100 : null;
+  const totalApresPromo = discountAmount != null ? totalProduits - discountAmount : null;
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       {/* Header */}
@@ -181,16 +194,59 @@ function DevisDetail({ devis, onClose, t }: { devis: Devis; onClose: () => void;
             </div>
           ))}
 
-          {/* Total estimé des produits */}
+          {/* Total estimé produits */}
           <div style={{
             display: "flex", justifyContent: "space-between",
             paddingTop: "10px", marginTop: "4px", borderTop: `1px solid ${t.line}`,
           }}>
             <span style={{ fontSize: "12px", fontWeight: 600, color: t.muted }}>Total estimé des produits</span>
-            <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>{fmtPrice(totalProduits)}</span>
+            <span style={{
+              fontSize: "13px", fontWeight: 700,
+              color: discountAmount != null ? t.muted : t.text,
+              textDecoration: discountAmount != null ? "line-through" : "none",
+            }}>
+              {fmtPrice(totalProduits)}
+            </span>
           </div>
 
-          {/* Total final — only shown when admin has set it */}
+          {/* Promo code */}
+          {devis.codePromo && (
+            <div style={{
+              display: "flex", justifyContent: "space-between", alignItems: "center",
+              padding: "8px 10px", margin: "6px 0 0",
+              background: "rgba(22,163,74,0.06)",
+              border: "1px solid rgba(22,163,74,0.18)",
+              borderRadius: "8px",
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <span style={{ fontSize: "11px", fontWeight: 800, color: "#16a34a", fontFamily: "monospace", letterSpacing: "0.04em" }}>
+                  {devis.codePromo}
+                </span>
+                {promoPercent != null
+                  ? <span style={{ fontSize: "10px", color: "#16a34a", fontWeight: 600 }}>−{promoPercent}%</span>
+                  : <span style={{ fontSize: "10px", color: "#16a34a", opacity: 0.5, fontStyle: "italic" }}>chargement…</span>
+                }
+              </div>
+              {discountAmount != null && (
+                <span style={{ fontSize: "12px", fontWeight: 800, color: "#16a34a" }}>
+                  −{discountAmount.toFixed(2)} €
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* After promo subtotal */}
+          {totalApresPromo != null && (
+            <div style={{
+              display: "flex", justifyContent: "space-between",
+              paddingTop: "8px", marginTop: "4px",
+            }}>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: t.text }}>Après remise</span>
+              <span style={{ fontSize: "13px", fontWeight: 800, color: t.text }}>{fmtPrice(totalApresPromo)}</span>
+            </div>
+          )}
+
+          {/* Total final */}
           {devis.totalFinal != null && (
             <div style={{
               display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -238,13 +294,6 @@ function DevisDetail({ devis, onClose, t }: { devis: Devis; onClose: () => void;
           </DSection>
         )}
 
-        {/* Admin note */}
-        {devis.adminNote && (
-          <div style={{ padding: "10px 12px", background: t.bg , borderRadius: "7px",  marginBottom: "14px" }}>
-            <div style={{ fontSize: "10px", fontWeight: 700, color: "#92400e", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: "5px" }}>Message de l'équipe</div>
-            <p style={{ margin: 0, fontSize: "12px", color: "#92400e", lineHeight: 1.6 }}>{devis.adminNote}</p>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -257,7 +306,18 @@ function DevisRow({ devis, isSelected, onClick, t }: {
   const total = devis.items.reduce((s, i) => s + i.price * i.quantity, 0);
   const API = import.meta.env.VITE_API_URL ?? "";
   const firstImage = devis.items.find(i => i.images?.[0])?.images?.[0];
+  const [promoPercent, setPromoPercent] = useState<number | null>(null);
+  useEffect(() => {
+    if (!devis.codePromo) return;
+    api.get<{ success: boolean; data: { value: number } }>(
+      `/api/codepromo/validate?code=${encodeURIComponent(devis.codePromo)}`
+    )
+      .then(res => setPromoPercent(res.data?.value ?? null))
+      .catch(() => setPromoPercent(null));
+  }, [devis.codePromo]);
 
+  const discountAmount = promoPercent != null ? (total * promoPercent) / 100 : null;
+  const totalApresPromo = discountAmount != null ? total - discountAmount : null;
   return (
     <div
       onClick={onClick}
@@ -310,12 +370,19 @@ function DevisRow({ devis, isSelected, onClick, t }: {
       </div>
 
       <div style={{ flexShrink: 0, textAlign: "right" }}>
-        {/* Show totalFinal if set, otherwise show product total */}
-        <div style={{ fontSize: "14px", fontWeight: 800, color: t.text }}>
-          {devis.totalFinal != null ? fmtPrice(devis.totalFinal) : fmtPrice(total)}
-        </div>
-        {devis.totalFinal != null && (
-          <div style={{ fontSize: "9px", color: t.muted, marginTop: "1px" }}>total final</div>
+        {devis.totalFinal != null ? (
+          <>
+            <div style={{ fontSize: "14px", fontWeight: 800, color: t.text }}>{fmtPrice(devis.totalFinal)}</div>
+            <div style={{ fontSize: "9px", color: t.muted, marginTop: "1px" }}>total final</div>
+          </>
+        ) : totalApresPromo != null ? (
+          <>
+            <div style={{ fontSize: "11px", color: t.muted, textDecoration: "line-through" }}>{fmtPrice(total)}</div>
+            <div style={{ fontSize: "14px", fontWeight: 800, color: "#16a34a" }}>{fmtPrice(totalApresPromo)}</div>
+            <div style={{ fontSize: "9px", color: "#16a34a" }}>après remise</div>
+          </>
+        ) : (
+          <div style={{ fontSize: "14px", fontWeight: 800, color: t.text }}>{fmtPrice(total)}</div>
         )}
         <div style={{ fontSize: "10px", color: t.muted, marginTop: "2px" }}>
           {isSelected ? "Ouvert" : "Voir →"}

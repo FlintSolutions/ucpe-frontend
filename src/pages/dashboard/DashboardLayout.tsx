@@ -148,7 +148,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     alignItems: "stretch",
                     position: "sticky",
                     top: `${NAVBAR_HEIGHT}px`,
-                    height: `calc(100vh - ${NAVBAR_HEIGHT}px)`,
+                    // height: `calc(100vh - ${NAVBAR_HEIGHT}px)`,
+                    height: "700px",
                     overflow: "hidden",
                 }}>
                     {/* Sidebar */}

@@ -31,6 +31,11 @@ import InspirationAdminPage from "./pages/AdminDashboard/pages/Inspirationadminp
 import ContactPage from "./contact/ContactPage";
 import ContactAdminPage from "./pages/AdminDashboard/pages/ContactAdminPage";
 import MentionsLegalesPage from "./fotterpages/MentionsLegalesPage";
+import BlogAdminPage from "./pages/AdminDashboard/pages/BlogAdminPage";
+import BlogPage from "./blog/BlogPage";
+import BlogPostPage from "./blog/BlogPostPage";
+import CodePromoAdminPage from "./pages/AdminDashboard/pages/CodePromoAdminPage";
+
 
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
@@ -220,6 +225,35 @@ function ContactLayout() {
   );
 }
 
+// ── Blog layouts (no ZoomLayout — full width responsive) ──────────────────────
+function BlogLayout() {
+  return (
+    <>
+      <ZoomLayout>
+        <Navbar />
+        <div style={{ paddingTop: "56px" }}>
+          <BlogPage />
+        </div>
+        <Footer />
+      </ZoomLayout>
+    </>
+  );
+}
+
+function BlogPostLayout() {
+  return (
+    <>
+      <ZoomLayout>
+        <Navbar />
+        <div style={{ paddingTop: "56px" }}>
+          <BlogPostPage />
+        </div>
+        <Footer />
+      </ZoomLayout>
+    </>
+  );
+}
+
 function ClientGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -252,6 +286,8 @@ function AppInner() {
             <Route path="devis" element={<DevisAdminPage />} />
             <Route path="inspiration" element={<InspirationAdminPage />} />
             <Route path="contact" element={<ContactAdminPage />} />
+            <Route path="blog" element={<BlogAdminPage />} />
+            <Route path="coupons" element={<CodePromoAdminPage />} />
           </Route>
         ) : (
           <Route path="/" element={<ZoomLayout><HomePage /></ZoomLayout>} />
@@ -264,6 +300,11 @@ function AppInner() {
         <Route path="/inspiration" element={<InspirationLayout />} />
         <Route path="/contact" element={<ContactLayout />} />
         <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
+
+        {/* ── Blog public routes ── */}
+        <Route path="/blog" element={<BlogLayout />} />
+        <Route path="/blog/:slug" element={<BlogPostLayout />} />
+
         <Route path="/login" element={
           <ZoomLayout><LoginGuard /></ZoomLayout>
         } />

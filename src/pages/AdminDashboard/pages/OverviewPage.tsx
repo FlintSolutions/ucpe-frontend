@@ -169,7 +169,7 @@ function StockRing({ inStock, outOfStock, t }: { inStock: number; outOfStock: nu
           { color: "#ef4444", label: "Épuisé", val: outOfStock }
         ].map(r => (
           <div key={r.label} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-            <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: r.color }} />
+            <div style={{ width: "6px", height: "6px", borderRadius: "4px%", background: r.color }} />
             <span style={{ fontSize: "11px", color: t.muted }}>{r.label}</span>
             <span style={{ fontSize: "11px", fontWeight: 700, color: t.text }}>{r.val.toLocaleString("fr-FR")}</span>
           </div>
@@ -198,11 +198,11 @@ function DevisRow({ d, t, onClick }: { d: RecentDevis; t: any; onClick: () => vo
   return (
     <div
       onClick={onClick}
-      style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 12px", borderRadius: "8px", cursor: "pointer", transition: "background .12s" }}
+      style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 12px", borderRadius: "4px", cursor: "pointer", transition: "background .12s" }}
       onMouseEnter={e => (e.currentTarget.style.background = t.bg)}
       onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
     >
-      <div style={{ width: "30px", height: "30px", borderRadius: "50%", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 800, color: t.text, flexShrink: 0, letterSpacing: "0.04em" }}>
+      <div style={{ width: "30px", height: "30px", borderRadius: "4px%", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 800, color: t.text, flexShrink: 0, letterSpacing: "0.04em" }}>
         {initials}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -233,7 +233,7 @@ function MessageRow({ msg, t, onClick }: { msg: ContactMessage; t: any; onClick:
       onClick={onClick}
       style={{
         display: "flex", alignItems: "flex-start", gap: "10px",
-        padding: "9px 12px", borderRadius: "8px", cursor: "pointer",
+        padding: "9px 12px", borderRadius: "4px", cursor: "pointer",
         transition: "background .12s",
         background: msg.isRead ? "transparent" : `${t.text}06`,
       }}
@@ -331,12 +331,12 @@ export default function OverviewPage() {
       {/* ── ROW 1 · Catalogue stats ────────────────────────────────────────── */}
       <div style={{
         background: t.surface, border: `1px solid ${t.line}`,
-        borderRadius: "14px", padding: "20px 22px",
+        borderRadius: "4px", padding: "20px 22px",
         display: "flex", flexDirection: "column", gap: "4px",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "20px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: "160px" }}>
-            <div style={{ width: "40px", height: "40px", borderRadius: "10px", background: t.bg2, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <div style={{ width: "40px", height: "40px", borderRadius: "4px", background: t.bg2, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
               <Package size={18} color={t.muted} />
             </div>
             <div>
@@ -361,7 +361,7 @@ export default function OverviewPage() {
                 { icon: <XCircle size={13} />,     label: "Épuisés",         value: productStats.outOfStock,    accent: "#ef4444" },
                 { icon: <Layers2 size={13} />,     label: "Groupes variants", value: productStats.variantGroups, accent: "#8b5cf6" },
               ].map(m => (
-                <div key={m.label} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 14px", borderRadius: "10px", background: t.bg2, border: `1px solid ${t.line}` }}>
+                <div key={m.label} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 14px", borderRadius: "4px", background: t.bg2, border: `1px solid ${t.line}` }}>
                   <div style={{ color: m.accent }}>{m.icon}</div>
                   <div>
                     <div style={{ fontSize: "10px", color: t.muted, fontWeight: 500 }}>{m.label}</div>
@@ -388,7 +388,7 @@ export default function OverviewPage() {
         <div style={{
           width: "60%", flexShrink: 0,
           background: t.surface, border: `1px solid ${t.line}`,
-          borderRadius: "14px", padding: "20px 24px 16px",
+          borderRadius: "4px", padding: "20px 24px 16px",
         }}>
           <div style={{ marginBottom: "16px" }}>
             <p style={{ margin: 0, fontSize: "11px", color: t.muted, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>Nouveaux inscrits</p>
@@ -409,7 +409,7 @@ export default function OverviewPage() {
         <div style={{
           flex: 1,
           background: t.surface, border: `1px solid ${t.line}`,
-          borderRadius: "14px", overflow: "hidden",
+          borderRadius: "4px", overflow: "hidden",
           display: "flex", flexDirection: "column", minWidth: 0,
         }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 12px", borderBottom: `1px solid ${t.line}` }}>
@@ -419,7 +419,7 @@ export default function OverviewPage() {
             </div>
             <button
               onClick={() => navigate("/devis")}
-              style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "6px", transition: "all .12s" }}
+              style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "4px", transition: "all .12s" }}
               onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
               onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
             >
@@ -448,7 +448,7 @@ export default function OverviewPage() {
       {/* ── ROW 3 · Latest messages (full width) ──────────────────────────── */}
       <div style={{
         background: t.surface, border: `1px solid ${t.line}`,
-        borderRadius: "14px", overflow: "hidden",
+        borderRadius: "4px", overflow: "hidden",
       }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 12px", borderBottom: `1px solid ${t.line}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -458,7 +458,7 @@ export default function OverviewPage() {
           </div>
           <button
             onClick={() => navigate("/contact")}
-            style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "6px", transition: "all .12s" }}
+            style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "4px", transition: "all .12s" }}
             onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
             onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
           >

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
@@ -19,54 +19,55 @@ import {
   Layers2,
   Mail,
   ImageIcon,
+  Newspaper,
+  Menu,
+  X,
+  TicketPercent,
 } from "lucide-react";
 
-export type NavKey = "overview" | "users" | "products" | "devis" | "categories" | "variants" | "contact" | "inspiration";
+export type NavKey =
+  | "overview"
+  | "users"
+  | "products"
+  | "devis"
+  | "categories"
+  | "variants"
+  | "contact"
+  | "inspiration"
+  | "blog"
+  | "coupons";
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const SIDENAV: { key: NavKey; title: string; path: string; icon: React.ReactNode; badge?: string }[] = [
-  { key: "overview", title: "Tableau de bord", path: "/", icon: <LayoutDashboard size={16} /> },
-  { key: "users", title: "Utilisateurs", path: "/users", icon: <Users size={16} /> },
-  { key: "products", title: "Produits", path: "/products", icon: <Package size={16} /> },
-  { key: "categories", title: "Catégories", path: "/categories", icon: <Tag size={16} /> },
-  { key: "variants", title: "Variantes", path: "/variants", icon: <Layers2 size={16} /> },
-  { key: "devis", title: "Devis", path: "/devis", icon: <FileText size={16} /> },
-  { key: "contact", title: "Contact", path: "/contact", icon: <Mail size={16} /> },
-  { key: "inspiration", title: "Inspiration", path: "/inspiration", icon: <ImageIcon size={16} /> },
+export const SIDENAV: {
+  key: NavKey;
+  title: string;
+  path: string;
+  icon: React.ReactNode;
+  mobileIcon: React.ReactNode;
+}[] = [
+  { key: "overview",    title: "Tableau de bord",    path: "/",            icon: <LayoutDashboard size={15} />, mobileIcon: <LayoutDashboard size={20} /> },
+  { key: "users",       title: "Utilisateurs",        path: "/users",       icon: <Users size={15} />,           mobileIcon: <Users size={20} /> },
+  { key: "products",    title: "Produits",             path: "/products",    icon: <Package size={15} />,         mobileIcon: <Package size={20} /> },
+  { key: "categories",  title: "Catégories",           path: "/categories",  icon: <Tag size={15} />,             mobileIcon: <Tag size={20} /> },
+  { key: "variants",    title: "Variantes",            path: "/variants",    icon: <Layers2 size={15} />,         mobileIcon: <Layers2 size={20} /> },
+  { key: "coupons",     title: "Codes promo",          path: "/coupons",     icon: <TicketPercent size={15} />,   mobileIcon: <TicketPercent size={20} /> },
+  { key: "devis",       title: "Devis",                path: "/devis",       icon: <FileText size={15} />,        mobileIcon: <FileText size={20} /> },
+  { key: "contact",     title: "Contact",              path: "/contact",     icon: <Mail size={15} />,            mobileIcon: <Mail size={20} /> },
+  { key: "inspiration", title: "Projet & réalisation", path: "/inspiration", icon: <ImageIcon size={15} />,       mobileIcon: <ImageIcon size={20} /> },
+  { key: "blog",        title: "Blog",                 path: "/blog",        icon: <Newspaper size={15} />,       mobileIcon: <Newspaper size={20} /> },
 ];
 
-function ThemeToggle({ collapsed }: { collapsed: boolean }) {
-  const { theme, toggleTheme, t } = useTheme();
-  return (
-    <button
-      onClick={toggleTheme}
-      title="Changer le thème"
-      style={{
-        width: "100%", display: "flex", alignItems: "center", gap: "10px",
-        padding: collapsed ? "9px 0" : "9px 12px",
-        justifyContent: collapsed ? "center" : "flex-start",
-        background: "none", border: "none", borderRadius: "8px",
-        color: t.muted, cursor: "pointer",
-        transition: "background 0.15s, color 0.15s",
-      }}
-      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = t.bg2; (e.currentTarget as HTMLElement).style.color = t.text; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "none"; (e.currentTarget as HTMLElement).style.color = t.muted; }}
-    >
-      {theme === "dark" ? <Moon size={16} /> : <Sun size={16} />}
-      {!collapsed && (
-        <span style={{ fontSize: "13px", fontWeight: 500, whiteSpace: "nowrap" }}>
-          {theme === "dark" ? "Mode sombre" : "Mode clair"}
-        </span>
-      )}
-    </button>
-  );
-}
+/* Bottom tab bar: 4 primary items; rest accessible via drawer */
+const BOTTOM_TAB_KEYS: NavKey[] = ["overview", "products", "devis", "contact"];
 
-const TOPBAR_H = 56;
-const SIDEBAR_EXPANDED = 220;
-const SIDEBAR_COLLAPSED = 52;
+const NAV_GROUPS = [
+  { label: null,        keys: ["overview"] },
+  { label: "Catalogue", keys: ["products", "categories", "variants"] },
+  { label: "Gestion",   keys: ["users", "devis", "coupons", "contact"] },
+  { label: "Contenu",   keys: ["inspiration", "blog"] },
+];
 
-// AFTER
+/* ─── Desktop zoom helpers ─── */
 function getScaleAndSize() {
   const screenW = window.innerWidth;
   const screenH = window.innerHeight;
@@ -75,22 +76,386 @@ function getScaleAndSize() {
   return { scale, scaledH };
 }
 
+const SIDEBAR_EXPANDED  = 232;
+const SIDEBAR_COLLAPSED = 60;
+const MOBILE_BP         = 768;
+
+/* ─── Shared sidebar nav items ─── */
+function NavItems({
+  collapsed,
+  unreadCount,
+  onNavigate,
+  fontSize = 13,
+}: {
+  collapsed: boolean;
+  unreadCount: number;
+  onNavigate?: () => void;
+  fontSize?: number;
+}) {
+  const { t } = useTheme();
+  const navMap = Object.fromEntries(SIDENAV.map((n) => [n.key, n]));
+
+  return (
+    <>
+      {NAV_GROUPS.map((group, gi) => {
+        const items = group.keys.map((k) => navMap[k]).filter(Boolean);
+        return (
+          <div key={gi} style={{ marginBottom: "4px" }}>
+            {/* {!collapsed && group.label && (
+              <div style={{
+                fontSize: `${Math.round(fontSize * 0.77)}px`, fontWeight: 600, letterSpacing: "0.08em",
+                textTransform: "uppercase", color: t.muted,
+                padding: "10px 8px 4px", whiteSpace: "nowrap", opacity: 0.6,
+              }}>
+                {group.label}
+              </div>
+            )} */}
+            {collapsed && group.label && gi > 0 && (
+              <div style={{ height: "1px", background: t.line, margin: "8px 6px", opacity: 0.5 }} />
+            )}
+            {items.map(({ key, title, path, icon }) => {
+              const isContact = key === "contact";
+              const badge = isContact && unreadCount > 0 ? unreadCount : null;
+              return (
+                <NavLink
+                  key={key}
+                  to={path}
+                  end={path === "/"}
+                  className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
+                  style={({ isActive }) => ({
+                    padding: collapsed ? "9px 0" : `${fontSize >= 16 ? 11 : 8}px 10px`,
+                    justifyContent: collapsed ? "center" : "flex-start",
+                    gap: fontSize >= 16 ? "13px" : "10px",
+                    color: isActive ? t.text : t.muted,
+                    fontWeight: isActive ? 500 : 400,
+                    marginBottom: "1px",
+                  })}
+                  title={collapsed ? title : undefined}
+                  onClick={onNavigate}
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <span style={{
+                          position: "absolute", left: 0, top: "20%", bottom: "20%",
+                          width: "2.5px", borderRadius: "0 3px 3px 0",
+                          background: t.text, opacity: 0.85,
+                        }} />
+                      )}
+                      <span style={{ display: "flex", alignItems: "center", flexShrink: 0, position: "relative", opacity: isActive ? 1 : 0.65 }}>
+                        {icon}
+                        {badge && collapsed && (
+                          <span style={{
+                            position: "absolute", top: "-5px", right: "-6px",
+                            minWidth: "14px", height: "14px", borderRadius: "99px",
+                            background: "#ff3b30", color: "#fff",
+                            fontSize: "8px", fontWeight: 700,
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            padding: "0 3px",
+                          }}>
+                            {badge > 99 ? "99+" : badge}
+                          </span>
+                        )}
+                      </span>
+                      {!collapsed && (
+                        <>
+                          <span style={{ fontSize: `${fontSize}px`, whiteSpace: "nowrap", flex: 1, letterSpacing: "-0.01em" }}>
+                            {title}
+                          </span>
+                          {badge && (
+                            <span style={{
+                              minWidth: "18px", height: "18px", borderRadius: "99px",
+                              background: "#ff3b30", color: "#fff",
+                              fontSize: "9px", fontWeight: 700,
+                              display: "flex", alignItems: "center", justifyContent: "center",
+                              padding: "0 5px", flexShrink: 0,
+                            }}>
+                              {badge > 99 ? "99+" : badge}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/* ══════════════════════════════════════
+   MOBILE LAYOUT
+══════════════════════════════════════ */
+function MobileLayout({
+  user,
+  unreadCount,
+  logo,
+  initials,
+  handleLogout,
+}: {
+  user: { firstName: string; lastName: string };
+  unreadCount: number;
+  logo: string;
+  initials: string;
+  handleLogout: () => void;
+}) {
+  const { theme, t, toggleTheme } = useTheme();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const handle = (e: MouseEvent) => {
+      if (drawerRef.current && !drawerRef.current.contains(e.target as Node))
+        setDrawerOpen(false);
+    };
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [drawerOpen]);
+
+  useEffect(() => {
+    document.body.style.overflow = drawerOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [drawerOpen]);
+
+  const navMap = Object.fromEntries(SIDENAV.map((n) => [n.key, n]));
+  const tabItems = BOTTOM_TAB_KEYS.map((k) => navMap[k]).filter(Boolean);
+
+  return (
+    <div style={{
+      display: "flex", flexDirection: "column",
+      height: "100dvh", background: t.bg, color: t.text, overflow: "hidden",
+      fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
+    }}>
+
+      {/* ── Top bar ── */}
+      <header style={{
+        height: "64px", flexShrink: 0,
+        background: t.surface, borderBottom: `1px solid ${t.line}`,
+        display: "flex", alignItems: "center",
+        padding: "0 20px", gap: "14px",
+        position: "sticky", top: 0, zIndex: 50,
+      }}>
+        <img src={logo} alt="Logo" style={{ height: "24px", width: "auto", objectFit: "contain" }} />
+        <div style={{ flex: 1 }} />
+        <div style={{
+          width: "36px", height: "36px", borderRadius: "10px",
+          background: t.text, color: t.surface,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: "12px", fontWeight: 700, letterSpacing: "0.04em", flexShrink: 0,
+        }}>
+          {initials}
+        </div>
+        <button
+          onClick={() => setDrawerOpen(true)}
+          style={{
+            width: "40px", height: "40px", borderRadius: "10px",
+            background: "none", border: "none", cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            color: t.muted, WebkitTapHighlightColor: "transparent",
+          }}
+        >
+          <Menu size={22} />
+        </button>
+      </header>
+
+      {/* ── Page content ── */}
+      <main style={{ flex: 1, overflowY: "auto", padding: "20px 16px 80px" }}>
+        <Outlet />
+      </main>
+
+      {/* ── Bottom tab bar ── */}
+      <nav style={{
+        height: "72px", flexShrink: 0,
+        background: t.surface, borderTop: `1px solid ${t.line}`,
+        display: "flex", alignItems: "stretch",
+        position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 40,
+        paddingBottom: "env(safe-area-inset-bottom)",
+      }}>
+        {tabItems.map(({ key, path, title, mobileIcon }) => {
+          const isContact = key === "contact";
+          const badge = isContact && unreadCount > 0 ? unreadCount : null;
+          return (
+            <NavLink
+              key={key}
+              to={path}
+              end={path === "/"}
+              style={({ isActive }) => ({
+                flex: 1, display: "flex", flexDirection: "column",
+                alignItems: "center", justifyContent: "center", gap: "4px",
+                textDecoration: "none", position: "relative",
+                color: isActive ? t.text : t.muted,
+                opacity: isActive ? 1 : 0.45,
+                transition: "opacity 0.15s, color 0.15s",
+                WebkitTapHighlightColor: "transparent",
+              })}
+            >
+              <span style={{ position: "relative", display: "flex" }}>
+                {mobileIcon}
+                {badge && (
+                  <span style={{
+                    position: "absolute", top: "-4px", right: "-6px",
+                    minWidth: "16px", height: "16px", borderRadius: "99px",
+                    background: "#ff3b30", color: "#fff",
+                    fontSize: "9px", fontWeight: 700,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    padding: "0 3px",
+                  }}>
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                )}
+              </span>
+              <span style={{ fontSize: "11px", fontWeight: 500, letterSpacing: "0.01em", whiteSpace: "nowrap" }}>
+                {title}
+              </span>
+            </NavLink>
+          );
+        })}
+
+        {/* More button */}
+        <button
+          onClick={() => setDrawerOpen(true)}
+          style={{
+            flex: 1, display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", gap: "4px",
+            background: "none", border: "none", cursor: "pointer",
+            color: t.muted, opacity: 0.45,
+            WebkitTapHighlightColor: "transparent",
+          }}
+        >
+          <Menu size={22} />
+          <span style={{ fontSize: "11px", fontWeight: 500, letterSpacing: "0.01em" }}>Plus</span>
+        </button>
+      </nav>
+
+      {/* ── Backdrop ── */}
+      <div
+        onClick={() => setDrawerOpen(false)}
+        style={{
+          position: "fixed", inset: 0, zIndex: 60,
+          background: "rgba(0,0,0,0.32)",
+          backdropFilter: "blur(3px)",
+          WebkitBackdropFilter: "blur(3px)",
+          opacity: drawerOpen ? 1 : 0,
+          pointerEvents: drawerOpen ? "auto" : "none",
+          transition: "opacity 0.25s ease",
+        }}
+      />
+
+      {/* ── Drawer ── */}
+      <div
+        ref={drawerRef}
+        style={{
+          position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 70,
+          width: "88vw", maxWidth: "360px",
+          background: t.surface, borderLeft: `1px solid ${t.line}`,
+          display: "flex", flexDirection: "column",
+          transform: drawerOpen ? "translateX(0)" : "translateX(105%)",
+          transition: "transform 0.28s cubic-bezier(0.4,0,0.2,1)",
+          boxShadow: "-24px 0 64px rgba(0,0,0,0.14)",
+        }}
+      >
+        {/* Drawer header */}
+        <div style={{
+          height: "72px", display: "flex", alignItems: "center",
+          padding: "0 20px", borderBottom: `1px solid ${t.line}`,
+          flexShrink: 0, gap: "14px",
+        }}>
+          <div style={{
+            width: "40px", height: "40px", borderRadius: "10px",
+            background: t.text, color: t.surface,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: "13px", fontWeight: 700, flexShrink: 0,
+          }}>
+            {initials}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: "15px", fontWeight: 600, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {user.firstName} {user.lastName}
+            </div>
+            <div style={{ fontSize: "11px", color: t.muted, letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 500, opacity: 0.7 }}>
+              Admin
+            </div>
+          </div>
+          <button
+            onClick={() => setDrawerOpen(false)}
+            style={{
+              width: "34px", height: "34px", borderRadius: "9px",
+              background: t.bg2, border: "none", cursor: "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: t.muted, flexShrink: 0,
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Drawer nav */}
+        <nav style={{ flex: 1, overflowY: "auto", padding: "12px 12px" }}>
+          <NavItems collapsed={false} unreadCount={unreadCount} onNavigate={() => setDrawerOpen(false)} fontSize={16} />
+        </nav>
+
+        {/* Drawer bottom */}
+        <div style={{ borderTop: `1px solid ${t.line}`, padding: "12px", display: "flex", flexDirection: "column", gap: "2px", flexShrink: 0 }}>
+          <button
+            onClick={toggleTheme}
+            style={{
+              width: "100%", padding: "12px 12px", gap: "12px",
+              display: "flex", alignItems: "center",
+              background: "none", border: "none", borderRadius: "10px",
+              color: t.muted, cursor: "pointer", opacity: 0.75,
+              fontSize: "15px",
+            }}
+          >
+            {theme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
+            <span>{theme === "dark" ? "Mode sombre" : "Mode clair"}</span>
+          </button>
+          <button
+            onClick={handleLogout}
+            style={{
+              width: "100%", padding: "12px 12px", gap: "12px",
+              display: "flex", alignItems: "center",
+              background: "none", border: "none", borderRadius: "10px",
+              color: "#ff3b30", cursor: "pointer", fontSize: "15px",
+            }}
+          >
+            <LogOut size={18} />
+            <span>Déconnexion</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════
+   MAIN EXPORT
+══════════════════════════════════════ */
 export default function AdminLayout() {
-  const { theme, t } = useTheme();
+  const { theme, t, toggleTheme } = useTheme();
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < MOBILE_BP);
   const [{ scale, scaledH }, setScaleInfo] = useState(getScaleAndSize);
 
   useEffect(() => {
-    const handleResize = () => setScaleInfo(getScaleAndSize());
+    const handleResize = () => {
+      setScaleInfo(getScaleAndSize());
+      setIsMobile(window.innerWidth < MOBILE_BP);
+    };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   useEffect(() => {
-    if (!loading && (!user || user.role !== "admin")) navigate("/login", { replace: true });
+    if (!loading && (!user || user.role !== "admin"))
+      navigate("/login", { replace: true });
   }, [user, loading, navigate]);
 
   useEffect(() => {
@@ -98,8 +463,8 @@ export default function AdminLayout() {
     const fetch = () =>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       api.get<any>("/api/contact/unread-count")
-        .then(res => setUnreadCount(res.data?.count ?? 0))
-        .catch(() => { });
+        .then((res) => setUnreadCount(res.data?.count ?? 0))
+        .catch(() => {});
     fetch();
     const interval = setInterval(fetch, 60_000);
     return () => clearInterval(interval);
@@ -109,244 +474,159 @@ export default function AdminLayout() {
 
   const logo = theme === "dark" ? logoDark : logoLight;
   const initials = `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
-  const sideW = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
 
   async function handleLogout() {
     await logout();
     navigate("/login");
   }
 
+  /* ── Mobile branch ── */
+  if (isMobile) {
+    return (
+      <>
+        <style>{`
+          html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: ${t.bg}; overflow: hidden; }
+          * { box-sizing: border-box; }
+          .nav-item {
+            text-decoration: none; display: flex; align-items: center;
+            border-radius: 10px; transition: background 0.15s, color 0.15s;
+            position: relative; -webkit-tap-highlight-color: transparent;
+          }
+          .nav-item:hover, .nav-item.active { background: ${t.bg2}; color: ${t.text} !important; }
+          .nav-item span[style*="font-size: 13px"],
+          .nav-item span[style*="fontSize"] { font-size: 16px !important; }
+        `}</style>
+        <MobileLayout
+          user={user}
+          unreadCount={unreadCount}
+          logo={logo}
+          initials={initials}
+          handleLogout={handleLogout}
+        />
+      </>
+    );
+  }
+
+  /* ── Desktop branch ── */
+  const sideW = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
+
   return (
     <>
       <style>{`
         html, body {
-          overflow: hidden;
-          margin: 0;
-          padding: 0;
-          width: 100%;
-          height: 100%;
+          overflow: hidden; margin: 0; padding: 0; width: 100%; height: 100%;
           background: ${t.bg};
+          font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
         }
         * { box-sizing: border-box; }
-        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: ${t.line}; border-radius: 99px; }
-        .admin-navlink {
-          text-decoration: none;
-          display: flex;
-          align-items: center;
-          border-radius: 7px;
-          transition: background 0.12s, color 0.12s;
+        ::-webkit-scrollbar-thumb:hover { background: ${t.muted}44; }
+        .nav-item {
+          text-decoration: none; display: flex; align-items: center;
+          border-radius: 8px; transition: background 0.15s, color 0.15s;
+          position: relative; -webkit-tap-highlight-color: transparent;
         }
-        .admin-navlink:hover {
-          background: ${t.bg2};
-          color: ${t.text} !important;
+        .nav-item:hover { background: ${t.bg2}; }
+        .nav-item.active { background: ${t.bg2}; color: ${t.text} !important; }
+        .icon-btn {
+          background: none; border: none; cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
+          border-radius: 8px; transition: background 0.15s, color 0.15s, opacity 0.15s;
         }
+        .icon-btn:hover { background: ${t.bg2}; opacity: 1 !important; }
       `}</style>
 
-      <div
-        style={{
-          width: "1440px",
-          height: `${scaledH}px`,
-          background: t.bg,
-          color: t.text,
-          display: "flex",
-          flexDirection: "column",
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
-          overflow: "hidden",
-        }}
-      >
+      <div style={{
+        width: "1440px", height: `${scaledH}px`,
+        background: t.bg, color: t.text, display: "flex",
+        transform: `scale(${scale})`, transformOrigin: "top left",
+        overflow: "hidden",
+        fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
+      }}>
 
-        {/* ── Top bar ── */}
-        <header style={{
-          height: `${TOPBAR_H}px`,
-          background: t.surface,
-          borderBottom: `1px solid ${t.line}`,
-          display: "flex", alignItems: "center",
-          padding: "0 24px", gap: "16px",
-          position: "sticky", top: 0, zIndex: 50, flexShrink: 0,
+        {/* ─── Sidebar ─── */}
+        <aside style={{
+          width: `${sideW}px`, flexShrink: 0, height: `${scaledH}px`,
+          background: t.surface, borderRight: `1px solid ${t.line}`,
+          display: "flex", flexDirection: "column",
+          transition: "width 0.22s cubic-bezier(0.4,0,0.2,1)",
+          overflow: "hidden", position: "relative", zIndex: 10,
         }}>
-          <img src={logo} alt="Logo" style={{ height: "20px", width: "auto", objectFit: "contain", flexShrink: 0 }} />
-          <div style={{ width: "1px", height: "16px", background: t.line, flexShrink: 0 }} />
-          <div style={{ flex: 1 }} />
 
-          {/* ── User block ── */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
-            <div style={{ textAlign: "right", lineHeight: 1.4 }}>
-              <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap" }}>
-                {user.firstName} {user.lastName}
-              </div>
-              <div style={{
-                fontSize: "10px", fontWeight: 500, color: t.muted,
-                letterSpacing: "0.08em", textTransform: "uppercase",
-              }}>
-                Administrateur
-              </div>
-            </div>
-            <div style={{ width: "1px", height: "24px", background: t.line, flexShrink: 0 }} />
-            <div style={{
-              width: "32px", height: "32px", borderRadius: "8px",
-              background: t.text, display: "flex", alignItems: "center",
-              justifyContent: "center", fontSize: "11px", fontWeight: 700,
-              color: t.surface, letterSpacing: "0.06em", flexShrink: 0,
-            }}>
-              {initials}
-            </div>
-          </div>
-        </header>
-
-        {/* ── Body ── */}
-        <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-
-          {/* Sidebar */}
-          <aside style={{
-            width: `${sideW}px`, flexShrink: 0,
-            background: t.surface, borderRight: `1px solid ${t.line}`,
-            display: "flex", flexDirection: "column",
-            position: "sticky", top: `${TOPBAR_H}px`,
-            height: `${scaledH - TOPBAR_H}px`,
-            transition: "width 0.2s cubic-bezier(0.4,0,0.2,1)",
-            overflow: "hidden",
+          {/* Logo */}
+          <div style={{
+            height: "64px", display: "flex", alignItems: "center",
+            padding: collapsed ? "0" : "0 20px",
+            justifyContent: collapsed ? "center" : "flex-start",
+            borderBottom: `1px solid ${t.line}`, flexShrink: 0, gap: "10px",
           }}>
+            <img src={logo} alt="Logo" style={{ height: "18px", width: "auto", objectFit: "contain", flexShrink: 0, opacity: 0.9 }} />
+            {!collapsed && <div style={{ width: "1px", height: "14px", background: t.line, flexShrink: 0 }} />}
+            {!collapsed && (
+              <span style={{ fontSize: "11px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted, whiteSpace: "nowrap" }}>
+                Admin
+              </span>
+            )}
+          </div>
 
-            {/* Collapse toggle */}
-            <div style={{
-              display: "flex", justifyContent: collapsed ? "center" : "flex-end",
-              padding: "10px 8px 4px", flexShrink: 0,
-            }}>
-              <button
-                onClick={() => setCollapsed(c => !c)}
-                title={collapsed ? "Agrandir" : "Réduire"}
-                style={{
-                  width: "22px", height: "22px", borderRadius: "6px",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  background: "none", border: `1px solid ${t.line}`,
-                  color: t.muted, cursor: "pointer",
-                  transition: "background 0.12s, color 0.12s",
-                }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = t.bg2; (e.currentTarget as HTMLElement).style.color = t.text; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "none"; (e.currentTarget as HTMLElement).style.color = t.muted; }}
-              >
-                {collapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
-              </button>
-            </div>
+          {/* Nav */}
+          <nav style={{ flex: 1, overflowY: "auto", overflowX: "hidden", padding: "12px 10px", display: "flex", flexDirection: "column", gap: "2px" }}>
+            <NavItems collapsed={collapsed} unreadCount={unreadCount} />
+          </nav>
 
-            {/* Nav */}
-            <nav style={{
-              flex: 1, padding: "6px 8px 0",
-              display: "flex", flexDirection: "column", gap: "1px",
-              overflowY: "auto", overflowX: "hidden",
-            }}>
-              {SIDENAV.map(({ key, title, path, icon }) => {
-                const isContact = key === "contact";
-                const badge = isContact && unreadCount > 0 ? unreadCount : null;
+          {/* Bottom */}
+          <div style={{ borderTop: `1px solid ${t.line}`, padding: "10px", display: "flex", flexDirection: "column", gap: "2px", flexShrink: 0 }}>
 
-                return (
-                  <NavLink
-                    key={key}
-                    to={path}
-                    end={path === "/"}
-                    className="admin-navlink"
-                    style={({ isActive }) => ({
-                      padding: collapsed ? "8px 0" : "8px 10px",
-                      justifyContent: collapsed ? "center" : "flex-start",
-                      gap: "9px",
-                      color: isActive ? t.text : t.muted,
-                      background: isActive ? t.bg2 : "transparent",
-                      fontWeight: isActive ? 600 : 400,
-                      position: "relative",
-                    })}
-                    title={collapsed ? title : undefined}
-                  >
-                    {({ isActive }) => (
-                      <>
-                        {isActive && (
-                          <span style={{
-                            position: "absolute", left: 0, top: "18%", bottom: "18%",
-                            width: "2px", borderRadius: "0 2px 2px 0", background: t.text,
-                          }} />
-                        )}
+            {!collapsed ? (
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "8px", marginBottom: "4px" }}>
+                <div style={{ width: "30px", height: "30px", borderRadius: "8px", background: t.text, color: t.surface, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, letterSpacing: "0.04em", flexShrink: 0 }}>
+                  {initials}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: "12.5px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {user.firstName} {user.lastName}
+                  </div>
+                  <div style={{ fontSize: "10px", color: t.muted, letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 500, opacity: 0.7 }}>
+                    Admin
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: "4px", padding: "4px 0" }}>
+                <div style={{ width: "30px", height: "30px", borderRadius: "8px", background: t.text, color: t.surface, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, flexShrink: 0 }}>
+                  {initials}
+                </div>
+              </div>
+            )}
 
-                        <span style={{ display: "flex", alignItems: "center", flexShrink: 0, position: "relative" }}>
-                          {icon}
-                          {badge && collapsed && (
-                            <span style={{
-                              position: "absolute", top: "-5px", right: "-6px",
-                              minWidth: "14px", height: "14px", borderRadius: "99px",
-                              background: "#e53535", color: "#fff",
-                              fontSize: "8px", fontWeight: 700,
-                              display: "flex", alignItems: "center", justifyContent: "center",
-                              padding: "0 3px", lineHeight: 1,
-                            }}>
-                              {badge > 99 ? "99+" : badge}
-                            </span>
-                          )}
-                        </span>
+            <button className="icon-btn" onClick={toggleTheme}
+              style={{ width: "100%", padding: collapsed ? "8px 0" : "7px 10px", justifyContent: collapsed ? "center" : "flex-start", gap: "9px", color: t.muted, opacity: 0.75 }}>
+              {theme === "dark" ? <Moon size={15} /> : <Sun size={15} />}
+              {!collapsed && <span style={{ fontSize: "13px", fontWeight: 400 }}>{theme === "dark" ? "Mode sombre" : "Mode clair"}</span>}
+            </button>
 
-                        {!collapsed && (
-                          <>
-                            <span style={{ fontSize: "13px", whiteSpace: "nowrap", flex: 1 }}>{title}</span>
-                            {badge && (
-                              <span style={{
-                                minWidth: "18px", height: "18px", borderRadius: "99px",
-                                background: "#e53535", color: "#fff",
-                                fontSize: "9px", fontWeight: 700,
-                                display: "flex", alignItems: "center", justifyContent: "center",
-                                padding: "0 5px", lineHeight: 1, flexShrink: 0,
-                              }}>
-                                {badge > 99 ? "99+" : badge}
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </nav>
+            <button className="icon-btn" onClick={handleLogout}
+              style={{ width: "100%", padding: collapsed ? "8px 0" : "7px 10px", justifyContent: collapsed ? "center" : "flex-start", gap: "9px", color: t.muted, opacity: 0.75 }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "rgba(255,59,48,0.08)"; (e.currentTarget as HTMLElement).style.color = "#ff3b30"; (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = ""; (e.currentTarget as HTMLElement).style.color = t.muted; (e.currentTarget as HTMLElement).style.opacity = "0.75"; }}>
+              <LogOut size={15} />
+              {!collapsed && <span style={{ fontSize: "13px", fontWeight: 400 }}>Déconnexion</span>}
+            </button>
 
-            {/* Bottom */}
-            <div style={{
-              padding: "8px", borderTop: `1px solid ${t.line}`,
-              display: "flex", flexDirection: "column", gap: "1px", flexShrink: 0,
-            }}>
-              <ThemeToggle collapsed={collapsed} />
-              <button
-                onClick={handleLogout}
-                title="Déconnexion"
-                style={{
-                  width: "100%", display: "flex", alignItems: "center", gap: "9px",
-                  padding: collapsed ? "8px 0" : "8px 10px",
-                  justifyContent: collapsed ? "center" : "flex-start",
-                  background: "none", border: "none", borderRadius: "7px",
-                  color: t.muted, cursor: "pointer",
-                  transition: "background 0.15s, color 0.15s",
-                }}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLElement).style.background = "rgba(220,38,38,0.07)";
-                  (e.currentTarget as HTMLElement).style.color = "#dc2626";
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.background = "none";
-                  (e.currentTarget as HTMLElement).style.color = t.muted;
-                }}
-              >
-                <LogOut size={15} />
-                {!collapsed && (
-                  <span style={{ fontSize: "13px", fontWeight: 400, whiteSpace: "nowrap" }}>
-                    Déconnexion
-                  </span>
-                )}
-              </button>
-            </div>
-          </aside>
+            <button className="icon-btn" onClick={() => setCollapsed((c) => !c)}
+              style={{ width: "100%", padding: collapsed ? "8px 0" : "7px 10px", justifyContent: collapsed ? "center" : "flex-start", gap: "9px", color: t.muted, opacity: 0.75 }}>
+              {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+              {!collapsed && <span style={{ fontSize: "13px", fontWeight: 400 }}>Réduire</span>}
+            </button>
+          </div>
+        </aside>
 
-          {/* Page content */}
-          <main style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "28px 32px" }}>
-            <Outlet />
-          </main>
-        </div>
+        {/* ─── Main ─── */}
+        <main style={{ flex: 1, minWidth: 0, height: `${scaledH}px`, overflowY: "auto", background: t.bg, padding: "36px 40px" }}>
+          <Outlet />
+        </main>
       </div>
     </>
   );

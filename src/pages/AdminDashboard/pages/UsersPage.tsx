@@ -44,7 +44,7 @@ function Badge({ role, blocked }: { role: string; blocked: boolean }) {
     return (
         <span style={{
             display: "inline-flex", alignItems: "center",
-            height: "20px", padding: "0 8px", borderRadius: "5px",
+            height: "20px", padding: "0 8px", borderRadius: "4px",
             fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em",
             textTransform: "uppercase", whiteSpace: "nowrap",
             background: styles.bg, color: styles.color, border: `1px solid ${styles.border}`,
@@ -60,7 +60,7 @@ function Avatar({ firstName, lastName }: { firstName: string; lastName: string }
     const initials = `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase();
     return (
         <div style={{
-            width: "30px", height: "30px", borderRadius: "8px",
+            width: "30px", height: "30px", borderRadius: "4px",
             background: t.bg2, border: `1px solid ${t.line}`,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: "10px", fontWeight: 700, color: t.muted,
@@ -95,13 +95,13 @@ function ConfirmRow({ action, user, onConfirm, onCancel, busy, t }: {
         }}>
             <span style={{ fontSize: "12px", color: accentClr, fontWeight: 500 }}>{message}</span>
             <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
-                <button onClick={onCancel} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "7px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}
+                <button onClick={onCancel} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}
                     onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg2}
                     onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = t.surface}
                 >
                     <X size={12} /> Annuler
                 </button>
-                <button onClick={onConfirm} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "7px", border: `1px solid ${accentBdr}`, background: accentClr, color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer",  opacity: busy ? 0.6 : 1 }}>
+                <button onClick={onConfirm} disabled={busy} style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${accentBdr}`, background: accentClr, color: "#fff", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer",  opacity: busy ? 0.6 : 1 }}>
                     <Check size={12} />
                     {action === "delete" ? "Supprimer" : action === "block" ? "Bloquer" : "Débloquer"}
                 </button>
@@ -118,7 +118,7 @@ function ActionBtn({ children, title, onClick, disabled, t, variant }: {
     const danger = variant === "danger";
     return (
         <button onClick={onClick} disabled={disabled} title={title} style={{
-            width: "28px", height: "28px", borderRadius: "7px",
+            width: "28px", height: "28px", borderRadius: "4px",
             border: `1px solid ${danger ? "#fecaca" : t.line}`,
             background: "transparent", color: danger ? "#dc2626" : t.muted,
             cursor: disabled ? "not-allowed" : "pointer",
@@ -142,7 +142,7 @@ function PageBtn({ label, disabled, active = false, onClick, t }: {
         <button disabled={disabled} onClick={onClick} style={{
             height: "28px", minWidth: "28px", padding: "0 8px",
             fontSize: "12px", fontWeight: active ? 600 : 400,
-            border: `1px solid ${active ? t.text : t.line}`, borderRadius: "7px",
+            border: `1px solid ${active ? t.text : t.line}`, borderRadius: "4px",
             background: active ? t.text : "transparent",
             color: active ? t.surface : disabled ? t.muted : t.text,
             cursor: disabled ? "not-allowed" : "pointer", 
@@ -246,13 +246,13 @@ export default function UsersPage() {
                         value={inputVal} onChange={e => handleSearchChange(e.target.value)}
                         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                         placeholder="Rechercher…"
-                        style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "240px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "8px", outline: "none",  transition: "border-color 0.15s" }}
+                        style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "240px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "4px", outline: "none",  transition: "border-color 0.15s" }}
                     />
                 </div>
             </div>
 
             {/* Table */}
-            <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", overflow: "hidden" }}>
+            <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
 
                 {/* Header row */}
                 <div style={{ display: "grid", gridTemplateColumns: COLS, padding: "0 20px", height: "36px", alignItems: "center", gap: "10px", borderBottom: `1px solid ${t.line}`, background: t.bg }}>

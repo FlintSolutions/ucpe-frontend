@@ -46,7 +46,7 @@ function DepthBadge({ depth, t }: { depth: number; t: ReturnType<typeof useTheme
   return (
     <span style={{
       display: "inline-flex", alignItems: "center", gap: "4px",
-      height: "20px", padding: "0 8px", borderRadius: "5px",
+      height: "20px", padding: "0 8px", borderRadius: "4px",
       fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em",
       textTransform: "uppercase", whiteSpace: "nowrap",
       background: c.bg, color: c.color, border: `1px solid ${c.border}`,
@@ -102,7 +102,7 @@ function CategoryImageCell({ node, t, onImageChange, size = 36 }: {
       <div
         onClick={() => !busy && fileRef.current?.click()}
         style={{
-          width: `${size}px`, height: `${size}px`, borderRadius: "8px",
+          width: `${size}px`, height: `${size}px`, borderRadius: "4px",
           border: `1px solid ${hovered && !busy ? t.text : t.line}`,
           overflow: "hidden", flexShrink: 0,
           cursor: busy ? "not-allowed" : "pointer",
@@ -127,7 +127,7 @@ function CategoryImageCell({ node, t, onImageChange, size = 36 }: {
       </div>
       {hasImg && hovered && !busy && (
         <button onClick={handleRemove} title="Supprimer l'image" style={{
-          marginLeft: "4px", width: "22px", height: "22px", borderRadius: "6px",
+          marginLeft: "4px", width: "22px", height: "22px", borderRadius: "4px",
           border: "1px solid #fecaca", background: "transparent",
           color: "#dc2626", cursor: "pointer",
           display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
@@ -175,7 +175,7 @@ function DescriptionCell({ node, t, onSaved }: {
             flex: 1, height: "28px", padding: "0 8px",
             fontSize: "12px", color: t.text,
             background: t.surface, border: `1px solid ${t.line}`,
-            borderRadius: "6px", outline: "none", fontFamily: "inherit",
+            borderRadius: "4px", outline: "none", fontFamily: "inherit",
           }}
         />
         <button onClick={cancel} disabled={busy} style={{ ...iconBtnStyle(t), color: t.muted }}><X size={11} /></button>
@@ -193,7 +193,7 @@ function DescriptionCell({ node, t, onSaved }: {
       onClick={() => setEditing(true)}
       style={{
         display: "flex", alignItems: "flex-start", gap: "6px",
-        cursor: "pointer", padding: "4px 6px", borderRadius: "6px",
+        cursor: "pointer", padding: "4px 6px", borderRadius: "4px",
         minHeight: "28px",
         background: hovered ? t.bg2 : "transparent",
         transition: "background 0.12s",
@@ -223,7 +223,7 @@ function DescriptionCell({ node, t, onSaved }: {
 
 function iconBtnStyle(t: ReturnType<typeof useTheme>["t"]): React.CSSProperties {
   return {
-    width: "24px", height: "24px", borderRadius: "6px",
+    width: "24px", height: "24px", borderRadius: "4px",
     border: `1px solid ${t.line}`, background: t.surface,
     color: t.text, cursor: "pointer", flexShrink: 0,
     display: "flex", alignItems: "center", justifyContent: "center",
@@ -243,7 +243,7 @@ function EditRow({ initial, onSave, onCancel, busy, t }: {
     }}>
       <input autoFocus value={val} onChange={e => setVal(e.target.value)}
         onKeyDown={e => { if (e.key === "Enter" && val.trim()) onSave(val.trim()); if (e.key === "Escape") onCancel(); }}
-        style={{ flex: 1, height: "32px", padding: "0 10px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "8px", outline: "none" }}
+        style={{ flex: 1, height: "32px", padding: "0 10px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", outline: "none" }}
       />
       <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /> Annuler</button>
       <button onClick={() => val.trim() && onSave(val.trim())} disabled={busy || !val.trim()} style={confirmBtnStyle(busy || !val.trim(), t)}>
@@ -268,7 +268,7 @@ function ConfirmRow({ name, onConfirm, onCancel, busy, t }: {
       <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
         <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /> Annuler</button>
         <button onClick={onConfirm} disabled={busy} style={{
-          display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "7px",
+          display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "4px",
           border: "1px solid #fecaca", background: "#dc2626", color: "#fff",
           fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1,
         }}>
@@ -297,7 +297,7 @@ function AddChildRow({ parentId, depth, onSave, onCancel, busy, t }: {
       <input autoFocus value={val} placeholder={`Nom de la ${cfg.label.toLowerCase()}…`}
         onChange={e => setVal(e.target.value)}
         onKeyDown={e => { if (e.key === "Enter" && val.trim()) onSave(val.trim(), parentId); if (e.key === "Escape") onCancel(); }}
-        style={{ flex: 1, height: "32px", padding: "0 10px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "8px", outline: "none" }}
+        style={{ flex: 1, height: "32px", padding: "0 10px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", outline: "none" }}
       />
       <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /></button>
       <button onClick={() => val.trim() && onSave(val.trim(), parentId)} disabled={busy || !val.trim()} style={confirmBtnStyle(busy || !val.trim(), t)}>
@@ -412,7 +412,7 @@ function AddRootForm({ onSave, onCancel, busy, t }: {
       <input autoFocus value={val} placeholder="Nom de la nouvelle catégorie…"
         onChange={e => setVal(e.target.value)}
         onKeyDown={e => { if (e.key === "Enter" && val.trim()) onSave(val.trim()); if (e.key === "Escape") onCancel(); }}
-        style={{ flex: 1, height: "34px", padding: "0 10px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "8px", outline: "none" }}
+        style={{ flex: 1, height: "34px", padding: "0 10px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", outline: "none" }}
       />
       <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /> Annuler</button>
       <button onClick={() => val.trim() && onSave(val.trim())} disabled={busy || !val.trim()} style={confirmBtnStyle(busy || !val.trim(), t)}>
@@ -518,7 +518,7 @@ export default function CategoriesPage() {
         </div>
         <button
           onClick={() => setShowAddRoot(v => !v)}
-          style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "13px", fontWeight: 500, cursor: "pointer", flexShrink: 0 }}
+          style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "13px", fontWeight: 500, cursor: "pointer", flexShrink: 0 }}
           onMouseEnter={e => (e.currentTarget as HTMLElement).style.opacity = "0.85"}
           onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity = "1"}
         >
@@ -526,7 +526,7 @@ export default function CategoriesPage() {
         </button>
       </div>
 
-      <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", overflow: "hidden" }}>
+      <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
 
         {/* Column headers — match ROOT_GRID */}
         <div style={{
@@ -609,7 +609,7 @@ function ActionBtn({ children, title, onClick, disabled, t, variant }: {
   const danger = variant === "danger";
   return (
     <button onClick={onClick} disabled={disabled} title={title} style={{
-      width: "28px", height: "28px", borderRadius: "7px",
+      width: "28px", height: "28px", borderRadius: "4px",
       border: `1px solid ${danger ? "#fecaca" : t.line}`, background: "transparent",
       color: danger ? "#dc2626" : t.muted,
       cursor: disabled ? "not-allowed" : "pointer",
@@ -625,9 +625,9 @@ function ActionBtn({ children, title, onClick, disabled, t, variant }: {
 }
 
 function cancelBtnStyle(t: ReturnType<typeof useTheme>["t"]): React.CSSProperties {
-  return { display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "7px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", fontWeight: 500, cursor: "pointer" };
+  return { display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", fontWeight: 500, cursor: "pointer" };
 }
 
 function confirmBtnStyle(disabled: boolean, t: ReturnType<typeof useTheme>["t"]): React.CSSProperties {
-  return { display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "7px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.45 : 1 };
+  return { display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.45 : 1 };
 }

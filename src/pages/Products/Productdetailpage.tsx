@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../../services/api";
@@ -7,7 +8,7 @@ import { useTheme } from "../../context/ThemeContext";
 import {
     ChevronLeft, ChevronRight, Heart, ShoppingCart,
     Package, Check, Share2, Tag, Layers,
-    ZoomIn, X, ChevronDown,
+    X, ChevronDown, FileText,
 } from "lucide-react";
 import { CartToast, useCartToast } from "../../services/useCartToast";
 
@@ -30,7 +31,6 @@ function useZoom() {
         return () => window.removeEventListener("resize", update);
     }, []);
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (isMobile) { setScaledHeight(undefined); return; }
         const el = innerRef.current; if (!el) return;
         const ro = new ResizeObserver(() => setScaledHeight(el.scrollHeight * zoom));
@@ -55,11 +55,10 @@ function useWishlist(productId: number | null) {
     const navigate = useNavigate();
     const [wished, setWished] = useState(false);
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (!user || !productId) { setWished(false); return; }
         api.get<{ success: boolean; data: { products: { id: number }[] } }>("/api/wishlists/me")
             .then(res => setWished((res.data?.products ?? []).map((p: { id: number }) => p.id).includes(productId)))
-            .catch(() => { });
+            .catch(() => {});
     }, [user, productId]);
     function toggle() {
         if (!productId) return;
@@ -76,11 +75,10 @@ function useWishlistMulti() {
     const navigate = useNavigate();
     const [wishedIds, setWishedIds] = useState<Set<number>>(new Set());
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (!user) { setWishedIds(new Set()); return; }
         api.get<{ success: boolean; data: { products: { id: number }[] } }>("/api/wishlists/me")
             .then(res => setWishedIds(new Set((res.data?.products ?? []).map((p: { id: number }) => p.id))))
-            .catch(() => { });
+            .catch(() => {});
     }, [user]);
     function toggle(productId: number) {
         if (!user) { navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
@@ -98,6 +96,7 @@ interface Product {
     id: number; title: string; slug: string; reference: string | null;
     price: number | null; originalPrice: number | null; discountPercent: number;
     images: string[]; variantImages: string[]; inStock: boolean;
+    isForSell: boolean; ficheTechnique: string | null;
     category: CategoryNode | null; description: string | null;
     dimensions: Record<string, unknown> | null;
     isInVariant: boolean; variantId: string | null;
@@ -129,12 +128,14 @@ function PriceFull({ p }: { p: number | null }) {
 function normalise(raw: any): Product {
     return {
         ...raw,
-        price: raw.price != null ? parseFloat(String(raw.price)) : null,
-        originalPrice: raw.originalPrice != null ? parseFloat(String(raw.originalPrice)) : null,
+        price:           raw.price != null ? parseFloat(String(raw.price)) : null,
+        originalPrice:   raw.originalPrice != null ? parseFloat(String(raw.originalPrice)) : null,
         discountPercent: parseInt(String(raw.discountPercent ?? 0), 10),
-        images: Array.isArray(raw.images) ? raw.images : typeof raw.images === "string" ? (() => { try { return JSON.parse(raw.images); } catch { return []; } })() : [],
-        variantImages: Array.isArray(raw.variantImages) ? raw.variantImages : [],
-        inStock: Boolean(Number(raw.inStock)),
+        images:          Array.isArray(raw.images) ? raw.images : typeof raw.images === "string" ? (() => { try { return JSON.parse(raw.images); } catch { return []; } })() : [],
+        variantImages:   Array.isArray(raw.variantImages) ? raw.variantImages : [],
+        inStock:         Boolean(Number(raw.inStock)),
+        isForSell:       raw.isForSell !== undefined ? Boolean(Number(raw.isForSell)) : false,
+        ficheTechnique:  raw.ficheTechnique ?? null,
     };
 }
 
@@ -189,7 +190,7 @@ function Lightbox({ images, index, onClose, onChange }: { images: string[]; inde
 // ─── Desktop Gallery ──────────────────────────────────────────────────────────
 function DesktopGallery({ images }: { images: string[] }) {
     const { t } = useTheme();
-    const [active, setActive] = useState(0);
+    const [active, setActive]     = useState(0);
     const [lightbox, setLightbox] = useState<number | null>(null);
     return (
         <>
@@ -205,13 +206,10 @@ function DesktopGallery({ images }: { images: string[] }) {
                     </div>
                 )}
                 <div style={{ flex: 1, position: "relative" }}>
-                    <div style={{ paddingBottom: "100%", position: "relative", background: t.bg, borderRadius: "16px", overflow: "hidden", cursor: "zoom-in" }} onClick={() => setLightbox(active)}>
+                    <div style={{ paddingBottom: "100%", position: "relative", background: t.bg, borderRadius: "16px", overflow: "hidden"}} >
                         {images[active]
                             ? <img src={withBase(images[active])} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
                             : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Package size={60} color={t.muted} /></div>}
-                        <div style={{ position: "absolute", bottom: "12px", right: "12px", width: "32px", height: "32px", borderRadius: "8px", background: `${t.surface}d9`, backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <ZoomIn size={14} color={t.text} />
-                        </div>
                     </div>
                     {images.length > 1 && (
                         <>
@@ -228,7 +226,7 @@ function DesktopGallery({ images }: { images: string[] }) {
 // ─── Mobile Gallery ───────────────────────────────────────────────────────────
 function MobileGallery({ images }: { images: string[] }) {
     const { t } = useTheme();
-    const [active, setActive] = useState(0);
+    const [active, setActive]     = useState(0);
     const [lightbox, setLightbox] = useState<number | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const handleScroll = useCallback(() => {
@@ -340,6 +338,20 @@ function DimensionsSection({ dimensions }: { dimensions: Record<string, unknown>
     );
 }
 
+// ─── Fiche Technique link ─────────────────────────────────────────────────────
+function FicheTechniqueLink({ url }: { url: string | null }) {
+    const { t } = useTheme();
+    if (!url) return null;
+    return (
+        <a href={url} target="_blank" rel="noopener noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "12px 16px",  color: t.text, fontSize: "13px", fontWeight: 500, textDecoration: "none", marginBottom: "12px", transition: "border-color 0.15s, background 0.15s" }}>
+            <FileText size={16} color="#ef4444" />
+            <span>Voir la fiche technique</span>
+            <ChevronRight size={13} color={t.muted} style={{ marginLeft: "auto" }} />
+        </a>
+    );
+}
+
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 function Skeleton({ w = "100%", h = "16px", radius = "6px" }: { w?: string; h?: string; radius?: string }) {
     const { t } = useTheme();
@@ -349,7 +361,7 @@ function Skeleton({ w = "100%", h = "16px", radius = "6px" }: { w?: string; h?: 
 // ─── Desktop Related Product Card ─────────────────────────────────────────────
 function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const { t } = useTheme();
-    const img = withBase(product.images[0]);
+    const img     = withBase(product.images[0]);
     const hearted = wishedIds.has(product.id);
     const [inCart, setInCart] = useState(false);
     return (
@@ -389,7 +401,7 @@ function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; w
 // ─── Mobile Related Product Card ──────────────────────────────────────────────
 function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const { t } = useTheme();
-    const img = withBase(product.images[0]);
+    const img     = withBase(product.images[0]);
     const hearted = wishedIds.has(product.id);
     return (
         <div style={{ position: "relative", background: t.surface, borderRadius: "12px", overflow: "hidden", border: `1px solid ${t.line}` }}>
@@ -421,16 +433,15 @@ function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Prod
 function RelatedProducts({ categorySlug, currentProductId, isMobile }: { categorySlug: string | null; currentProductId: number; isMobile: boolean; }) {
     const { t } = useTheme();
     const [products, setProducts] = useState<Product[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading]   = useState(false);
     const { wishedIds, toggle: wishToggle } = useWishlistMulti();
     useEffect(() => {
         if (!categorySlug) return;
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLoading(true);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        api.get<{ success: boolean; data: any[]; pagination: any }>(`/api/products?filters[category][slug][$eq]=${categorySlug}&pagination[pageSize]=6`)
+        api.get<{ success: boolean; data: any[] }>(`/api/products?filters[category][slug][$eq]=${categorySlug}&pagination[pageSize]=6`)
             .then(res => setProducts((res.data ?? []).map(normalise).filter((p: Product) => p.id !== currentProductId).slice(0, isMobile ? 4 : 5)))
-            .catch(() => { })
+            .catch(() => {})
             .finally(() => setLoading(false));
     }, [categorySlug, currentProductId, isMobile]);
     if (!categorySlug || (!loading && products.length === 0)) return null;
@@ -472,16 +483,16 @@ export default function ProductDetailPage() {
     const { t } = useTheme();
     const { toast: cartToast, showCartToast, clearToast } = useCartToast();
     const { slug } = useParams<{ slug: string }>();
-    const navigate = useNavigate();
-    const isMobile = useIsMobile();
+    const navigate  = useNavigate();
+    const isMobile  = useIsMobile();
     const { addItem } = useCart();
     const { zoom, isMobile: zoomIsMobile, innerRef, scaledHeight } = useZoom();
 
-    const [product, setProduct] = useState<Product | null>(null);
+    const [product,  setProduct]  = useState<Product | null>(null);
     const [variants, setVariants] = useState<Variant[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [inCart, setInCart] = useState(false);
-    const [copied, setCopied] = useState(false);
+    const [loading,  setLoading]  = useState(true);
+    const [inCart,   setInCart]   = useState(false);
+    const [copied,   setCopied]   = useState(false);
 
     const { wished, toggle: wishToggle } = useWishlist(product?.id ?? null);
 
@@ -489,7 +500,6 @@ export default function ProductDetailPage() {
 
     useEffect(() => {
         if (!slug) return;
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLoading(true); setProduct(null); setVariants([]); setInCart(false);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         api.get<{ success: boolean; data: any }>(`/api/products/${slug}`)
@@ -499,7 +509,7 @@ export default function ProductDetailPage() {
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     api.get<{ success: boolean; data: any[] }>(`/api/products/${slug}/variants`)
                         .then(vres => setVariants((vres.data ?? []).map(normalise)))
-                        .catch(() => { });
+                        .catch(() => {});
                 }
             })
             .catch(() => navigate("/products"))
@@ -541,15 +551,23 @@ export default function ProductDetailPage() {
                         {product.category && <Link to={`/products?cat=${product.category.slug}`} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 600, color: t.muted, textDecoration: "none", marginBottom: "8px" }}><Tag size={10} />{product.category.name}</Link>}
                         <h1 style={{ margin: "0 0 4px", fontSize: "20px", fontWeight: 800, color: t.text, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{product.title}</h1>
                         {product.reference && <div style={{ fontSize: "11px", color: t.muted, marginBottom: "14px" }}>Réf. {product.reference}</div>}
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px", flexWrap: "wrap" }}>
                             <span style={{ fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.02em" }}><PriceFull p={product.price} /></span>
                             {product.discountPercent > 0 && product.originalPrice != null && (
                                 <><span style={{ fontSize: "15px", color: t.muted, textDecoration: "line-through" }}>{fmtPrice(product.originalPrice)}</span><span style={{ fontSize: "11px", fontWeight: 800, padding: "2px 8px", borderRadius: "6px", background: "#e53535", color: "#fff" }}>-{product.discountPercent}%</span></>
                             )}
                         </div>
-                        <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", marginBottom: "18px", fontSize: "12px", fontWeight: 600, color: product.inStock ? "#16a34a" : "#e53535" }}>
-                            <div style={{ width: "7px", height: "7px", borderRadius: "50%", background: product.inStock ? "#16a34a" : "#e53535" }} />
-                            {product.inStock ? "En stock" : "Épuisé"}
+                        {/* Stock + isForSell */}
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "18px", flexWrap: "wrap" }}>
+                            <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", fontSize: "12px", fontWeight: 600, color: product.inStock ? "#16a34a" : "#e53535" }}>
+                                <div style={{ width: "7px", height: "7px", borderRadius: "50%", background: product.inStock ? "#16a34a" : "#e53535" }} />
+                                {product.inStock ? "En stock" : "Épuisé"}
+                            </div>
+                            {product.isForSell && (
+                                <span style={{ fontSize: "11px", color: t.muted, fontStyle: "italic" }}>
+                                    Ce produit est disponible à l’achat - contactez-nous dès maintenant pour l'acquérir
+                                </span>
+                            )}
                         </div>
                         <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
                             <button onClick={wishToggle} style={{ width: "48px", height: "48px", borderRadius: "12px", border: `1.5px solid ${wished ? "#ef4444" : t.line}`, background: wished ? "#ef444418" : t.surface, color: wished ? "#ef4444" : t.muted, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, transition: "all .2s" }}>
@@ -564,6 +582,7 @@ export default function ProductDetailPage() {
                     <div style={{ padding: "12px 16px 0" }}>
                         <DescriptionSection description={product.description} />
                         <DimensionsSection dimensions={product.dimensions} />
+                        <FicheTechniqueLink url={product.ficheTechnique} />
                     </div>
                     <div style={{ padding: "0 16px" }}>
                         <RelatedProducts categorySlug={deepestCat(product.category)?.slug ?? null} currentProductId={product.id} isMobile={true} />
@@ -605,15 +624,23 @@ export default function ProductDetailPage() {
                                     {product.category && <Link to={`/products?cat=${product.category.slug}`} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 600, color: t.muted, textDecoration: "none", marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.08em" }}><Tag size={10} />{product.category.name}</Link>}
                                     <h1 style={{ margin: "0 0 4px", fontSize: "28px", fontWeight: 800, color: t.text, letterSpacing: "-0.025em", lineHeight: 1.2 }}>{product.title}</h1>
                                     {product.reference && <div style={{ fontSize: "12px", color: t.muted, marginBottom: "20px" }}>Référence: {product.reference}</div>}
-                                    <div style={{ display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "8px" }}>
+                                    <div style={{ display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "8px", flexWrap: "wrap" }}>
                                         <span style={{ fontSize: "32px", fontWeight: 800, color: t.text, letterSpacing: "-0.03em" }}><PriceFull p={product.price} /></span>
                                         {product.discountPercent > 0 && product.originalPrice != null && (
                                             <><span style={{ fontSize: "18px", color: t.muted, textDecoration: "line-through" }}>{fmtPrice(product.originalPrice)}</span><span style={{ fontSize: "12px", fontWeight: 800, padding: "3px 9px", borderRadius: "6px", background: "#e53535", color: "#fff" }}>-{product.discountPercent}%</span></>
                                         )}
                                     </div>
-                                    <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginBottom: "24px", fontSize: "13px", fontWeight: 600, color: product.inStock ? "#16a34a" : "#e53535" }}>
-                                        <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: product.inStock ? "#16a34a" : "#e53535" }} />
-                                        {product.inStock ? "En stock" : "Épuisé"}
+                                    {/* Stock + isForSell */}
+                                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "24px", flexWrap: "wrap" }}>
+                                        <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 600, color: product.inStock ? "#16a34a" : "#e53535" }}>
+                                            <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: product.inStock ? "#16a34a" : "#e53535" }} />
+                                            {product.inStock ? "En stock" : "Épuisé"}
+                                        </div>
+                                        {product.isForSell && (
+                                            <span style={{ fontSize: "12px", color: t.muted, fontStyle: "italic" }}>
+                                                Ce produit est disponible à l’achat - contactez-nous dès maintenant pour l'acquérir
+                                            </span>
+                                        )}
                                     </div>
                                     <VariantPicker variants={variants} currentSlug={slug ?? ""} />
                                     <div style={{ display: "flex", gap: "10px", marginBottom: "24px" }}>
@@ -629,6 +656,7 @@ export default function ProductDetailPage() {
                                     </div>
                                     <DescriptionSection description={product.description} />
                                     <DimensionsSection dimensions={product.dimensions} />
+                                    <FicheTechniqueLink url={product.ficheTechnique} />
                                 </div>
                             </div>
                             <RelatedProducts categorySlug={deepestCat(product.category)?.slug ?? null} currentProductId={product.id} isMobile={false} />

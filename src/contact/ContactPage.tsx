@@ -72,7 +72,9 @@ export default function ContactPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !sujet.trim() || !message.trim()) {
+    const hasContent = (val: string) => /[a-zA-Z0-9\u00C0-\u024F]/.test(val);
+
+    if (!hasContent(name) || !email.trim() || !hasContent(sujet) || !hasContent(message)) {
       setError("Veuillez remplir tous les champs.");
       return;
     }
@@ -270,7 +272,7 @@ export default function ContactPage() {
   );
 
   return (
-    <div style={{ background: t.bg, minHeight: "100vh", fontFamily: "inherit" }}>
+    <div style={{ background: t.bg, height: "700px", fontFamily: "inherit" }}>
       <style>{sharedStyles}</style>
 
       {/* ── DESKTOP ── */}
@@ -285,7 +287,7 @@ export default function ContactPage() {
             <div>
               <h1 style={{
                 margin: 0,
-                fontSize: "clamp(36px, 4vw, 58px)",
+                fontSize: "50px",
                 fontWeight: 900,
                 color: t.text,
                 letterSpacing: "-0.04em",

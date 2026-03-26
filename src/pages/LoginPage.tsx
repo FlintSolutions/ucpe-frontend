@@ -83,6 +83,22 @@ const COUNTRIES = [
   { name: "Yémen", code: "YE", prefix: "+967" },
 ];
 
+// ─── Eye icon SVG ─────────────────────────────────────────────────────────────
+function EyeIcon({ visible, color }: { visible: boolean; color: string }) {
+  return visible ? (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ) : (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  );
+}
+
 // ─── Shared components ────────────────────────────────────────────────────────
 
 function ErrorBanner({ message }: { message: string }) {
@@ -112,16 +128,42 @@ function SingleInput({ label, type, value, onChange, placeholder, t }: {
   );
 }
 
+// ─── Grouped inputs with optional password eye toggle ────────────────────────
 function GroupedInputs({ fields, t }: { fields: FieldDef[]; t: ThemeTokens }) {
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+  const [showPass, setShowPass] = useState<Record<number, boolean>>({});
+
+  function togglePass(i: number) {
+    setShowPass(prev => ({ ...prev, [i]: !prev[i] }));
+  }
+
   return (
     <div style={{ border: `1px solid ${t.line}`, borderRadius: "10px", background: t.surface, overflow: "hidden", marginBottom: "10px" }}>
-      {fields.map((f, i) => (
-        <div key={f.name} style={{ borderBottom: i < fields.length - 1 ? `1px solid ${t.line}` : "none", background: focusedIdx === i ? t.bg2 : "transparent", transition: "background 0.15s" }}>
-          <label style={{ display: "block", fontSize: "9px", fontWeight: 500, color: t.muted, padding: "7px 12px 0", fontFamily: "inherit", letterSpacing: "0.04em", textTransform: "uppercase", userSelect: "none" as const }}>{f.label}</label>
-          <input name={f.name} type={f.type} placeholder={f.placeholder} autoComplete={f.name} onFocus={() => setFocusedIdx(i)} onBlur={() => setFocusedIdx(null)} style={{ display: "block", width: "100%", boxSizing: "border-box" as const, height: "28px", padding: "0 12px 6px", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit" }} />
-        </div>
-      ))}
+      {fields.map((f, i) => {
+        const isPassword = f.type === "password";
+        const inputType = isPassword ? (showPass[i] ? "text" : "password") : f.type;
+        return (
+          <div key={f.name} style={{ borderBottom: i < fields.length - 1 ? `1px solid ${t.line}` : "none", background: focusedIdx === i ? t.bg2 : "transparent", transition: "background 0.15s", position: "relative" }}>
+            <label style={{ display: "block", fontSize: "9px", fontWeight: 500, color: t.muted, padding: "7px 12px 0", fontFamily: "inherit", letterSpacing: "0.04em", textTransform: "uppercase", userSelect: "none" as const }}>{f.label}</label>
+            <div style={{ display: "flex", alignItems: "center", paddingRight: isPassword ? "36px" : "0" }}>
+              <input
+                name={f.name} type={inputType} placeholder={f.placeholder} autoComplete={f.name}
+                onFocus={() => setFocusedIdx(i)} onBlur={() => setFocusedIdx(null)}
+                style={{ display: "block", flex: 1, width: "100%", boxSizing: "border-box" as const, height: "28px", padding: "0 12px 6px", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit" }}
+              />
+            </div>
+            {isPassword && (
+              <button
+                type="button"
+                onClick={() => togglePass(i)}
+                style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-20%)", background: "none", border: "none", cursor: "pointer", padding: "4px", display: "flex", alignItems: "center", justifyContent: "center", color: t.muted }}
+              >
+                <EyeIcon visible={!!showPass[i]} color={t.muted} />
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -168,6 +210,12 @@ function CountryPhoneRow({ t, selectedCountry, onCountryChange, phoneValue, onPh
 
   useEffect(() => { if (open) setTimeout(() => searchRef.current?.focus(), 50); }, [open]);
 
+  // ── Limit phone to 10 digits only ──
+  function handlePhoneChange(v: string) {
+    const digitsOnly = v.replace(/\D/g, "").slice(0, 10);
+    onPhoneChange(digitsOnly);
+  }
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: `1px solid ${t.line}`, borderRadius: "10px", background: t.surface, overflow: "visible", marginBottom: "10px", position: "relative" }}>
       <div ref={dropdownRef} style={{ borderRight: `1px solid ${t.line}`, position: "relative" }}>
@@ -201,7 +249,16 @@ function CountryPhoneRow({ t, selectedCountry, onCountryChange, phoneValue, onPh
         <label style={{ display: "block", fontSize: "9px", fontWeight: 500, color: t.muted, padding: "7px 12px 0", fontFamily: "inherit", letterSpacing: "0.04em", textTransform: "uppercase", userSelect: "none" as const }}>Téléphone</label>
         <div style={{ display: "flex", alignItems: "center", height: "28px", padding: "0 12px 6px" }}>
           {selectedCountry && <span style={{ fontSize: "12px", color: t.muted, marginRight: "4px", whiteSpace: "nowrap", flexShrink: 0 }}>{selectedCountry.prefix}</span>}
-          <input name="phone" type="tel" placeholder={selectedCountry ? "6 00 00 00 00" : "Téléphone"} value={phoneValue} onChange={e => onPhoneChange(e.target.value)} onFocus={() => setFocusedPhone(true)} onBlur={() => setFocusedPhone(false)} style={{ flex: 1, width: "100%", height: "100%", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit", padding: 0 }} />
+          <input
+            name="phone" type="tel"
+            placeholder={selectedCountry ? "6 00 00 00 00" : "Téléphone"}
+            value={phoneValue}
+            onChange={e => handlePhoneChange(e.target.value)}
+            maxLength={10}
+            onFocus={() => setFocusedPhone(true)}
+            onBlur={() => setFocusedPhone(false)}
+            style={{ flex: 1, width: "100%", height: "100%", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit", padding: 0 }}
+          />
         </div>
       </div>
     </div>
@@ -354,6 +411,8 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
   const [otp, setOtp] = useState("");
   const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timer, setTimer] = useState(0);
@@ -422,6 +481,19 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
     opacity: loading ? 0.6 : 1,
   };
 
+  const passwordFieldStyle: React.CSSProperties = {
+    display: "block", width: "100%", boxSizing: "border-box" as const,
+    height: "28px", padding: "0 36px 6px 12px", fontSize: "12px",
+    border: "none", background: "transparent", color: t.text,
+    outline: "none", fontFamily: "inherit",
+  };
+
+  const eyeBtnStyle: React.CSSProperties = {
+    position: "absolute", right: "10px", top: "50%", transform: "translateY(-20%)",
+    background: "none", border: "none", cursor: "pointer", padding: "4px",
+    display: "flex", alignItems: "center", justifyContent: "center", color: t.muted,
+  };
+
   return (
     <div>
       <button
@@ -466,13 +538,21 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
           <p style={{ fontSize: "11px", color: t.muted, margin: "0 0 20px", lineHeight: 1.5 }}>Choisissez un mot de passe d'au moins 8 caractères.</p>
           {error && <ErrorBanner message={error} />}
           <div style={{ border: `1px solid ${t.line}`, borderRadius: "10px", background: t.surface, overflow: "hidden", marginBottom: "10px" }}>
-            <div style={{ borderBottom: `1px solid ${t.line}` }}>
+            {/* New password */}
+            <div style={{ borderBottom: `1px solid ${t.line}`, position: "relative" }}>
               <label style={{ display: "block", fontSize: "9px", fontWeight: 500, color: t.muted, padding: "7px 12px 0", fontFamily: "inherit", letterSpacing: "0.04em", textTransform: "uppercase", userSelect: "none" as const }}>Nouveau mot de passe</label>
-              <input type="password" value={newPass} onChange={e => setNewPass(e.target.value)} placeholder="••••••••" style={{ display: "block", width: "100%", boxSizing: "border-box" as const, height: "28px", padding: "0 12px 6px", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit" }} />
+              <input type={showNewPass ? "text" : "password"} value={newPass} onChange={e => setNewPass(e.target.value)} placeholder="••••••••" style={passwordFieldStyle} />
+              <button type="button" onClick={() => setShowNewPass(v => !v)} style={eyeBtnStyle}>
+                <EyeIcon visible={showNewPass} color={t.muted} />
+              </button>
             </div>
-            <div>
+            {/* Confirm password */}
+            <div style={{ position: "relative" }}>
               <label style={{ display: "block", fontSize: "9px", fontWeight: 500, color: t.muted, padding: "7px 12px 0", fontFamily: "inherit", letterSpacing: "0.04em", textTransform: "uppercase", userSelect: "none" as const }}>Confirmer</label>
-              <input type="password" value={confirmPass} onChange={e => setConfirmPass(e.target.value)} placeholder="••••••••" style={{ display: "block", width: "100%", boxSizing: "border-box" as const, height: "28px", padding: "0 12px 6px", fontSize: "12px", border: "none", background: "transparent", color: t.text, outline: "none", fontFamily: "inherit" }} />
+              <input type={showConfirmPass ? "text" : "password"} value={confirmPass} onChange={e => setConfirmPass(e.target.value)} placeholder="••••••••" style={passwordFieldStyle} />
+              <button type="button" onClick={() => setShowConfirmPass(v => !v)} style={eyeBtnStyle}>
+                <EyeIcon visible={showConfirmPass} color={t.muted} />
+              </button>
             </div>
           </div>
           <button type="submit" disabled={loading} style={submitBtn}>{loading ? "Enregistrement…" : "Mettre à jour"}</button>
