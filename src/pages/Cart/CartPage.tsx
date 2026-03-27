@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable no-empty */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -42,7 +44,6 @@ function useZoom() {
     return () => window.removeEventListener("resize", update);
   }, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isMobile) { setScaledHeight(undefined); return; }
     const el = innerRef.current; if (!el) return;
     const ro = new ResizeObserver(() => setScaledHeight(el.scrollHeight * zoom));
@@ -110,7 +111,6 @@ function DatePicker({
 
   useEffect(() => {
     if (selected) { setViewYear(selected.getFullYear()); setViewMonth(selected.getMonth()); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   useEffect(() => {
@@ -437,10 +437,9 @@ function CartItemRow({ item, onRemove, onUpdateQty }: { item: any; onRemove: () 
 interface PromoResult {
   id: number;
   code: string;
-  value: number; // percentage
+  value: number;
 }
 
-// ── PromoInput Component ─────────────────────────────────────────────────────
 function PromoInput({ promo, onApply, onRemove }: {
   promo: PromoResult | null;
   onApply: (p: PromoResult) => void;
@@ -612,12 +611,9 @@ export default function CartPage() {
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState(false);
 
-  // Promo state
   const [appliedPromo, setAppliedPromo] = useState<PromoResult | null>(null);
 
-  // eslint-disable-next-line no-empty
   useEffect(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(form)); } catch { } }, [form]);
-  // eslint-disable-next-line no-empty
   useEffect(() => { try { localStorage.setItem(LS_STEP_KEY, String(step)); } catch { } }, [step]);
 
   useEffect(() => {
@@ -627,7 +623,6 @@ export default function CartPage() {
     if (dR && dMin && dR < dMin) {
       setForm(f => ({ ...f, dateRetour: "" }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.dateLivraison, form.nombreJours]);
 
   const set = (field: keyof FormData, value: any) => setForm(f => ({ ...f, [field]: value }));
@@ -644,7 +639,6 @@ export default function CartPage() {
 
   const goTo = (i: number) => { setErrors({}); setTouched(false); setStep(i); scrollTop(); };
 
-  // Discounted total
   const discountedTotal = appliedPromo ? total * (1 - appliedPromo.value / 100) : null;
 
   const handleSubmit = async () => {
@@ -659,8 +653,10 @@ export default function CartPage() {
         pickup: { date: form.dateRetour, type: form.typeReprise, ecoSlot: form.ecoSlotReprise, heurePremium: form.heurePremiumReprise, suppSamedi: form.suppSamediReprise, suppDimanche: form.suppDimancheReprise },
         codePromo: appliedPromo?.code ?? undefined,
       });
-      setSubmitted(true); clearCart();
-      try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_STEP_KEY); } catch { } // eslint-disable-line no-empty
+      scrollTop();
+      setSubmitted(true);
+      clearCart();
+      try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_STEP_KEY); } catch { }
       setTimeout(() => navigate("/dashboard/devis"), 2500);
     } catch (e) {
       console.error(e); alert("Erreur lors de la soumission. Veuillez réessayer.");
@@ -702,9 +698,8 @@ export default function CartPage() {
     </div>
   ) : null;
 
-  // ── Steps ─────────────────────────────────────────────────────────────────
   const Step1 = (
-    <div>
+    <div className="h-[375px] ">
       <SectionTitle icon={<Calendar size={13} />} label="Informations sur la location" />
       <Card>
         <Field label="Date de l'événement" error={errors.dateEvenement} required>
@@ -868,7 +863,6 @@ export default function CartPage() {
         ))}
       </div>
 
-      {/* ── Promo Code ── */}
       <Card>
         <div style={{ fontSize: "10px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
           <Tag size={11} /> Code promo
@@ -878,8 +872,6 @@ export default function CartPage() {
           onApply={p => { setAppliedPromo(p); set("codePromo", p.code); }}
           onRemove={() => { setAppliedPromo(null); set("codePromo", ""); }}
         />
-
-        {/* Total with discount */}
         <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: `1px solid ${t.line}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: appliedPromo ? "6px" : "0" }}>
             <span style={{ fontSize: "12px", color: t.muted }}>Total produits (estimé)</span>
@@ -909,7 +901,6 @@ export default function CartPage() {
         </div>
       </Card>
 
-      {/* ── Submit ── */}
       <Card>
         <p style={{ fontSize: "12px", color: t.muted, margin: "0 0 14px", lineHeight: 1.6 }}>
           Pour finaliser votre demande, cliquez ci-dessous. Nous répondons sous <strong style={{ color: t.text }}>24 à 48h</strong>.
@@ -935,7 +926,6 @@ export default function CartPage() {
 
   const stepContent = [Step1, Step2, Step3, Step4];
 
-  // ── Mobile ────────────────────────────────────────────────────────────────
   if (isMobile) {
     if (items.length === 0 && !submitted) return <div style={{ fontFamily: "inherit" }}>{EmptyState}</div>;
     if (submitted) return <div style={{ fontFamily: "inherit" }}>{SuccessState}</div>;
@@ -975,7 +965,6 @@ export default function CartPage() {
     );
   }
 
-  // ── Desktop ───────────────────────────────────────────────────────────────
   if (items.length === 0 && !submitted) return (
     <div style={{ height: scaledHeight, overflowY: "hidden", overflowX: "hidden", maxWidth: "100vw", fontFamily: "inherit" }}>
       <div ref={innerRef} style={{ width: zoomIsMobile ? "100%" : `${BASE_WIDTH}px`, zoom: zoomIsMobile ? 1 : zoom, transformOrigin: "top left" }}>{EmptyState}</div>
@@ -998,7 +987,6 @@ export default function CartPage() {
           </button>
           <h1 style={{ margin: "0 0 24px", fontSize: "24px", fontWeight: 800, color: t.text, letterSpacing: "-0.02em" }}>Mon Panier</h1>
           <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: "28px", alignItems: "start" }}>
-            {/* Sidebar */}
             <div style={{ position: "sticky", top: "72px" }}>
               <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "12px", padding: "16px" }}>
                 <div style={{ fontSize: "10px", fontWeight: 700, color: t.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "2px" }}>Produits</div>
@@ -1015,7 +1003,6 @@ export default function CartPage() {
                 )}
               </div>
             </div>
-            {/* Steps */}
             <div>
               <StepBar current={step} onClick={goTo} />
               {ErrorBanner}

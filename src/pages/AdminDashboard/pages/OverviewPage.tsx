@@ -121,7 +121,7 @@ function KpiCard({ icon, label, value, suffix, t, onClick, loading }: {
         borderRadius: "6px", padding: "14px 16px",
         cursor: onClick ? "pointer" : "default",
         transition: "border-color .15s",
-        height :"100px",
+        height: "100px",
         display: "flex", alignItems: "center", gap: "12px",
       }}
     >
@@ -372,21 +372,28 @@ function MessageItem({ msg, t, last, onClick }: { msg: ContactMessage; t: any; l
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function OverviewPage() {
-  const { t }    = useTheme();
+  const { t } = useTheme();
   const { user } = useAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
-  const [weekData,     setWeekData]     = useState<DayStat[]>([]);
+  const [weekData, setWeekData] = useState<DayStat[]>([]);
   const [productStats, setProductStats] = useState<ProductStats | null>(null);
-  const [allDevis,     setAllDevis]     = useState<DevisRow[]>([]);
-  const [messages,     setMessages]     = useState<ContactMessage[]>([]);
-  const [totalUsers,   setTotalUsers]   = useState<number>(0);
-
+  const [allDevis, setAllDevis] = useState<DevisRow[]>([]);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [totalUsers, setTotalUsers] = useState<number>(0);
+  const [pageReady, setPageReady] = useState(false);
   const [ldUsers, setLdUsers] = useState(true);
   const [ldProds, setLdProds] = useState(true);
   const [ldDevis, setLdDevis] = useState(true);
-  const [ldMsgs,  setLdMsgs]  = useState(true);
+  const [ldMsgs, setLdMsgs] = useState(true);
+
+
+  useEffect(() => {
+    const timer = setTimeout(() => setPageReady(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
 
   useEffect(() => {
     if (user?.role !== "admin") return;
@@ -397,7 +404,7 @@ export default function OverviewPage() {
 
     api.get<any>("/api/users?pagination[page]=1&pagination[pageSize]=1")
       .then(res => setTotalUsers(res.pagination?.total ?? 0))
-      .catch(() => {});
+      .catch(() => { });
 
     api.get<any>("/api/products/stats")
       .then(res => setProductStats(res.data ?? null))
@@ -420,15 +427,37 @@ export default function OverviewPage() {
       .finally(() => setLdMsgs(false));
   }, [user]);
 
+
   // ── Derived ───────────────────────────────────────────────────────────────
-  const todayDevis  = allDevis.filter(d => isTodayStr(d.createdAt));
-  const todayCount  = todayDevis.length;
-  const todayCA     = todayDevis.reduce((s, d) => s + computeCA(d), 0);
+  const todayDevis = allDevis.filter(d => isTodayStr(d.createdAt));
+  const todayCount = todayDevis.length;
+  const todayCA = todayDevis.reduce((s, d) => s + computeCA(d), 0);
   const recentDevis = allDevis.slice(0, 4);
   const unreadCount = messages.filter(m => !m.read).length;
 
   const cardBorder = `1px solid ${t.line}`;
   const card: React.CSSProperties = { background: t.surface, border: cardBorder, borderRadius: "6px", overflow: "hidden" };
+
+  if (!pageReady) {
+    return (
+      <div style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "600px",
+        background: t.bg,
+      }}>
+        <span style={{
+          fontSize: "14px",
+          fontWeight: 600,
+          color: t.text,
+          letterSpacing: "0.04em",
+        }}>
+          Chargement…
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div style={{
@@ -447,10 +476,10 @@ export default function OverviewPage() {
         gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, 1fr)",
         gap: "10px", flexShrink: 0,
       }}>
-        <KpiCard icon={<FileText size={15} />} label="Devis aujourd'hui"    value={todayCount}            t={t} loading={ldDevis} onClick={() => navigate("/devis")}    />
-        <KpiCard icon={<Euro     size={15} />} label="CA potentiel (jour)"  value={todayCA} suffix="€"   t={t} loading={ldDevis} onClick={() => navigate("/devis")}    />
-        <KpiCard icon={<Users    size={15} />} label="Clients inscrits"     value={totalUsers}            t={t} loading={ldUsers} onClick={() => navigate("/users")}    />
-        <KpiCard icon={<Package  size={15} />} label="Produits catalogue"   value={productStats?.total ?? 0} t={t} loading={ldProds} onClick={() => navigate("/products")} />
+        <KpiCard icon={<FileText size={15} />} label="Devis aujourd'hui" value={todayCount} t={t} loading={ldDevis} onClick={() => navigate("/devis")} />
+        <KpiCard icon={<Euro size={15} />} label="CA potentiel (jour)" value={todayCA} suffix="€" t={t} loading={ldDevis} onClick={() => navigate("/devis")} />
+        <KpiCard icon={<Users size={15} />} label="Clients inscrits" value={totalUsers} t={t} loading={ldUsers} onClick={() => navigate("/users")} />
+        <KpiCard icon={<Package size={15} />} label="Produits catalogue" value={productStats?.total ?? 0} t={t} loading={ldProds} onClick={() => navigate("/products")} />
       </div>
 
       {/* Main 2-col area */}
@@ -503,8 +532,8 @@ export default function OverviewPage() {
                 : recentDevis.length === 0
                   ? <Empty label="Aucune demande de devis" t={t} />
                   : recentDevis.map((d, i) => (
-                      <DevisItem key={d.id} d={d} t={t} last={i === recentDevis.length - 1} onClick={() => navigate("/devis")} />
-                    ))
+                    <DevisItem key={d.id} d={d} t={t} last={i === recentDevis.length - 1} onClick={() => navigate("/devis")} />
+                  ))
               }
             </div>
           </div>
@@ -520,8 +549,8 @@ export default function OverviewPage() {
               : messages.length === 0
                 ? <Empty label="Aucun message reçu" t={t} />
                 : messages.map((msg, i) => (
-                    <MessageItem key={msg.id} msg={msg} t={t} last={i === messages.length - 1} onClick={() => navigate("/contact")} />
-                  ))
+                  <MessageItem key={msg.id} msg={msg} t={t} last={i === messages.length - 1} onClick={() => navigate("/contact")} />
+                ))
             }
           </div>
 

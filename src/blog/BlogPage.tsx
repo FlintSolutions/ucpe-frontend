@@ -49,7 +49,7 @@ function getDescription(post: BlogPost) {
     return "";
 }
 
-// ── Hero ──────────────────────────────────────────────────────────────────────
+// ── Hero (mobile & desktop) ──────────────────────────────────────────────────
 function HeroPost({
     post, t, isMobile, onOpen,
 }: {
@@ -69,7 +69,7 @@ function HeroPost({
             style={{
                 position: "relative",
                 width: "100%",
-                height: isMobile ? "75vh" : "88vh",
+                height: "450px",
                 cursor: "pointer",
                 overflow: "hidden",
                 background: t.bg2,
@@ -128,7 +128,7 @@ function HeroPost({
                 <h2 style={{
                     margin: 0,
                     fontFamily: "Urbanist, sans-serif",
-                    fontSize: isMobile ? "30px" : "54px",
+                    fontSize: isMobile ? "28px" : "54px",
                     fontWeight: 800,
                     lineHeight: 1.0,
                     letterSpacing: "-0.03em",
@@ -138,10 +138,10 @@ function HeroPost({
                     {post.title}
                 </h2>
 
-                {getDescription(post) && (
+                {getDescription(post) && !isMobile && (
                     <p style={{
                         margin: 0,
-                        fontSize: isMobile ? "13px" : "15px",
+                        fontSize: "15px",
                         color: "rgba(255,255,255,0.7)",
                         lineHeight: 1.6,
                         maxWidth: "560px",
@@ -171,8 +171,103 @@ function HeroPost({
     );
 }
 
-// ── Story card ────────────────────────────────────────────────────────────────
-function StoryCard({
+// ── Mobile card (image right, text left) ─────────────────────────────────────
+function MobileStoryCard({
+    post, t, onOpen,
+}: {
+    post: BlogPost;
+    t: ReturnType<typeof useTheme>["t"];
+    onOpen: (slug: string) => void;
+}) {
+    const [hovered, setHovered] = useState(false);
+    const tags = post.tags ? post.tags.split(",").map(x => x.trim()).filter(Boolean) : [];
+
+    return (
+        <div
+            onClick={() => onOpen(post.slug)}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            style={{
+                display: "flex",
+                gap: "14px",
+                cursor: "pointer",
+                padding: "12px 0",
+                borderBottom: `1px solid ${t.text}12`,
+            }}
+        >
+            {/* Text content - left side */}
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
+                {tags.length > 0 && (
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                        {tags.slice(0, 2).map(tag => (
+                            <span key={tag} style={{
+                                fontSize: "9px", fontWeight: 700,
+                                textTransform: "uppercase", letterSpacing: "0.08em",
+                                color: t.muted,
+                            }}>
+                                #{tag}
+                            </span>
+                        ))}
+                    </div>
+                )}
+
+                <h3 style={{
+                    margin: 0,
+                    fontFamily: "Urbanist, sans-serif",
+                    fontSize: "16px", fontWeight: 700,
+                    lineHeight: 1.2, letterSpacing: "-0.02em",
+                    color: t.text,
+                }}>
+                    {post.title}
+                </h3>
+
+                {getDescription(post) && (
+                    <p style={{
+                        margin: 0, fontSize: "12px",
+                        color: t.muted, lineHeight: 1.5,
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                    }}>
+                        {getDescription(post)}
+                    </p>
+                )}
+
+                <span style={{ fontSize: "10px", color: t.muted }}>
+                    {formatDate(post.createdAt)}
+                </span>
+            </div>
+
+            {/* Image - right side */}
+            <div style={{
+                position: "relative",
+                borderRadius: "10px",
+                overflow: "hidden",
+                background: t.bg2,
+                width: "100px",
+                height: "100px",
+                flexShrink: 0,
+            }}>
+                {post.cover_url && (
+                    <img
+                        src={withBase(post.cover_url)}
+                        alt={post.title}
+                        style={{
+                            width: "100%", height: "100%",
+                            objectFit: "cover", display: "block",
+                            transition: "transform 0.5s ease",
+                            transform: hovered ? "scale(1.05)" : "scale(1)",
+                        }}
+                    />
+                )}
+            </div>
+        </div>
+    );
+}
+
+// ── Desktop story card (image top, text bottom) ──────────────────────────────
+function DesktopStoryCard({
     post, t, onOpen, tall,
 }: {
     post: BlogPost;
@@ -259,7 +354,7 @@ function StoryCard({
     );
 }
 
-// ── List row ──────────────────────────────────────────────────────────────────
+// ── List row (desktop only) ──────────────────────────────────────────────────
 function ListRow({
     post, t, onOpen, index,
 }: {
@@ -360,7 +455,7 @@ export default function BlogPage() {
 
             {loading ? (
                 <div style={wrapper}>
-                    <div style={{ height: isMobile ? "75vh" : "88vh", background: t.bg2, borderRadius: "18px", marginBottom: "40px", animation: "pulse 1.4s ease-in-out infinite" }} />
+                    <div style={{ height: "400px", background: t.bg2, borderRadius: "18px", marginBottom: "40px", animation: "pulse 1.4s ease-in-out infinite" }} />
                     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3,1fr)", gap: "24px" }}>
                         {[1, 2, 3].map(i => (
                             <div key={i} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -379,7 +474,7 @@ export default function BlogPage() {
             ) : (
                 <div style={{ paddingBottom: "80px" }}>
 
-                    {/* ── 1. Hero ── */}
+                    {/* ── 1. Hero (400px) ── */}
                     {hero && (
                         <div style={wrapper}>
                             <HeroPost
@@ -391,67 +486,103 @@ export default function BlogPage() {
                         </div>
                     )}
 
-                    {/* ── 2. Two tall cards ── */}
-                    {(second || third) && (
-                        <div style={{
-                            ...wrapper,
-                            padding: isMobile ? "32px 20px" : "48px 0",
-                            display: "grid",
-                            gridTemplateColumns: isMobile ? "1fr" : second && third ? "1fr 1fr" : "1fr",
-                            gap: isMobile ? "32px" : "28px",
-                        }}>
+                    {isMobile ? (
+                        // ── MOBILE LAYOUT ──
+                        <div style={{ ...wrapper, padding: "24px 20px 0" }}>
+                            {/* Second article (if exists) */}
                             {second && (
-                                <StoryCard post={second} t={t} onOpen={slug => navigate(`/blog/${slug}`)} tall />
+                                <MobileStoryCard
+                                    post={second}
+                                    t={t}
+                                    onOpen={slug => navigate(`/blog/${slug}`)}
+                                />
                             )}
+                            
+                            {/* Third article (if exists) */}
                             {third && (
-                                <StoryCard post={third} t={t} onOpen={slug => navigate(`/blog/${slug}`)} tall />
+                                <MobileStoryCard
+                                    post={third}
+                                    t={t}
+                                    onOpen={slug => navigate(`/blog/${slug}`)}
+                                />
                             )}
-                        </div>
-                    )}
-
-                    {/* ── 3. Three-column grid (posts 4–9) ── */}
-                    {rest.length > 0 && (
-                        <div style={{
-                            ...wrapper,
-                            padding: isMobile ? "0 20px 40px" : "0 0 52px",
-                            display: "grid",
-                            gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
-                            gap: isMobile ? "32px" : "28px 22px",
-                        }}>
-                            {rest.slice(0, 6).map(post => (
-                                <StoryCard
+                            
+                            {/* Rest of articles */}
+                            {rest.map(post => (
+                                <MobileStoryCard
                                     key={post.id}
-                                    post={post} t={t}
+                                    post={post}
+                                    t={t}
                                     onOpen={slug => navigate(`/blog/${slug}`)}
                                 />
                             ))}
                         </div>
-                    )}
-
-                    {/* ── 4. Numbered list (posts 10+) ── */}
-                    {rest.length > 6 && (
+                    ) : (
+                        // ── DESKTOP LAYOUT ──
                         <>
-                            <div style={{
-                                ...wrapper,
-                                padding: isMobile ? "0 20px 12px" : "0 0 12px",
-                                display: "flex", alignItems: "center", gap: "16px",
-                            }}>
-                                <span style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: t.muted, whiteSpace: "nowrap" }}>
-                                    Plus d'articles
-                                </span>
-                                <div style={{ flex: 1, height: "1px", background: `${t.text}12` }} />
-                            </div>
+                            {/* 2. Two tall cards */}
+                            {(second || third) && (
+                                <div style={{
+                                    ...wrapper,
+                                    padding: "48px 0",
+                                    display: "grid",
+                                    gridTemplateColumns: second && third ? "1fr 1fr" : "1fr",
+                                    gap: "28px",
+                                }}>
+                                    {second && (
+                                        <DesktopStoryCard post={second} t={t} onOpen={slug => navigate(`/blog/${slug}`)} tall />
+                                    )}
+                                    {third && (
+                                        <DesktopStoryCard post={third} t={t} onOpen={slug => navigate(`/blog/${slug}`)} tall />
+                                    )}
+                                </div>
+                            )}
 
-                            <div style={{ ...wrapper, padding: isMobile ? "0 20px 20px" : "0 0 20px" }}>
-                                {rest.slice(6).map((post, i) => (
-                                    <ListRow
-                                        key={post.id}
-                                        post={post} t={t}
-                                        onOpen={slug => navigate(`/blog/${slug}`)}
-                                        index={i + 7}
-                                    />
-                                ))}
-                            </div>
+                            {/* 3. Three-column grid (posts 4–9) */}
+                            {rest.length > 0 && (
+                                <div style={{
+                                    ...wrapper,
+                                    padding: "0 0 52px",
+                                    display: "grid",
+                                    gridTemplateColumns: "repeat(3, 1fr)",
+                                    gap: "28px 22px",
+                                }}>
+                                    {rest.slice(0, 6).map(post => (
+                                        <DesktopStoryCard
+                                            key={post.id}
+                                            post={post} t={t}
+                                            onOpen={slug => navigate(`/blog/${slug}`)}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* 4. Numbered list (posts 10+) */}
+                            {rest.length > 6 && (
+                                <>
+                                    <div style={{
+                                        ...wrapper,
+                                        padding: "0 0 12px",
+                                        display: "flex", alignItems: "center", gap: "16px",
+                                    }}>
+                                        <span style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: t.muted, whiteSpace: "nowrap" }}>
+                                            Plus d'articles
+                                        </span>
+                                        <div style={{ flex: 1, height: "1px", background: `${t.text}12` }} />
+                                    </div>
+
+                                    <div style={{ ...wrapper, padding: "0 0 20px" }}>
+                                        {rest.slice(6).map((post, i) => (
+                                            <ListRow
+                                                key={post.id}
+                                                post={post} t={t}
+                                                onOpen={slug => navigate(`/blog/${slug}`)}
+                                                index={i + 7}
+                                            />
+                                        ))}
+                                    </div>
+                                </>
+                            )}
                         </>
                     )}
                 </div>

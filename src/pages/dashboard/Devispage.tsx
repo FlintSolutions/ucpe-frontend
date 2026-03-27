@@ -132,7 +132,7 @@ function DevisDetail({ devis, onClose, t }: { devis: Devis; onClose: () => void;
     setPromoPercent(null);
     if (!devis.codePromo) return;
     api.get<{ success: boolean; data: { value: number } }>(
-      `/api/codepromo/validate?code=${encodeURIComponent(devis.codePromo)}`
+      `/api/codepromo/info?code=${encodeURIComponent(devis.codePromo)}`
     )
       .then(res => setPromoPercent(res.data?.value ?? null))
       .catch(() => setPromoPercent(null));
@@ -310,7 +310,7 @@ function DevisRow({ devis, isSelected, onClick, t }: {
   useEffect(() => {
     if (!devis.codePromo) return;
     api.get<{ success: boolean; data: { value: number } }>(
-      `/api/codepromo/validate?code=${encodeURIComponent(devis.codePromo)}`
+      `/api/codepromo/info?code=${encodeURIComponent(devis.codePromo)}`
     )
       .then(res => setPromoPercent(res.data?.value ?? null))
       .catch(() => setPromoPercent(null));

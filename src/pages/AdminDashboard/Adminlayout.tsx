@@ -8,12 +8,12 @@ import logoLight from "../../assets/logolight.webp";
 import {
   LayoutDashboard, Users, Package, FileText, Tag, Sun, Moon, LogOut,
   ChevronLeft, ChevronRight, Layers2, Mail, ImageIcon, Newspaper,
-  Menu, X, TicketPercent, UserCog,
+  Menu, X, TicketPercent, UserCog , MessageSquareQuote 
 } from "lucide-react";
 
 export type NavKey =
   | "overview" | "users" | "products" | "devis" | "categories"
-  | "variants" | "contact" | "inspiration" | "blog" | "coupons" | "team";
+  | "variants" | "contact" | "inspiration" | "blog" | "coupons" | "team" | "emails";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const SIDENAV: {
@@ -24,25 +24,27 @@ export const SIDENAV: {
   mobileIcon: React.ReactNode;
   adminOnly?: boolean;
 }[] = [
-  { key: "overview",    title: "Tableau de bord",     path: "/",            icon: <LayoutDashboard size={15} />, mobileIcon: <LayoutDashboard size={20} /> },
-  { key: "team",        title: "Équipe",               path: "/team",        icon: <UserCog size={15} />,         mobileIcon: <UserCog size={20} />,         adminOnly: true },
-  { key: "users",       title: "Clients",         path: "/users",       icon: <Users size={15} />,           mobileIcon: <Users size={20} /> },
-  { key: "products",    title: "Produits",             path: "/products",    icon: <Package size={15} />,         mobileIcon: <Package size={20} /> },
-  { key: "categories",  title: "Catégories",           path: "/categories",  icon: <Tag size={15} />,             mobileIcon: <Tag size={20} /> },
-  { key: "variants",    title: "Variantes",            path: "/variants",    icon: <Layers2 size={15} />,         mobileIcon: <Layers2 size={20} /> },
-  { key: "coupons",     title: "Codes promo",          path: "/coupons",     icon: <TicketPercent size={15} />,   mobileIcon: <TicketPercent size={20} /> },
-  { key: "devis",       title: "Devis",                path: "/devis",       icon: <FileText size={15} />,        mobileIcon: <FileText size={20} /> },
-  { key: "contact",     title: "Contact",              path: "/contact",     icon: <Mail size={15} />,            mobileIcon: <Mail size={20} /> },
-  { key: "inspiration", title: "Projet & réalisation", path: "/inspiration", icon: <ImageIcon size={15} />,       mobileIcon: <ImageIcon size={20} /> },
-  { key: "blog",        title: "Blog",                 path: "/blog",        icon: <Newspaper size={15} />,       mobileIcon: <Newspaper size={20} /> },
-];
+    { key: "overview", title: "Tableau de bord", path: "/", icon: <LayoutDashboard size={15} />, mobileIcon: <LayoutDashboard size={20} /> },
+    { key: "team", title: "Équipe", path: "/team", icon: <UserCog size={15} />, mobileIcon: <UserCog size={20} />, adminOnly: true },
+    { key: "emails", title: "Notification Deivs", path: "/emails", icon: <Mail size={15} />, mobileIcon: <Mail size={20} />, adminOnly: true },
+    { key: "users", title: "Clients", path: "/users", icon: <Users size={15} />, mobileIcon: <Users size={20} /> },
+    { key: "products", title: "Produits", path: "/products", icon: <Package size={15} />, mobileIcon: <Package size={20} /> },
+    { key: "categories", title: "Catégories", path: "/categories", icon: <Tag size={15} />, mobileIcon: <Tag size={20} /> },
+    { key: "variants", title: "Variantes", path: "/variants", icon: <Layers2 size={15} />, mobileIcon: <Layers2 size={20} /> },
+    { key: "coupons", title: "Codes promo", path: "/coupons", icon: <TicketPercent size={15} />, mobileIcon: <TicketPercent size={20} /> },
+    { key: "devis", title: "Devis", path: "/devis", icon: <FileText size={15} />, mobileIcon: <FileText size={20} /> },
+    { key: "contact", title: "Contact", path: "/contact", icon: <MessageSquareQuote size={15} />, mobileIcon: <MessageSquareQuote size={20} /> },
+    { key: "inspiration", title: "Projet & réalisation", path: "/inspiration", icon: <ImageIcon size={15} />, mobileIcon: <ImageIcon size={20} /> },
+    { key: "blog", title: "Blog", path: "/blog", icon: <Newspaper size={15} />, mobileIcon: <Newspaper size={20} /> },
+  ];
 
 const NAV_GROUPS = [
-  { label: null,        keys: ["overview"] },
-  { label: "Admin",     keys: ["team"] },
+  { label: null, keys: ["overview"] },
   { label: "Catalogue", keys: ["products", "categories", "variants"] },
-  { label: "Gestion",   keys: ["users", "devis", "coupons", "contact"] },
-  { label: "Contenu",   keys: ["inspiration", "blog"] },
+  { label: "Gestion", keys: ["users", "devis", "coupons", "contact"] },
+  { label: "Contenu", keys: ["inspiration", "blog"] },
+  { label: "notification", keys: ["team","emails"] },
+  // { label: "Admin", keys: [] },
 ];
 
 function getScaleAndSize() {
@@ -53,9 +55,9 @@ function getScaleAndSize() {
   return { scale, scaledH };
 }
 
-const SIDEBAR_EXPANDED  = 232;
+const SIDEBAR_EXPANDED = 232;
 const SIDEBAR_COLLAPSED = 60;
-const MOBILE_BP         = 768;
+const MOBILE_BP = 768;
 
 function NavItems({
   collapsed,
@@ -96,7 +98,7 @@ function NavItems({
         return (
           <div key={gi} style={{ marginBottom: "4px" }}>
             {collapsed && group.label && gi > 0 && (
-              <div style={{ height: "1px", background: t.line, margin: "8px 6px", opacity: 0.5 }} />
+              <div style={{ height: "1px", background: t.line, margin: "4px 6px", opacity: 1 }} />
             )}
             {items.map(({ key, title, path, icon }) => {
               const isContact = key === "contact";
@@ -108,7 +110,7 @@ function NavItems({
                   end={path === "/"}
                   className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
                   style={({ isActive }) => ({
-                    padding: collapsed ? "9px 0" : `${fontSize >= 16 ? 11 : 8}px 10px`,
+                    padding: collapsed ? "9px 0" : `${fontSize >= 16 ? 11 : 7}px 10px`,
                     justifyContent: collapsed ? "center" : "flex-start",
                     gap: fontSize >= 16 ? "13px" : "10px",
                     color: isActive ? t.text : t.muted,
@@ -452,7 +454,7 @@ export default function AdminLayout() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       api.get<any>("/api/contact/unread-count")
         .then((res) => setUnreadCount(res.data?.count ?? 0))
-        .catch(() => {});
+        .catch(() => { });
     fetchUnread();
     const interval = setInterval(fetchUnread, 60_000);
     return () => clearInterval(interval);

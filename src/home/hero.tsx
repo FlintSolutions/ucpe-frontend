@@ -342,8 +342,8 @@ export default function Hero() {
           </div>
 
           {/* Desktop gradient overlays — all use t.bg to match navbar */}
-          <div style={{ position: "absolute", top: -15, left: 0, right: 0, height: "220px", background: `linear-gradient(180deg,  ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
-          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "220px", background: `linear-gradient(0deg,   ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
+          <div style={{ position: "absolute", top: -64, left: 0, right: 0, height: "200px", background: `linear-gradient(180deg,  ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
+          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "200px", background: `linear-gradient(0deg,   ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
           {/* <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "80px", background: `linear-gradient(90deg,  ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} />
           <div style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: "80px", background: `linear-gradient(270deg, ${t.bg} 0%, transparent 100%)`, pointerEvents: "none", zIndex: 20, transition: "background 0.3s" }} /> */}
         </div>
