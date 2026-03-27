@@ -443,12 +443,16 @@ export default function BlogPage() {
         <div style={{ minHeight: "100vh", background: t.bg }}>
 
             {/* ── Header ── */}
-            <div style={{ ...wrapper, padding: isMobile ? "48px 20px 28px" : "64px 0 36px" }}>
+            <div style={{
+                ...wrapper,
+                padding: isMobile ? "48px 20px 28px" : "64px 0 36px",
+                textAlign: "center"
+            }}>
                 <h1 style={{ margin: "0 0 8px", lineHeight: 1.0 }}>
-                    <span style={{ color: t.text, fontSize: isMobile ? "32px" : "42px", fontWeight: 300, textTransform: "uppercase" }}>UCPE </span>
-                    <span style={{ color: t.text, fontSize: isMobile ? "32px" : "42px", fontWeight: 700, textTransform: "uppercase" }}>Blog</span>
+                    <span style={{ color: t.text, fontSize: isMobile ? "32px" : "60px", fontWeight: 300, textTransform: "uppercase" }}>UCPE </span>
+                    <span style={{ color: t.text, fontSize: isMobile ? "32px" : "60px", fontWeight: 700, textTransform: "uppercase" }}>Blog</span>
                 </h1>
-                <p style={{ margin: 0, fontSize: isMobile ? "13px" : "15px", color: t.muted, lineHeight: 1.6 }}>
+                <p style={{ margin: 0, fontSize: isMobile ? "13px" : "18px", color: t.muted, lineHeight: 1.6 }}>
                     Actualités, conseils et inspirations autour de l'événementiel.
                 </p>
             </div>
@@ -497,7 +501,7 @@ export default function BlogPage() {
                                     onOpen={slug => navigate(`/blog/${slug}`)}
                                 />
                             )}
-                            
+
                             {/* Third article (if exists) */}
                             {third && (
                                 <MobileStoryCard
@@ -506,7 +510,7 @@ export default function BlogPage() {
                                     onOpen={slug => navigate(`/blog/${slug}`)}
                                 />
                             )}
-                            
+
                             {/* Rest of articles */}
                             {rest.map(post => (
                                 <MobileStoryCard
