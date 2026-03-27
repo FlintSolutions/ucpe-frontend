@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import type { AuthUser, RegisterData } from "../context/AuthContext";
@@ -577,24 +577,24 @@ function ForgotPanel({ t, onBack }: { t: ThemeTokens; onBack: () => void }) {
 export default function LoginPage() {
   const { t } = useTheme();
   const { login, register, loginWithData } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const nextPath = new URLSearchParams(location.search).get("next") ?? "/";
+  // const navigate = useNavigate();
+  // const location = useLocation();
+  // const nextPath = new URLSearchParams(location.search).get("next") ?? "/";
 
-  const [view, setView]           = useState<View>("auth");
-  const [tab, setTab]             = useState<Tab>("login");
+  const [view, setView] = useState<View>("auth");
+  const [tab, setTab] = useState<Tab>("login");
   const [animating, setAnimating] = useState(false);
-  const [slideDir, setSlideDir]   = useState<"left" | "right">("left");
+  const [slideDir, setSlideDir] = useState<"left" | "right">("left");
   const [pageVisible, setPageVisible] = useState(false);
-  const [submitting, setSubmitting]   = useState(false);
-  const [error, setError]             = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState("");
 
   const [selectedCountry, setSelectedCountry] = useState<typeof COUNTRIES[0] | null>(null);
   const [phoneValue, setPhoneValue] = useState("");
 
-  const animRef        = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loginFormRef   = useRef<HTMLFormElement>(null);
+  const animRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loginFormRef = useRef<HTMLFormElement>(null);
   const registerFormRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -619,13 +619,13 @@ export default function LoginPage() {
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(null);
     const form = loginFormRef.current; if (!form) return;
-    const email    = getField(form, "email");
+    const email = getField(form, "email");
     const password = getField(form, "password");
     if (!email || !password) { setError("Veuillez remplir tous les champs."); return; }
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate(nextPath);
+      window.location.reload();
     } catch (err: unknown) {
       if (isNotActivatedError(err)) {
         setPendingEmail(err.email);
@@ -644,14 +644,14 @@ export default function LoginPage() {
     e.preventDefault(); setError(null);
     const form = registerFormRef.current; if (!form) return;
     const firstName = getField(form, "firstName");
-    const lastName  = getField(form, "lastName");
-    const email     = getField(form, "email");
-    const password  = getField(form, "password");
-    const address   = getField(form, "address");
+    const lastName = getField(form, "lastName");
+    const email = getField(form, "email");
+    const password = getField(form, "password");
+    const address = getField(form, "address");
     if (!firstName) { setError("Le prénom est requis."); return; }
-    if (!lastName)  { setError("Le nom est requis."); return; }
-    if (!email)     { setError("L'email est requis."); return; }
-    if (!password)  { setError("Le mot de passe est requis."); return; }
+    if (!lastName) { setError("Le nom est requis."); return; }
+    if (!email) { setError("L'email est requis."); return; }
+    if (!password) { setError("Le mot de passe est requis."); return; }
     if (password.length < 8) { setError("Mot de passe : 8 caractères minimum."); return; }
     const fullPhone = selectedCountry && phoneValue.trim()
       ? `${selectedCountry.prefix} ${phoneValue.trim()}` : phoneValue.trim() || undefined;
@@ -660,8 +660,8 @@ export default function LoginPage() {
       await register({
         firstName, lastName, email, password,
         ...(selectedCountry && { country: selectedCountry.name }),
-        ...(fullPhone        && { phone: fullPhone }),
-        ...(address          && { address }),
+        ...(fullPhone && { phone: fullPhone }),
+        ...(address && { address }),
       } as RegisterData);
       setPendingEmail(email);
       setView("activate");
@@ -674,7 +674,7 @@ export default function LoginPage() {
 
   function handleActivationSuccess(userData: AuthUser) {
     loginWithData(userData);
-    navigate(nextPath);
+    window.location.reload();
   }
 
   const tabStyle = (active: boolean): React.CSSProperties => ({

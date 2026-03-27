@@ -7,11 +7,12 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   email: string;
-  role: 'public' | 'client' | 'admin';
+  role: 'public' | 'client' | 'admin' | 'employee';
   country: string | null;
   address: string | null;
   phone: string | null;
   isActivated: boolean;
+  permissions: string[] | null;
 }
 
 interface AuthContextValue {
@@ -90,4 +91,13 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
+}
+
+/** Returns true if user can access the given admin page key */
+// eslint-disable-next-line react-refresh/only-export-components
+export function canAccessPage(user: AuthUser | null, pageKey: string): boolean {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'employee') return user.permissions?.includes(pageKey) ?? false;
+  return false;
 }

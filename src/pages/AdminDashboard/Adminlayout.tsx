@@ -6,36 +6,14 @@ import { api } from "../../services/api";
 import logoDark from "../../assets/logodark.webp";
 import logoLight from "../../assets/logolight.webp";
 import {
-  LayoutDashboard,
-  Users,
-  Package,
-  FileText,
-  Tag,
-  Sun,
-  Moon,
-  LogOut,
-  ChevronLeft,
-  ChevronRight,
-  Layers2,
-  Mail,
-  ImageIcon,
-  Newspaper,
-  Menu,
-  X,
-  TicketPercent,
+  LayoutDashboard, Users, Package, FileText, Tag, Sun, Moon, LogOut,
+  ChevronLeft, ChevronRight, Layers2, Mail, ImageIcon, Newspaper,
+  Menu, X, TicketPercent, UserCog,
 } from "lucide-react";
 
 export type NavKey =
-  | "overview"
-  | "users"
-  | "products"
-  | "devis"
-  | "categories"
-  | "variants"
-  | "contact"
-  | "inspiration"
-  | "blog"
-  | "coupons";
+  | "overview" | "users" | "products" | "devis" | "categories"
+  | "variants" | "contact" | "inspiration" | "blog" | "coupons" | "team";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const SIDENAV: {
@@ -44,9 +22,11 @@ export const SIDENAV: {
   path: string;
   icon: React.ReactNode;
   mobileIcon: React.ReactNode;
+  adminOnly?: boolean;
 }[] = [
-  { key: "overview",    title: "Tableau de bord",    path: "/",            icon: <LayoutDashboard size={15} />, mobileIcon: <LayoutDashboard size={20} /> },
-  { key: "users",       title: "Utilisateurs",        path: "/users",       icon: <Users size={15} />,           mobileIcon: <Users size={20} /> },
+  { key: "overview",    title: "Tableau de bord",     path: "/",            icon: <LayoutDashboard size={15} />, mobileIcon: <LayoutDashboard size={20} /> },
+  { key: "team",        title: "Équipe",               path: "/team",        icon: <UserCog size={15} />,         mobileIcon: <UserCog size={20} />,         adminOnly: true },
+  { key: "users",       title: "Clients",         path: "/users",       icon: <Users size={15} />,           mobileIcon: <Users size={20} /> },
   { key: "products",    title: "Produits",             path: "/products",    icon: <Package size={15} />,         mobileIcon: <Package size={20} /> },
   { key: "categories",  title: "Catégories",           path: "/categories",  icon: <Tag size={15} />,             mobileIcon: <Tag size={20} /> },
   { key: "variants",    title: "Variantes",            path: "/variants",    icon: <Layers2 size={15} />,         mobileIcon: <Layers2 size={20} /> },
@@ -57,17 +37,14 @@ export const SIDENAV: {
   { key: "blog",        title: "Blog",                 path: "/blog",        icon: <Newspaper size={15} />,       mobileIcon: <Newspaper size={20} /> },
 ];
 
-/* Bottom tab bar: 4 primary items; rest accessible via drawer */
-const BOTTOM_TAB_KEYS: NavKey[] = ["overview", "products", "devis", "contact"];
-
 const NAV_GROUPS = [
   { label: null,        keys: ["overview"] },
+  { label: "Admin",     keys: ["team"] },
   { label: "Catalogue", keys: ["products", "categories", "variants"] },
   { label: "Gestion",   keys: ["users", "devis", "coupons", "contact"] },
   { label: "Contenu",   keys: ["inspiration", "blog"] },
 ];
 
-/* ─── Desktop zoom helpers ─── */
 function getScaleAndSize() {
   const screenW = window.innerWidth;
   const screenH = window.innerHeight;
@@ -80,36 +57,44 @@ const SIDEBAR_EXPANDED  = 232;
 const SIDEBAR_COLLAPSED = 60;
 const MOBILE_BP         = 768;
 
-/* ─── Shared sidebar nav items ─── */
 function NavItems({
   collapsed,
   unreadCount,
   onNavigate,
   fontSize = 13,
+  isAdmin,
+  userPermissions,
 }: {
   collapsed: boolean;
   unreadCount: number;
   onNavigate?: () => void;
   fontSize?: number;
+  isAdmin: boolean;
+  userPermissions: string[] | null;
 }) {
   const { t } = useTheme();
   const navMap = Object.fromEntries(SIDENAV.map((n) => [n.key, n]));
 
+  function isVisible(key: NavKey): boolean {
+    const item = navMap[key];
+    if (!item) return false;
+    if (item.adminOnly) return isAdmin;
+    if (isAdmin) return true;
+    return userPermissions?.includes(key) ?? false;
+  }
+
   return (
     <>
       {NAV_GROUPS.map((group, gi) => {
-        const items = group.keys.map((k) => navMap[k]).filter(Boolean);
+        const items = group.keys
+          .map((k) => navMap[k as NavKey])
+          .filter(Boolean)
+          .filter(item => isVisible(item.key));
+
+        if (!items.length) return null;
+
         return (
           <div key={gi} style={{ marginBottom: "4px" }}>
-            {/* {!collapsed && group.label && (
-              <div style={{
-                fontSize: `${Math.round(fontSize * 0.77)}px`, fontWeight: 600, letterSpacing: "0.08em",
-                textTransform: "uppercase", color: t.muted,
-                padding: "10px 8px 4px", whiteSpace: "nowrap", opacity: 0.6,
-              }}>
-                {group.label}
-              </div>
-            )} */}
             {collapsed && group.label && gi > 0 && (
               <div style={{ height: "1px", background: t.line, margin: "8px 6px", opacity: 0.5 }} />
             )}
@@ -138,7 +123,7 @@ function NavItems({
                       {isActive && (
                         <span style={{
                           position: "absolute", left: 0, top: "20%", bottom: "20%",
-                          width: "2.5px", borderRadius: "0 3px 3px 0",
+                          width: "2.5px", borderRadius: "4px",
                           background: t.text, opacity: 0.85,
                         }} />
                       )}
@@ -147,7 +132,7 @@ function NavItems({
                         {badge && collapsed && (
                           <span style={{
                             position: "absolute", top: "-5px", right: "-6px",
-                            minWidth: "14px", height: "14px", borderRadius: "99px",
+                            minWidth: "14px", height: "14px", borderRadius: "4px",
                             background: "#ff3b30", color: "#fff",
                             fontSize: "8px", fontWeight: 700,
                             display: "flex", alignItems: "center", justifyContent: "center",
@@ -164,7 +149,7 @@ function NavItems({
                           </span>
                           {badge && (
                             <span style={{
-                              minWidth: "18px", height: "18px", borderRadius: "99px",
+                              minWidth: "18px", height: "18px", borderRadius: "4px",
                               background: "#ff3b30", color: "#fff",
                               fontSize: "9px", fontWeight: 700,
                               display: "flex", alignItems: "center", justifyContent: "center",
@@ -187,25 +172,26 @@ function NavItems({
   );
 }
 
-/* ══════════════════════════════════════
-   MOBILE LAYOUT
-══════════════════════════════════════ */
 function MobileLayout({
   user,
   unreadCount,
   logo,
   initials,
   handleLogout,
+  isAdmin,
 }: {
   user: { firstName: string; lastName: string };
   unreadCount: number;
   logo: string;
   initials: string;
   handleLogout: () => void;
+  isAdmin: boolean;
 }) {
   const { theme, t, toggleTheme } = useTheme();
+  const { user: authUser } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const userPermissions = authUser?.permissions ?? null;
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -222,8 +208,14 @@ function MobileLayout({
     return () => { document.body.style.overflow = ""; };
   }, [drawerOpen]);
 
-  const navMap = Object.fromEntries(SIDENAV.map((n) => [n.key, n]));
-  const tabItems = BOTTOM_TAB_KEYS.map((k) => navMap[k]).filter(Boolean);
+  const visibleItems = SIDENAV.filter(item => {
+    if (item.adminOnly) return isAdmin;
+    if (isAdmin) return true;
+    return userPermissions?.includes(item.key) ?? false;
+  });
+
+  const showPlus = visibleItems.length > 4;
+  const tabItems = showPlus ? visibleItems.slice(0, 4) : visibleItems;
 
   return (
     <div style={{
@@ -231,8 +223,6 @@ function MobileLayout({
       height: "100dvh", background: t.bg, color: t.text, overflow: "hidden",
       fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
     }}>
-
-      {/* ── Top bar ── */}
       <header style={{
         height: "64px", flexShrink: 0,
         background: t.surface, borderBottom: `1px solid ${t.line}`,
@@ -243,7 +233,7 @@ function MobileLayout({
         <img src={logo} alt="Logo" style={{ height: "24px", width: "auto", objectFit: "contain" }} />
         <div style={{ flex: 1 }} />
         <div style={{
-          width: "36px", height: "36px", borderRadius: "10px",
+          width: "36px", height: "36px", borderRadius: "4px",
           background: t.text, color: t.surface,
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: "12px", fontWeight: 700, letterSpacing: "0.04em", flexShrink: 0,
@@ -253,7 +243,7 @@ function MobileLayout({
         <button
           onClick={() => setDrawerOpen(true)}
           style={{
-            width: "40px", height: "40px", borderRadius: "10px",
+            width: "40px", height: "40px", borderRadius: "4px",
             background: "none", border: "none", cursor: "pointer",
             display: "flex", alignItems: "center", justifyContent: "center",
             color: t.muted, WebkitTapHighlightColor: "transparent",
@@ -263,12 +253,10 @@ function MobileLayout({
         </button>
       </header>
 
-      {/* ── Page content ── */}
       <main style={{ flex: 1, overflowY: "auto", padding: "20px 16px 80px" }}>
         <Outlet />
       </main>
 
-      {/* ── Bottom tab bar ── */}
       <nav style={{
         height: "72px", flexShrink: 0,
         background: t.surface, borderTop: `1px solid ${t.line}`,
@@ -299,7 +287,7 @@ function MobileLayout({
                 {badge && (
                   <span style={{
                     position: "absolute", top: "-4px", right: "-6px",
-                    minWidth: "16px", height: "16px", borderRadius: "99px",
+                    minWidth: "16px", height: "16px", borderRadius: "4px",
                     background: "#ff3b30", color: "#fff",
                     fontSize: "9px", fontWeight: 700,
                     display: "flex", alignItems: "center", justifyContent: "center",
@@ -315,30 +303,28 @@ function MobileLayout({
             </NavLink>
           );
         })}
-
-        {/* More button */}
-        <button
-          onClick={() => setDrawerOpen(true)}
-          style={{
-            flex: 1, display: "flex", flexDirection: "column",
-            alignItems: "center", justifyContent: "center", gap: "4px",
-            background: "none", border: "none", cursor: "pointer",
-            color: t.muted, opacity: 0.45,
-            WebkitTapHighlightColor: "transparent",
-          }}
-        >
-          <Menu size={22} />
-          <span style={{ fontSize: "11px", fontWeight: 500, letterSpacing: "0.01em" }}>Plus</span>
-        </button>
+        {showPlus && (
+          <button
+            onClick={() => setDrawerOpen(true)}
+            style={{
+              flex: 1, display: "flex", flexDirection: "column",
+              alignItems: "center", justifyContent: "center", gap: "4px",
+              background: "none", border: "none", cursor: "pointer",
+              color: t.muted, opacity: 0.45,
+              WebkitTapHighlightColor: "transparent",
+            }}
+          >
+            <Menu size={22} />
+            <span style={{ fontSize: "11px", fontWeight: 500, letterSpacing: "0.01em" }}>Plus</span>
+          </button>
+        )}
       </nav>
 
-      {/* ── Backdrop ── */}
       <div
         onClick={() => setDrawerOpen(false)}
         style={{
           position: "fixed", inset: 0, zIndex: 60,
-          background: "rgba(0,0,0,0.32)",
-          backdropFilter: "blur(3px)",
+          background: "rgba(0,0,0,0.32)", backdropFilter: "blur(3px)",
           WebkitBackdropFilter: "blur(3px)",
           opacity: drawerOpen ? 1 : 0,
           pointerEvents: drawerOpen ? "auto" : "none",
@@ -346,7 +332,6 @@ function MobileLayout({
         }}
       />
 
-      {/* ── Drawer ── */}
       <div
         ref={drawerRef}
         style={{
@@ -359,14 +344,13 @@ function MobileLayout({
           boxShadow: "-24px 0 64px rgba(0,0,0,0.14)",
         }}
       >
-        {/* Drawer header */}
         <div style={{
           height: "72px", display: "flex", alignItems: "center",
           padding: "0 20px", borderBottom: `1px solid ${t.line}`,
           flexShrink: 0, gap: "14px",
         }}>
           <div style={{
-            width: "40px", height: "40px", borderRadius: "10px",
+            width: "40px", height: "40px", borderRadius: "4px",
             background: t.text, color: t.surface,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: "13px", fontWeight: 700, flexShrink: 0,
@@ -378,13 +362,13 @@ function MobileLayout({
               {user.firstName} {user.lastName}
             </div>
             <div style={{ fontSize: "11px", color: t.muted, letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 500, opacity: 0.7 }}>
-              Admin
+              {isAdmin ? "Admin" : "Employé"}
             </div>
           </div>
           <button
             onClick={() => setDrawerOpen(false)}
             style={{
-              width: "34px", height: "34px", borderRadius: "9px",
+              width: "34px", height: "34px", borderRadius: "4px",
               background: t.bg2, border: "none", cursor: "pointer",
               display: "flex", alignItems: "center", justifyContent: "center",
               color: t.muted, flexShrink: 0,
@@ -394,21 +378,25 @@ function MobileLayout({
           </button>
         </div>
 
-        {/* Drawer nav */}
         <nav style={{ flex: 1, overflowY: "auto", padding: "12px 12px" }}>
-          <NavItems collapsed={false} unreadCount={unreadCount} onNavigate={() => setDrawerOpen(false)} fontSize={16} />
+          <NavItems
+            collapsed={false}
+            unreadCount={unreadCount}
+            onNavigate={() => setDrawerOpen(false)}
+            fontSize={16}
+            isAdmin={isAdmin}
+            userPermissions={userPermissions}
+          />
         </nav>
 
-        {/* Drawer bottom */}
         <div style={{ borderTop: `1px solid ${t.line}`, padding: "12px", display: "flex", flexDirection: "column", gap: "2px", flexShrink: 0 }}>
           <button
             onClick={toggleTheme}
             style={{
               width: "100%", padding: "12px 12px", gap: "12px",
               display: "flex", alignItems: "center",
-              background: "none", border: "none", borderRadius: "10px",
-              color: t.muted, cursor: "pointer", opacity: 0.75,
-              fontSize: "15px",
+              background: "none", border: "none", borderRadius: "4px",
+              color: t.muted, cursor: "pointer", opacity: 0.75, fontSize: "15px",
             }}
           >
             {theme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
@@ -419,7 +407,7 @@ function MobileLayout({
             style={{
               width: "100%", padding: "12px 12px", gap: "12px",
               display: "flex", alignItems: "center",
-              background: "none", border: "none", borderRadius: "10px",
+              background: "none", border: "none", borderRadius: "4px",
               color: "#ff3b30", cursor: "pointer", fontSize: "15px",
             }}
           >
@@ -432,9 +420,6 @@ function MobileLayout({
   );
 }
 
-/* ══════════════════════════════════════
-   MAIN EXPORT
-══════════════════════════════════════ */
 export default function AdminLayout() {
   const { theme, t, toggleTheme } = useTheme();
   const { user, loading, logout } = useAuth();
@@ -443,6 +428,9 @@ export default function AdminLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < MOBILE_BP);
   const [{ scale, scaledH }, setScaleInfo] = useState(getScaleAndSize);
+
+  const isAdmin = user?.role === 'admin';
+  const userPermissions = user?.permissions ?? null;
 
   useEffect(() => {
     const handleResize = () => {
@@ -454,23 +442,23 @@ export default function AdminLayout() {
   }, []);
 
   useEffect(() => {
-    if (!loading && (!user || user.role !== "admin"))
+    if (!loading && (!user || (user.role !== "admin" && user.role !== "employee")))
       navigate("/login", { replace: true });
   }, [user, loading, navigate]);
 
   useEffect(() => {
-    if (!user || user.role !== "admin") return;
-    const fetch = () =>
+    if (!user || (user.role !== "admin" && user.role !== "employee")) return;
+    const fetchUnread = () =>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       api.get<any>("/api/contact/unread-count")
         .then((res) => setUnreadCount(res.data?.count ?? 0))
         .catch(() => {});
-    fetch();
-    const interval = setInterval(fetch, 60_000);
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 60_000);
     return () => clearInterval(interval);
   }, [user]);
 
-  if (loading || !user || user.role !== "admin") return null;
+  if (loading || !user || (user.role !== "admin" && user.role !== "employee")) return null;
 
   const logo = theme === "dark" ? logoDark : logoLight;
   const initials = `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
@@ -480,7 +468,6 @@ export default function AdminLayout() {
     navigate("/login");
   }
 
-  /* ── Mobile branch ── */
   if (isMobile) {
     return (
       <>
@@ -493,8 +480,6 @@ export default function AdminLayout() {
             position: relative; -webkit-tap-highlight-color: transparent;
           }
           .nav-item:hover, .nav-item.active { background: ${t.bg2}; color: ${t.text} !important; }
-          .nav-item span[style*="font-size: 13px"],
-          .nav-item span[style*="fontSize"] { font-size: 16px !important; }
         `}</style>
         <MobileLayout
           user={user}
@@ -502,12 +487,12 @@ export default function AdminLayout() {
           logo={logo}
           initials={initials}
           handleLogout={handleLogout}
+          isAdmin={isAdmin}
         />
       </>
     );
   }
 
-  /* ── Desktop branch ── */
   const sideW = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
 
   return (
@@ -545,8 +530,6 @@ export default function AdminLayout() {
         overflow: "hidden",
         fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
       }}>
-
-        {/* ─── Sidebar ─── */}
         <aside style={{
           width: `${sideW}px`, flexShrink: 0, height: `${scaledH}px`,
           background: t.surface, borderRight: `1px solid ${t.line}`,
@@ -554,8 +537,6 @@ export default function AdminLayout() {
           transition: "width 0.22s cubic-bezier(0.4,0,0.2,1)",
           overflow: "hidden", position: "relative", zIndex: 10,
         }}>
-
-          {/* Logo */}
           <div style={{
             height: "64px", display: "flex", alignItems: "center",
             padding: collapsed ? "0" : "0 20px",
@@ -566,22 +547,24 @@ export default function AdminLayout() {
             {!collapsed && <div style={{ width: "1px", height: "14px", background: t.line, flexShrink: 0 }} />}
             {!collapsed && (
               <span style={{ fontSize: "11px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted, whiteSpace: "nowrap" }}>
-                Admin
+                {isAdmin ? "Admin" : "Employé"}
               </span>
             )}
           </div>
 
-          {/* Nav */}
           <nav style={{ flex: 1, overflowY: "auto", overflowX: "hidden", padding: "12px 10px", display: "flex", flexDirection: "column", gap: "2px" }}>
-            <NavItems collapsed={collapsed} unreadCount={unreadCount} />
+            <NavItems
+              collapsed={collapsed}
+              unreadCount={unreadCount}
+              isAdmin={isAdmin}
+              userPermissions={userPermissions}
+            />
           </nav>
 
-          {/* Bottom */}
           <div style={{ borderTop: `1px solid ${t.line}`, padding: "10px", display: "flex", flexDirection: "column", gap: "2px", flexShrink: 0 }}>
-
             {!collapsed ? (
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "8px", marginBottom: "4px" }}>
-                <div style={{ width: "30px", height: "30px", borderRadius: "8px", background: t.text, color: t.surface, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, letterSpacing: "0.04em", flexShrink: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "4px", marginBottom: "4px" }}>
+                <div style={{ width: "30px", height: "30px", borderRadius: "4px", background: t.text, color: t.surface, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, letterSpacing: "0.04em", flexShrink: 0 }}>
                   {initials}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -589,13 +572,13 @@ export default function AdminLayout() {
                     {user.firstName} {user.lastName}
                   </div>
                   <div style={{ fontSize: "10px", color: t.muted, letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 500, opacity: 0.7 }}>
-                    Admin
+                    {isAdmin ? "Admin" : "Employé"}
                   </div>
                 </div>
               </div>
             ) : (
               <div style={{ display: "flex", justifyContent: "center", marginBottom: "4px", padding: "4px 0" }}>
-                <div style={{ width: "30px", height: "30px", borderRadius: "8px", background: t.text, color: t.surface, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, flexShrink: 0 }}>
+                <div style={{ width: "30px", height: "30px", borderRadius: "4px", background: t.text, color: t.surface, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, flexShrink: 0 }}>
                   {initials}
                 </div>
               </div>
@@ -623,7 +606,6 @@ export default function AdminLayout() {
           </div>
         </aside>
 
-        {/* ─── Main ─── */}
         <main style={{ flex: 1, minWidth: 0, height: `${scaledH}px`, overflowY: "auto", background: t.bg, padding: "36px 40px" }}>
           <Outlet />
         </main>

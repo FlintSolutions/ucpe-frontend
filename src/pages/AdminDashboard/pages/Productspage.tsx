@@ -1007,7 +1007,7 @@ function ProductPreview({ product, onBack, onEdit, t, isMobile }: {
                                 {product.inStock ? "En stock" : "Épuisé"}
                             </div>
                             {product.isForSell && (
-                                <span style={{ fontSize: "12px", color: t.muted, fontStyle: "italic" }}>— contactez nous pour acheter ce produit</span>
+                                <span style={{ fontSize: "12px", color: t.muted, fontStyle: "italic" }}>Ce produit est disponible à l’achat - contactez-nous dès maintenant pour l'acquérir</span>
                             )}
                         </div>
                         <div style={{ display: "flex", gap: "10px", marginBottom: "24px", opacity: 0.6 }}>
@@ -1271,7 +1271,7 @@ function ProductForm({ initial, onBack, onSaved, t, isMobile }: {
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", cursor: "pointer" }} onClick={() => setIsForSell(v => !v)}>
                         <div>
                             <div style={{ fontSize: "13px", fontWeight: 500, color: t.text }}>Produit sur demande</div>
-                            <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>Affiche "contactez nous pour acheter ce produit"</div>
+                            <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>Affiche "Ce produit est disponible à l’achat - contactez-nous dès maintenant pour l'acquérir"</div>
                         </div>
                         <div style={{ width: "38px", height: "22px", borderRadius: "11px", background: isForSell ? t.text : t.line, transition: "background 0.2s", position: "relative", flexShrink: 0 }}>
                             <div style={{ width: "16px", height: "16px", borderRadius: "50%", background: "#fff", position: "absolute", top: "3px", left: isForSell ? "19px" : "3px", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />

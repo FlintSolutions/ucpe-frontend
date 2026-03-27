@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider, useAuth, canAccessPage } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import Navbar from "./component/Navbar";
 import Hero from "./home/hero";
@@ -35,7 +35,8 @@ import BlogAdminPage from "./pages/AdminDashboard/pages/BlogAdminPage";
 import BlogPage from "./blog/BlogPage";
 import BlogPostPage from "./blog/BlogPostPage";
 import CodePromoAdminPage from "./pages/AdminDashboard/pages/CodePromoAdminPage";
-
+import TeamPage from "./pages/AdminDashboard/pages/TeamAdminPage";
+import { type NavKey } from "./pages/AdminDashboard/Adminlayout";
 
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
@@ -100,7 +101,10 @@ function LoginGuard() {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return null;
-  if (user) {
+  if (user && (user.role === "admin" || user.role === "employee")) {
+    return <Navigate to="/" replace />;
+  }
+  if (user && user.role === "client") {
     const nextPath = new URLSearchParams(location.search).get("next") ?? "/";
     return <Navigate to={nextPath} replace />;
   }
@@ -152,15 +156,9 @@ function DashboardPage({ children }: { children: React.ReactNode }) {
 function CatalogueLayout() {
   return (
     <>
-      <ZoomLayout>
-        <Navbar />
-      </ZoomLayout>
-      <div style={{ paddingTop: "56px" }}>
-        <CataloguePage />
-      </div>
-      <ZoomLayout>
-        <Footer />
-      </ZoomLayout>
+      <ZoomLayout><Navbar /></ZoomLayout>
+      <div style={{ paddingTop: "56px" }}><CataloguePage /></div>
+      <ZoomLayout><Footer /></ZoomLayout>
     </>
   );
 }
@@ -168,15 +166,9 @@ function CatalogueLayout() {
 function ProductDetailLayout() {
   return (
     <>
-      <ZoomLayout>
-        <Navbar />
-      </ZoomLayout>
-      <div style={{ paddingTop: "56px" }}>
-        <ProductDetailPage />
-      </div>
-      <ZoomLayout>
-        <Footer />
-      </ZoomLayout>
+      <ZoomLayout><Navbar /></ZoomLayout>
+      <div style={{ paddingTop: "56px" }}><ProductDetailPage /></div>
+      <ZoomLayout><Footer /></ZoomLayout>
     </>
   );
 }
@@ -184,73 +176,50 @@ function ProductDetailLayout() {
 function CartLayout() {
   return (
     <>
-      <ZoomLayout>
-        <Navbar />
-      </ZoomLayout>
-      <div style={{ paddingTop: "56px" }}>
-        <CartPage />
-      </div>
-      <ZoomLayout>
-        <Footer />
-      </ZoomLayout>
+      <ZoomLayout><Navbar /></ZoomLayout>
+      <div style={{ paddingTop: "56px" }}><CartPage /></div>
+      <ZoomLayout><Footer /></ZoomLayout>
     </>
   );
 }
 
 function InspirationLayout() {
   return (
-    <>
-      <ZoomLayout>
-        <Navbar />
-        <div style={{ paddingTop: "56px" }}>
-          <InspirationPage />
-        </div>
-        <Footer />
-      </ZoomLayout>
-    </>
+    <ZoomLayout>
+      <Navbar />
+      <div style={{ paddingTop: "56px" }}><InspirationPage /></div>
+      <Footer />
+    </ZoomLayout>
   );
 }
 
 function ContactLayout() {
   return (
-    <>
-      <ZoomLayout>
-        <Navbar />
-        <div style={{ paddingTop: "56px" }}>
-          <ContactPage />
-        </div>
-        <Footer />
-      </ZoomLayout>
-    </>
+    <ZoomLayout>
+      <Navbar />
+      <div style={{ paddingTop: "56px" }}><ContactPage /></div>
+      <Footer />
+    </ZoomLayout>
   );
 }
 
-// ── Blog layouts (no ZoomLayout — full width responsive) ──────────────────────
 function BlogLayout() {
   return (
-    <>
-      <ZoomLayout>
-        <Navbar />
-        <div style={{ paddingTop: "56px" }}>
-          <BlogPage />
-        </div>
-        <Footer />
-      </ZoomLayout>
-    </>
+    <ZoomLayout>
+      <Navbar />
+      <div style={{ paddingTop: "56px" }}><BlogPage /></div>
+      <Footer />
+    </ZoomLayout>
   );
 }
 
 function BlogPostLayout() {
   return (
-    <>
-      <ZoomLayout>
-        <Navbar />
-        <div style={{ paddingTop: "56px" }}>
-          <BlogPostPage />
-        </div>
-        <Footer />
-      </ZoomLayout>
-    </>
+    <ZoomLayout>
+      <Navbar />
+      <div style={{ paddingTop: "56px" }}><BlogPostPage /></div>
+      <Footer />
+    </ZoomLayout>
   );
 }
 
@@ -258,7 +227,7 @@ function ClientGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role === "admin") return <Navigate to="/" replace />;
+  if (user.role === "admin" || user.role === "employee") return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -267,65 +236,75 @@ function CatalogueRedirect() {
   return <Navigate to={`/products?cat=${slug}`} replace />;
 }
 
+function EmployeeIndexRedirect() {
+  const { user } = useAuth();
+  const ORDER: NavKey[] = ["overview", "users", "products", "categories", "variants", "coupons", "devis", "contact", "inspiration", "blog"];
+  const first = ORDER.find(k => canAccessPage(user, k));
+  if (!first || first === "overview") return <OverviewPage />;
+  return <Navigate to={`/${first}`} replace />;
+}
+
 function AppInner() {
   const { user, loading } = useAuth();
   const { t } = useTheme();
   if (loading) return null;
 
+  const isAdminOrEmployee = user?.role === "admin" || user?.role === "employee";
+
   return (
     <div style={{ background: t.bg }}>
       <ScrollToTop />
       <Routes>
-        {user?.role === "admin" ? (
-          <Route path="/" element={<AdminLayout />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="users" element={<UsersPage />} />
-            <Route path="categories" element={<CategoriesPage />} />
-            <Route path="products" element={<ProductsPage />} />
-            <Route path="variants" element={<VariantsPage />} />
-            <Route path="devis" element={<DevisAdminPage />} />
-            <Route path="inspiration" element={<InspirationAdminPage />} />
-            <Route path="contact" element={<ContactAdminPage />} />
-            <Route path="blog" element={<BlogAdminPage />} />
-            <Route path="coupons" element={<CodePromoAdminPage />} />
-          </Route>
+
+        {isAdminOrEmployee ? (
+          <>
+            <Route path="/" element={<AdminLayout />}>
+              <Route index element={
+                user?.role === "employee"
+                  ? <EmployeeIndexRedirect />
+                  : <OverviewPage />
+              } />
+              {canAccessPage(user, "users")       && <Route path="users"       element={<UsersPage />} />}
+              {canAccessPage(user, "products")    && <Route path="products"     element={<ProductsPage />} />}
+              {canAccessPage(user, "categories")  && <Route path="categories"   element={<CategoriesPage />} />}
+              {canAccessPage(user, "variants")    && <Route path="variants"     element={<VariantsPage />} />}
+              {canAccessPage(user, "devis")       && <Route path="devis"        element={<DevisAdminPage />} />}
+              {canAccessPage(user, "inspiration") && <Route path="inspiration"  element={<InspirationAdminPage />} />}
+              {canAccessPage(user, "contact")     && <Route path="contact"      element={<ContactAdminPage />} />}
+              {canAccessPage(user, "blog")        && <Route path="blog"         element={<BlogAdminPage />} />}
+              {canAccessPage(user, "coupons")     && <Route path="coupons"      element={<CodePromoAdminPage />} />}
+              {user?.role === "admin"             && <Route path="team"         element={<TeamPage />} />}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </>
         ) : (
-          <Route path="/" element={<ZoomLayout><HomePage /></ZoomLayout>} />
+          <>
+            <Route path="/" element={<ZoomLayout><HomePage /></ZoomLayout>} />
+            <Route path="/products" element={<CatalogueLayout />} />
+            <Route path="/produit/:slug" element={<ProductDetailLayout />} />
+            <Route path="/cart" element={<CartLayout />} />
+            <Route path="/catalogue/:slug" element={<CatalogueRedirect />} />
+            <Route path="/inspiration" element={<InspirationLayout />} />
+            <Route path="/contact" element={<ContactLayout />} />
+            <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
+            <Route path="/blog" element={<BlogLayout />} />
+            <Route path="/blog/:slug" element={<BlogPostLayout />} />
+            <Route path="/dashboard/profile" element={
+              <ClientGuard><ZoomLayout><DashboardPage><ProfilePage /></DashboardPage></ZoomLayout></ClientGuard>
+            } />
+            <Route path="/dashboard/devis" element={
+              <ClientGuard><ZoomLayout><DashboardPage><DevisPage /></DashboardPage></ZoomLayout></ClientGuard>
+            } />
+            <Route path="/dashboard/favoris" element={
+              <ClientGuard><ZoomLayout><DashboardPage><FavorisPage /></DashboardPage></ZoomLayout></ClientGuard>
+            } />
+            <Route path="/login" element={<ZoomLayout><LoginGuard /></ZoomLayout>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </>
         )}
 
-        <Route path="/products" element={<CatalogueLayout />} />
-        <Route path="/produit/:slug" element={<ProductDetailLayout />} />
-        <Route path="/cart" element={<CartLayout />} />
-        <Route path="/catalogue/:slug" element={<CatalogueRedirect />} />
-        <Route path="/inspiration" element={<InspirationLayout />} />
-        <Route path="/contact" element={<ContactLayout />} />
-        <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
-
-        {/* ── Blog public routes ── */}
-        <Route path="/blog" element={<BlogLayout />} />
-        <Route path="/blog/:slug" element={<BlogPostLayout />} />
-
-        <Route path="/login" element={
-          <ZoomLayout><LoginGuard /></ZoomLayout>
-        } />
-
-        <Route path="/dashboard/profile" element={
-          <ClientGuard>
-            <ZoomLayout><DashboardPage><ProfilePage /></DashboardPage></ZoomLayout>
-          </ClientGuard>
-        } />
-        <Route path="/dashboard/devis" element={
-          <ClientGuard>
-            <ZoomLayout><DashboardPage><DevisPage /></DashboardPage></ZoomLayout>
-          </ClientGuard>
-        } />
-        <Route path="/dashboard/favoris" element={
-          <ClientGuard>
-            <ZoomLayout><DashboardPage><FavorisPage /></DashboardPage></ZoomLayout>
-          </ClientGuard>
-        } />
-
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
   );

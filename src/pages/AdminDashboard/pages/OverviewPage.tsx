@@ -1,29 +1,34 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../../context/ThemeContext";
 import { useAuth } from "../../../context/AuthContext";
 import { api } from "../../../services/api";
-import { Package, CheckCircle, XCircle, Layers2, FileText, Clock, ArrowUpRight, Mail, MailOpen } from "lucide-react";
+import {
+  FileText, Mail, MailOpen, Clock, ArrowUpRight,
+  Users, Euro, Package,
+} from "lucide-react";
 
+// ─── Types ────────────────────────────────────────────────────────────────────
 interface DayStat { date: string; count: number }
+
 interface ProductStats {
-  total:           number;
-  inStock:         number;
-  outOfStock:      number;
+  total: number;
+  inStock: number;
+  outOfStock: number;
   variantProducts: number;
-  variantGroups:   number;
-  noPriceCount:    number;
+  variantGroups: number;
+  noPriceCount: number;
 }
 
-interface RecentDevis {
+interface DevisRow {
   id: number;
   status: "pending" | "processing" | "sent" | "rejected";
-  dateEvenement: string | null;
   createdAt: string;
   firstName?: string;
   lastName?: string;
   totalFinal: number | null;
+  items: { price: number; quantity: number }[];
 }
 
 interface ContactMessage {
@@ -32,105 +37,179 @@ interface ContactMessage {
   email: string;
   sujet: string;
   message: string;
-  isRead: boolean;
+  read: boolean;
   createdAt: string;
+  replied?: boolean;
 }
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 const DAYS_FR = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
-const MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-
-// ─── Greeting ─────────────────────────────────────────────────────────────────
-function getGreeting() {
-  const h = new Date().getHours();
-  if (h < 12) return "Bonjour";
-  if (h < 18) return "Bon après-midi";
-  return "Bonsoir";
-}
+const MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 function formatDateFr(date: Date) {
   const days = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   return `${days[date.getDay()]} ${date.getDate()} ${MONTHS_FR[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-// ─── Smooth area chart ────────────────────────────────────────────────────────
+function elapsed(iso: string) {
+  const ms = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(ms / 60000);
+  const h = Math.floor(m / 60);
+  const d = Math.floor(h / 24);
+  if (m < 2) return "à l'instant";
+  if (m < 60) return `${m} min`;
+  if (h < 24) return `${h}h`;
+  if (d === 1) return "hier";
+  return `${d}j`;
+}
+
+function isTodayStr(iso: string) {
+  return iso.slice(0, 10) === new Date().toISOString().slice(0, 10);
+}
+
+function computeCA(d: DevisRow): number {
+  if (d.totalFinal != null) return d.totalFinal;
+  return (d.items ?? []).reduce((s, i) => s + i.price * i.quantity, 0);
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: "En attente", processing: "En cours", sent: "Envoyé", rejected: "Rejeté",
+};
+
+function useIsMobile() {
+  const [v, setV] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const h = () => setV(window.innerWidth < 768);
+    window.addEventListener("resize", h);
+    return () => window.removeEventListener("resize", h);
+  }, []);
+  return v;
+}
+
+// ─── CountUp ──────────────────────────────────────────────────────────────────
+function CountUp({ to, decimals = 0 }: { to: number; decimals?: number }) {
+  const [val, setVal] = useState(0);
+  const raf = useRef<number>(0);
+  useEffect(() => {
+    const start = performance.now();
+    const tick = (now: number) => {
+      const pct = Math.min((now - start) / 800, 1);
+      setVal(to * (1 - Math.pow(1 - pct, 3)));
+      if (pct < 1) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [to]);
+  return <>{val.toFixed(decimals).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")}</>;
+}
+
+// ─── KPI Card ─────────────────────────────────────────────────────────────────
+function KpiCard({ icon, label, value, suffix, t, onClick, loading }: {
+  icon: React.ReactNode; label: string; value: number;
+  suffix?: string; t: any; onClick?: () => void; loading?: boolean;
+}) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        background: t.surface,
+        border: `1px solid ${hov && onClick ? t.text : t.line}`,
+        borderRadius: "6px", padding: "14px 16px",
+        cursor: onClick ? "pointer" : "default",
+        transition: "border-color .15s",
+        height :"100px",
+        display: "flex", alignItems: "center", gap: "12px",
+      }}
+    >
+      <div style={{
+        width: "50px", height: "50px", borderRadius: "6px", flexShrink: 0,
+        border: `1px solid ${t.line}`, background: t.bg2,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        color: t.muted,
+      }}>
+        {icon}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ margin: 0, fontSize: "10px", color: t.muted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {label}
+        </p>
+        {loading ? (
+          <p style={{ margin: "2px 0 0", fontSize: "11px", color: t.muted }}>…</p>
+        ) : (
+          <p style={{ margin: "1px 0 0", fontSize: "20px", fontWeight: 800, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>
+            <CountUp to={value} decimals={Number.isInteger(value) ? 0 : 2} />
+            {suffix && <span style={{ fontSize: "11px", fontWeight: 500, color: t.muted, marginLeft: "3px" }}>{suffix}</span>}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Area Chart ───────────────────────────────────────────────────────────────
 function AreaChart({ data, t }: { data: DayStat[]; t: any }) {
-  const W = 500; const H = 90;
-  const PAD = { top: 20, right: 8, bottom: 28, left: 24 };
-  const innerW = W - PAD.left - PAD.right;
-  const innerH = H - PAD.top - PAD.bottom;
-  const counts = data.map(d => d.count);
-  const max = Math.max(...counts, 1);
+  const W = 480; const H = 76;
+  const PAD = { top: 14, right: 6, bottom: 20, left: 18 };
+  const iW = W - PAD.left - PAD.right;
+  const iH = H - PAD.top - PAD.bottom;
+  const max = Math.max(...data.map(d => d.count), 1);
 
   const pts = data.map((d, i) => ({
-    x: PAD.left + (i / (data.length - 1)) * innerW,
-    y: PAD.top + (1 - d.count / max) * innerH,
+    x: PAD.left + (i / Math.max(data.length - 1, 1)) * iW,
+    y: PAD.top + (1 - d.count / max) * iH,
     ...d,
   }));
 
-  function curvePath(points: { x: number; y: number }[]) {
-    if (points.length < 2) return "";
-    let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-    for (let i = 0; i < points.length - 1; i++) {
-      const cpx = ((points[i].x + points[i + 1].x) / 2).toFixed(1);
-      d += ` C ${cpx} ${points[i].y.toFixed(1)}, ${cpx} ${points[i + 1].y.toFixed(1)}, ${points[i + 1].x.toFixed(1)} ${points[i + 1].y.toFixed(1)}`;
+  function curve(ps: { x: number; y: number }[]) {
+    if (ps.length < 2) return "";
+    let path = `M${ps[0].x.toFixed(1)} ${ps[0].y.toFixed(1)}`;
+    for (let i = 0; i < ps.length - 1; i++) {
+      const cx = ((ps[i].x + ps[i + 1].x) / 2).toFixed(1);
+      path += ` C${cx} ${ps[i].y.toFixed(1)},${cx} ${ps[i + 1].y.toFixed(1)},${ps[i + 1].x.toFixed(1)} ${ps[i + 1].y.toFixed(1)}`;
     }
-    return d;
+    return path;
   }
 
-  const linePath = curvePath(pts);
-  const bottom = (PAD.top + innerH).toFixed(1);
-  const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${bottom} L ${pts[0].x.toFixed(1)} ${bottom} Z`;
-  const today = pts[pts.length - 1];
+  const line = curve(pts);
+  const bot = (PAD.top + iH).toFixed(1);
+  const area = pts.length > 1 ? `${line} L${pts[pts.length - 1].x.toFixed(1)} ${bot} L${pts[0].x.toFixed(1)} ${bot}Z` : "";
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
       style={{ width: "100%", height: "100%", overflow: "visible" }}>
       <defs>
-        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={t.accent ?? t.text} stopOpacity="0.15" />
-          <stop offset="100%" stopColor={t.accent ?? t.text} stopOpacity="0" />
+        <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={t.text} stopOpacity="0.08" />
+          <stop offset="100%" stopColor={t.text} stopOpacity="0" />
         </linearGradient>
       </defs>
-
-      {[0, 0.5, 1].map((pct, i) => {
-        const y = PAD.top + pct * innerH;
-        const val = Math.round(max * (1 - pct));
-        return (
-          <g key={i}>
-            <line x1={PAD.left} y1={y} x2={PAD.left + innerW} y2={y}
-              stroke={t.line} strokeWidth="0.5" strokeDasharray={pct === 0 ? "none" : "3 4"} />
-            <text x={PAD.left - 5} y={y + 4} textAnchor="end"
-              fontSize="8" fill={t.muted} fontFamily="inherit" opacity="0.6">{val}</text>
-          </g>
-        );
-      })}
-
-      <line x1={today.x} y1={PAD.top} x2={today.x} y2={PAD.top + innerH}
-        stroke={t.text} strokeWidth="0.5" strokeDasharray="3 4" opacity="0.2" />
-      <path d={areaPath} fill="url(#areaGrad)" />
-      <path d={linePath} fill="none" stroke={t.accent ?? t.text} strokeWidth="2"
-        strokeLinecap="round" strokeLinejoin="round" />
-
+      <line x1={PAD.left} y1={PAD.top + iH} x2={PAD.left + iW} y2={PAD.top + iH}
+        stroke={t.line} strokeWidth="0.5" />
+      {area && <path d={area} fill="url(#cg)" />}
+      {line && <path d={line} fill="none" stroke={t.text} strokeWidth="1.5"
+        strokeLinecap="round" strokeLinejoin="round" opacity="0.6" />}
       {pts.map((p, i) => {
         const isToday = i === pts.length - 1;
-        const dayIdx = new Date(p.date + "T00:00:00").getDay();
-        const label = isToday ? "Auj." : DAYS_FR[dayIdx];
+        const label = isToday ? "Auj." : DAYS_FR[new Date(p.date + "T00:00:00").getDay()];
         return (
           <g key={p.date}>
-            {isToday && <circle cx={p.x} cy={p.y} r="8" fill={t.accent ?? t.text} fillOpacity="0.1" />}
-            <circle cx={p.x} cy={p.y} r={isToday ? 3.5 : 2.5}
-              fill={isToday ? (t.accent ?? t.text) : t.surface}
-              stroke={t.accent ?? t.text} strokeWidth="1.5" />
+            <circle cx={p.x} cy={p.y} r={isToday ? 3 : 2}
+              fill={isToday ? t.text : t.surface}
+              stroke={t.text} strokeWidth="1.5" opacity={isToday ? 1 : 0.45} />
             {p.count > 0 && (
-              <text x={p.x} y={p.y - 8} textAnchor="middle"
-                fontSize="8" fontWeight={isToday ? "700" : "400"}
-                fill={isToday ? (t.accent ?? t.text) : t.muted} fontFamily="inherit">
+              <text x={p.x} y={p.y - 6} textAnchor="middle" fontSize="8"
+                fontWeight={isToday ? "700" : "400"}
+                fill={t.text} fontFamily="inherit" opacity={isToday ? 0.85 : 0.45}>
                 {p.count}
               </text>
             )}
-            <text x={p.x} y={PAD.top + innerH + 14} textAnchor="middle"
-              fontSize="8" fontWeight={isToday ? "700" : "400"}
-              fill={isToday ? t.text : t.muted} fontFamily="inherit" letterSpacing="0.05em">
+            <text x={p.x} y={PAD.top + iH + 13} textAnchor="middle" fontSize="8"
+              fontWeight={isToday ? "700" : "400"}
+              fill={isToday ? t.text : t.muted} fontFamily="inherit" letterSpacing="0.03em">
               {label.toUpperCase()}
             </text>
           </g>
@@ -140,129 +219,152 @@ function AreaChart({ data, t }: { data: DayStat[]; t: any }) {
   );
 }
 
-// ─── Stock ring ───────────────────────────────────────────────────────────────
-function StockRing({ inStock, outOfStock, t }: { inStock: number; outOfStock: number; t: any }) {
-  const total = inStock + outOfStock;
-  if (total === 0) return null;
-  const R = 36; const STROKE = 8;
-  const circumference = 2 * Math.PI * R;
-  const pct = inStock / total;
-  const dash = pct * circumference;
-  const pctInt = Math.round(pct * 100);
-
+// ─── Section header ───────────────────────────────────────────────────────────
+function SectionHeader({ title, badge, onMore, t }: {
+  title: string; badge?: number; onMore?: () => void; t: any;
+}) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
-      <svg width={90} height={90} viewBox="0 0 90 90">
-        <circle cx="45" cy="45" r={R} fill="none" stroke={t.line} strokeWidth={STROKE} />
-        <circle cx="45" cy="45" r={R} fill="none" stroke="#ef4444" strokeWidth={STROKE}
-          strokeDasharray={`${circumference - dash} ${dash}`}
-          strokeLinecap="round" transform={`rotate(${-90 + pct * 360} 45 45)`} />
-        <circle cx="45" cy="45" r={R} fill="none" stroke="#22c55e" strokeWidth={STROKE}
-          strokeDasharray={`${dash} ${circumference - dash}`}
-          strokeLinecap="round" transform="rotate(-90 45 45)" />
-        <text x="45" y="42" textAnchor="middle" fontSize="14" fontWeight="800" fill={t.text} fontFamily="inherit">{pctInt}%</text>
-        <text x="45" y="56" textAnchor="middle" fontSize="9" fill={t.muted} fontFamily="inherit">en stock</text>
-      </svg>
-      <div style={{ display: "flex", gap: "12px" }}>
-        {[
-          { color: "#22c55e", label: "Stock", val: inStock },
-          { color: "#ef4444", label: "Épuisé", val: outOfStock }
-        ].map(r => (
-          <div key={r.label} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-            <div style={{ width: "6px", height: "6px", borderRadius: "4px%", background: r.color }} />
-            <span style={{ fontSize: "11px", color: t.muted }}>{r.label}</span>
-            <span style={{ fontSize: "11px", fontWeight: 700, color: t.text }}>{r.val.toLocaleString("fr-FR")}</span>
-          </div>
-        ))}
+    <div style={{
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      padding: "11px 14px 9px", borderBottom: `1px solid ${t.line}`,
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+        <span style={{ fontSize: "11px", fontWeight: 700, color: t.text }}>{title}</span>
+        {badge != null && badge > 0 && (
+          <span style={{
+            fontSize: "10px", fontWeight: 700, padding: "1px 5px", borderRadius: "8px",
+            background: "#dc2626", color: "#fff", lineHeight: 1.4,
+          }}>
+            {badge}
+          </span>
+        )}
       </div>
+      {onMore && (
+        <button
+          onClick={onMore}
+          style={{
+            display: "flex", alignItems: "center", gap: "3px",
+            fontSize: "11px", color: t.muted, background: "none", border: "none",
+            cursor: "pointer", padding: "2px 6px", borderRadius: "4px", transition: "all .12s",
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
+          onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
+        >
+          Voir tout <ArrowUpRight size={11} />
+        </button>
+      )}
     </div>
   );
 }
 
-// ─── Devis row ────────────────────────────────────────────────────────────────
-function DevisRow({ d, t, onClick }: { d: RecentDevis; t: any; onClick: () => void }) {
-  const createdDate = new Date(d.createdAt);
-  // eslint-disable-next-line react-hooks/purity
-  const diffMs = Date.now() - createdDate.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHrs = Math.floor(diffMins / 60);
-  const diffDays = Math.floor(diffHrs / 24);
-  const elapsed = diffMins < 60 ? `${diffMins}min`
-    : diffHrs < 24 ? `${diffHrs}h`
-    : diffDays === 1 ? "hier"
-    : `${diffDays}j`;
+function Skeleton({ t }: { t: any }) {
+  return <div style={{ padding: "24px", textAlign: "center", fontSize: "12px", color: t.muted }}>Chargement…</div>;
+}
 
+function Empty({ label, t }: { label: string; t: any }) {
+  return <div style={{ padding: "24px", textAlign: "center", fontSize: "12px", color: t.muted }}>{label}</div>;
+}
+
+// ─── Devis item ───────────────────────────────────────────────────────────────
+function DevisItem({ d, t, last, onClick }: { d: DevisRow; t: any; last: boolean; onClick: () => void }) {
+  const [hov, setHov] = useState(false);
   const initials = [d.firstName?.[0], d.lastName?.[0]].filter(Boolean).join("").toUpperCase() || "?";
   const fullName = [d.firstName, d.lastName].filter(Boolean).join(" ") || "Client inconnu";
+  const ca = computeCA(d);
 
   return (
     <div
       onClick={onClick}
-      style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 12px", borderRadius: "4px", cursor: "pointer", transition: "background .12s" }}
-      onMouseEnter={e => (e.currentTarget.style.background = t.bg)}
-      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: "flex", alignItems: "center", gap: "10px",
+        padding: "10px 14px",
+        borderBottom: last ? "none" : `1px solid ${t.line}`,
+        cursor: "pointer", background: hov ? t.bg2 : "transparent", transition: "background .1s",
+      }}
     >
-      <div style={{ width: "30px", height: "30px", borderRadius: "4px%", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 800, color: t.text, flexShrink: 0, letterSpacing: "0.04em" }}>
+      <div style={{
+        width: "28px", height: "28px", borderRadius: "5px", flexShrink: 0,
+        background: t.bg2, border: `1px solid ${t.line}`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: "10px", fontWeight: 800, color: t.text,
+      }}>
         {initials}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: "12px", fontWeight: 600, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fullName}</div>
-        <div style={{ fontSize: "10px", color: t.muted, marginTop: "1px", display: "flex", alignItems: "center", gap: "3px" }}>
-          <Clock size={8} /> il y a {elapsed}
+        <div style={{ fontSize: "12px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {fullName}
+        </div>
+        <div style={{ fontSize: "10px", color: t.muted, display: "flex", alignItems: "center", gap: "3px", marginTop: "1px" }}>
+          <Clock size={8} /> {elapsed(d.createdAt)}
+          <span style={{ opacity: 0.35 }}>·</span>
+          {STATUS_LABEL[d.status] ?? d.status}
         </div>
       </div>
-      <div style={{ fontSize: "10px", fontWeight: 700, color: t.muted, letterSpacing: "0.04em" }}>#{d.id}</div>
+      <div style={{ flexShrink: 0, textAlign: "right" }}>
+        {ca > 0
+          ? <div style={{ fontSize: "12px", fontWeight: 700, color: t.text }}>{ca.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} €</div>
+          : null}
+        <div style={{ fontSize: "10px", color: t.muted }}>#{d.id}</div>
+      </div>
     </div>
   );
 }
 
-// ─── Contact message row ──────────────────────────────────────────────────────
-function MessageRow({ msg, t, onClick }: { msg: ContactMessage; t: any; onClick: () => void }) {
-  // eslint-disable-next-line react-hooks/purity
-  const diffMs = Date.now() - new Date(msg.createdAt).getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHrs = Math.floor(diffMins / 60);
-  const diffDays = Math.floor(diffHrs / 24);
-  const elapsed = diffMins < 60 ? `${diffMins}min`
-    : diffHrs < 24 ? `${diffHrs}h`
-    : diffDays === 1 ? "hier"
-    : `${diffDays}j`;
+// ─── Message item — email-inbox style ────────────────────────────────────────
+function MessageItem({ msg, t, last, onClick }: { msg: ContactMessage; t: any; last: boolean; onClick: () => void }) {
+  const [hov, setHov] = useState(false);
+  const unread = !msg.read;
 
   return (
     <div
       onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
       style={{
         display: "flex", alignItems: "flex-start", gap: "10px",
-        padding: "9px 12px", borderRadius: "4px", cursor: "pointer",
-        transition: "background .12s",
-        background: msg.isRead ? "transparent" : `${t.text}06`,
+        padding: "11px 14px",
+        borderBottom: last ? "none" : `1px solid ${t.line}`,
+        borderLeft: `2px solid ${unread ? "#dc2626" : "transparent"}`,
+        cursor: "pointer",
+        background: hov ? t.bg2 : "transparent",
+        transition: "background .1s",
       }}
-      onMouseEnter={e => (e.currentTarget.style.background = t.bg)}
-      onMouseLeave={e => (e.currentTarget.style.background = msg.isRead ? "transparent" : `${t.text}06`)}
     >
-      {/* Unread dot */}
-      <div style={{ paddingTop: "3px", flexShrink: 0 }}>
-        {msg.isRead
-          ? <MailOpen size={13} color={t.muted} />
-          : <Mail size={13} color="#e53535" />
-        }
+      {/* Letter avatar */}
+      <div style={{
+        width: "28px", height: "28px", borderRadius: "5px", flexShrink: 0,
+        background: t.bg2, border: `1px solid ${t.line}`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: "10px", fontWeight: 800, color: t.text,
+      }}>
+        {msg.name.trim()[0]?.toUpperCase() ?? "?"}
       </div>
 
+      {/* Text block */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-          <span style={{ fontSize: "12px", fontWeight: msg.isRead ? 500 : 700, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "6px" }}>
+          <span style={{ fontSize: "12px", fontWeight: unread ? 700 : 500, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {msg.name}
           </span>
-          <span style={{ fontSize: "10px", color: t.muted, flexShrink: 0, display: "flex", alignItems: "center", gap: "3px" }}>
-            <Clock size={8} /> {elapsed}
+          <span style={{ fontSize: "10px", color: t.muted, flexShrink: 0 }}>
+            {elapsed(msg.createdAt)}
           </span>
         </div>
-        <div style={{ fontSize: "11px", fontWeight: 600, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: "1px" }}>
+        <div style={{ fontSize: "11px", fontWeight: unread ? 600 : 400, color: unread ? t.text : t.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "1px" }}>
           {msg.sujet}
         </div>
-        <div style={{ fontSize: "11px", color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", opacity: 0.7 }}>
+        <div style={{ fontSize: "11px", color: t.muted, opacity: 0.65, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {msg.message}
         </div>
+      </div>
+
+      {/* Read/unread icon */}
+      <div style={{ flexShrink: 0, paddingTop: "2px" }}>
+        {unread
+          ? <Mail size={12} color="#dc2626" />
+          : <MailOpen size={12} color={t.muted} />}
       </div>
     </div>
   );
@@ -270,230 +372,192 @@ function MessageRow({ msg, t, onClick }: { msg: ContactMessage; t: any; onClick:
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function OverviewPage() {
-  const { t } = useTheme();
+  const { t }    = useTheme();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
-  const [weekData,      setWeekData]      = useState<DayStat[]>([]);
-  const [productStats,  setProductStats]  = useState<ProductStats | null>(null);
-  const [recentDevis,   setRecentDevis]   = useState<RecentDevis[]>([]);
-  const [messages,      setMessages]      = useState<ContactMessage[]>([]);
-  const [loadingUsers,  setLoadingUsers]  = useState(true);
-  const [loadingProds,  setLoadingProds]  = useState(true);
-  const [loadingDevis,  setLoadingDevis]  = useState(true);
-  const [loadingMsgs,   setLoadingMsgs]   = useState(true);
+  const [weekData,     setWeekData]     = useState<DayStat[]>([]);
+  const [productStats, setProductStats] = useState<ProductStats | null>(null);
+  const [allDevis,     setAllDevis]     = useState<DevisRow[]>([]);
+  const [messages,     setMessages]     = useState<ContactMessage[]>([]);
+  const [totalUsers,   setTotalUsers]   = useState<number>(0);
 
-  const today = new Date();
+  const [ldUsers, setLdUsers] = useState(true);
+  const [ldProds, setLdProds] = useState(true);
+  const [ldDevis, setLdDevis] = useState(true);
+  const [ldMsgs,  setLdMsgs]  = useState(true);
 
   useEffect(() => {
     if (user?.role !== "admin") return;
+
     api.get<any>("/api/users/stats/new")
       .then(res => setWeekData(res.data ?? []))
-      .finally(() => setLoadingUsers(false));
+      .finally(() => setLdUsers(false));
+
+    api.get<any>("/api/users?pagination[page]=1&pagination[pageSize]=1")
+      .then(res => setTotalUsers(res.pagination?.total ?? 0))
+      .catch(() => {});
+
     api.get<any>("/api/products/stats")
       .then(res => setProductStats(res.data ?? null))
-      .finally(() => setLoadingProds(false));
-    api.get<any>("/api/devis?pagination[page]=1&pagination[pageSize]=6")
-      .then(res => setRecentDevis(res.data ?? []))
-      .finally(() => setLoadingDevis(false));
+      .finally(() => setLdProds(false));
+
+    api.get<any>("/api/devis?pagination[page]=1&pagination[pageSize]=50")
+      .then(res => setAllDevis(res.data ?? []))
+      .finally(() => setLdDevis(false));
+
     api.get<any>("/api/contact")
       .then(res => {
         const all: ContactMessage[] = res.data ?? [];
-        // show latest 6, unread first
         const sorted = [...all].sort((a, b) => {
-          if (!a.isRead && b.isRead) return -1;
-          if (a.isRead && !b.isRead) return 1;
+          if (!a.read && b.read) return -1;
+          if (a.read && !b.read) return 1;
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         });
-        setMessages(sorted.slice(0, 6));
+        setMessages(sorted.slice(0, 4));
       })
-      .finally(() => setLoadingMsgs(false));
+      .finally(() => setLdMsgs(false));
   }, [user]);
 
-  // const unreadCount = messages.filter(m => !m.isRead).length;
+  // ── Derived ───────────────────────────────────────────────────────────────
+  const todayDevis  = allDevis.filter(d => isTodayStr(d.createdAt));
+  const todayCount  = todayDevis.length;
+  const todayCA     = todayDevis.reduce((s, d) => s + computeCA(d), 0);
+  const recentDevis = allDevis.slice(0, 4);
+  const unreadCount = messages.filter(m => !m.read).length;
+
+  const cardBorder = `1px solid ${t.line}`;
+  const card: React.CSSProperties = { background: t.surface, border: cardBorder, borderRadius: "6px", overflow: "hidden" };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "16px"}}>
+    <div style={{
+      display: "flex", flexDirection: "column", gap: "10px",
+      height: isMobile ? "auto" : "600px",
+    }}>
 
-      {/* ── Greeting ──────────────────────────────────────────────────────────── */}
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", paddingBottom: "4px" }}>
-        <div>
-          <p style={{ margin: 0, fontSize: "11px", color: t.muted, textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 600 }}>
-            {formatDateFr(today)}
-          </p>
-          <h1 style={{ margin: "4px 0 0", fontSize: "24px", fontWeight: 900, color: t.text, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
-            {getGreeting()}, {user?.firstName} 👋
-          </h1>
-        </div>
-        
-      </div>
+      {/* Date */}
+      <p style={{ margin: 0, fontSize: "20px", color: t.muted, fontWeight: 600, flexShrink: 0 }}>
+        {formatDateFr(new Date())}
+      </p>
 
-      {/* ── ROW 1 · Catalogue stats ────────────────────────────────────────── */}
+      {/* KPIs */}
       <div style={{
-        background: t.surface, border: `1px solid ${t.line}`,
-        borderRadius: "4px", padding: "20px 22px",
-        display: "flex", flexDirection: "column", gap: "4px",
+        display: "grid",
+        gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, 1fr)",
+        gap: "10px", flexShrink: 0,
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "20px", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: "160px" }}>
-            <div style={{ width: "40px", height: "40px", borderRadius: "4px", background: t.bg2, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <Package size={18} color={t.muted} />
-            </div>
-            <div>
-              <p style={{ margin: 0, fontSize: "11px", color: t.muted, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>Catalogue</p>
-              {productStats && (
-                <p style={{ margin: "1px 0 0", fontSize: "26px", fontWeight: 900, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>
-                  {productStats.total.toLocaleString("fr-FR")}
-                  <span style={{ fontSize: "12px", fontWeight: 500, color: t.muted, marginLeft: "5px" }}>produits</span>
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div style={{ width: "1px", height: "48px", background: t.line, flexShrink: 0 }} />
-
-          {loadingProds ? (
-            <span style={{ fontSize: "12px", color: t.muted }}>Chargement…</span>
-          ) : productStats ? (
-            <div style={{ display: "flex", gap: "10px", flex: 1, flexWrap: "wrap", alignItems: "center" }}>
-              {[
-                { icon: <CheckCircle size={13} />, label: "En stock",        value: productStats.inStock,       accent: "#22c55e" },
-                { icon: <XCircle size={13} />,     label: "Épuisés",         value: productStats.outOfStock,    accent: "#ef4444" },
-                { icon: <Layers2 size={13} />,     label: "Groupes variants", value: productStats.variantGroups, accent: "#8b5cf6" },
-              ].map(m => (
-                <div key={m.label} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 14px", borderRadius: "4px", background: t.bg2, border: `1px solid ${t.line}` }}>
-                  <div style={{ color: m.accent }}>{m.icon}</div>
-                  <div>
-                    <div style={{ fontSize: "10px", color: t.muted, fontWeight: 500 }}>{m.label}</div>
-                    <div style={{ fontSize: "16px", fontWeight: 800, color: m.accent, letterSpacing: "-0.02em", lineHeight: 1.1 }}>
-                      {m.value.toLocaleString("fr-FR")}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ fontSize: "12px", color: t.muted }}>Impossible de charger.</div>
-          )}
-
-          {productStats && <div style={{ width: "1px", height: "48px", background: t.line, flexShrink: 0 }} />}
-          {productStats && <StockRing inStock={productStats.inStock} outOfStock={productStats.outOfStock} t={t} />}
-        </div>
+        <KpiCard icon={<FileText size={15} />} label="Devis aujourd'hui"    value={todayCount}            t={t} loading={ldDevis} onClick={() => navigate("/devis")}    />
+        <KpiCard icon={<Euro     size={15} />} label="CA potentiel (jour)"  value={todayCA} suffix="€"   t={t} loading={ldDevis} onClick={() => navigate("/devis")}    />
+        <KpiCard icon={<Users    size={15} />} label="Clients inscrits"     value={totalUsers}            t={t} loading={ldUsers} onClick={() => navigate("/users")}    />
+        <KpiCard icon={<Package  size={15} />} label="Produits catalogue"   value={productStats?.total ?? 0} t={t} loading={ldProds} onClick={() => navigate("/products")} />
       </div>
 
-      {/* ── ROW 2 · Chart + Devis ─────────────────────────────────────────── */}
-      <div style={{ display: "flex", gap: "2%", alignItems: "stretch" }}>
+      {/* Main 2-col area */}
+      <div style={{
+        display: "flex", flexDirection: isMobile ? "column" : "row",
+        gap: "10px", flex: 1, minHeight: 0,
+      }}>
 
-        {/* Chart — 60% */}
-        <div style={{
-          width: "60%", flexShrink: 0,
-          background: t.surface, border: `1px solid ${t.line}`,
-          borderRadius: "4px", padding: "20px 24px 16px",
-        }}>
-          <div style={{ marginBottom: "16px" }}>
-            <p style={{ margin: 0, fontSize: "11px", color: t.muted, textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600 }}>Nouveaux inscrits</p>
-            <p style={{ margin: "2px 0 0", fontSize: "11px", color: t.muted }}>7 derniers jours</p>
+        {/* Left: chart + devis */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "0 0 55%", minHeight: 0 }}>
+
+          {/* Chart */}
+          <div style={{ ...card, flexShrink: 0 }}>
+            <SectionHeader title="Nouveaux clients — 7 jours" t={t} onMore={() => navigate("/users")} />
+            <div style={{ padding: "12px 16px 10px" }}>
+              <div style={{ height: "80px" }}>
+                {ldUsers
+                  ? <Skeleton t={t} />
+                  : weekData.length > 0
+                    ? <AreaChart data={weekData} t={t} />
+                    : <Empty label="Aucune donnée" t={t} />}
+              </div>
+            </div>
           </div>
-          <div style={{ height: "110px" }}>
-            {loadingUsers ? (
-              <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", color: t.muted }}>Chargement…</div>
-            ) : weekData.length > 0 ? (
-              <AreaChart data={weekData} t={t} />
-            ) : (
-              <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", color: t.muted }}>Aucune donnée disponible</div>
+
+          {/* Devis */}
+          <div style={{ ...card, flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+            <SectionHeader title="Dernières demandes de devis" t={t} onMore={() => navigate("/devis")} />
+
+            {/* Today's summary strip */}
+            {!ldDevis && todayCount > 0 && (
+              <div style={{
+                display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap",
+                padding: "6px 14px", borderBottom: cardBorder, background: t.bg,
+              }}>
+                <span style={{ fontSize: "10px", color: t.muted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em" }}>
+                  Aujourd'hui
+                </span>
+                <span style={{ fontSize: "10px", color: t.muted }}>{todayCount} devis</span>
+                <span style={{ fontSize: "10px", color: t.muted, opacity: 0.35 }}>·</span>
+                <span style={{ fontSize: "11px", fontWeight: 700, color: t.text }}>
+                  {todayCA.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} € CA potentiel
+                </span>
+              </div>
             )}
+
+            <div style={{ flex: 1, overflowY: "auto" }}>
+              {ldDevis
+                ? <Skeleton t={t} />
+                : recentDevis.length === 0
+                  ? <Empty label="Aucune demande de devis" t={t} />
+                  : recentDevis.map((d, i) => (
+                      <DevisItem key={d.id} d={d} t={t} last={i === recentDevis.length - 1} onClick={() => navigate("/devis")} />
+                    ))
+              }
+            </div>
           </div>
         </div>
 
-        {/* Devis — 38% */}
-        <div style={{
-          flex: 1,
-          background: t.surface, border: `1px solid ${t.line}`,
-          borderRadius: "4px", overflow: "hidden",
-          display: "flex", flexDirection: "column", minWidth: 0,
-        }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 12px", borderBottom: `1px solid ${t.line}` }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
-              <FileText size={13} color={t.muted} />
-              <span style={{ fontSize: "12px", fontWeight: 700, color: t.text }}>Dernières demandes</span>
-            </div>
-            <button
-              onClick={() => navigate("/devis")}
-              style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "4px", transition: "all .12s" }}
-              onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
-            >
-              Voir tout <ArrowUpRight size={11} />
-            </button>
-          </div>
+        {/* Right: messagerie */}
+        <div style={{ ...card, flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+          <SectionHeader title="Messagerie clients" badge={unreadCount} onMore={() => navigate("/contact")} t={t} />
+
           <div style={{ flex: 1, overflowY: "auto" }}>
-            {loadingDevis ? (
-              <div style={{ padding: "32px", textAlign: "center", fontSize: "12px", color: t.muted }}>Chargement…</div>
-            ) : recentDevis.length === 0 ? (
-              <div style={{ padding: "32px 16px", textAlign: "center" }}>
-                <FileText size={24} color={t.muted} style={{ margin: "0 auto 8px", display: "block", opacity: 0.3 }} />
-                <p style={{ margin: 0, fontSize: "12px", color: t.muted }}>Aucune demande</p>
-              </div>
-            ) : (
-              <div style={{ padding: "4px 6px" }}>
-                {recentDevis.map(d => (
-                  <DevisRow key={d.id} d={d} t={t} onClick={() => navigate("/devis")} />
-                ))}
-              </div>
-            )}
+            {ldMsgs
+              ? <Skeleton t={t} />
+              : messages.length === 0
+                ? <Empty label="Aucun message reçu" t={t} />
+                : messages.map((msg, i) => (
+                    <MessageItem key={msg.id} msg={msg} t={t} last={i === messages.length - 1} onClick={() => navigate("/contact")} />
+                  ))
+            }
           </div>
-        </div>
-      </div>
 
-      {/* ── ROW 3 · Latest messages (full width) ──────────────────────────── */}
-      <div style={{
-        background: t.surface, border: `1px solid ${t.line}`,
-        borderRadius: "4px", overflow: "hidden",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 12px", borderBottom: `1px solid ${t.line}` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Mail size={13} color={t.muted} />
-            <span style={{ fontSize: "12px", fontWeight: 700, color: t.text }}>Derniers messages</span>
-
-          </div>
-          <button
-            onClick={() => navigate("/contact")}
-            style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t.muted, background: "none", border: "none", cursor: "pointer",  padding: "3px 7px", borderRadius: "4px", transition: "all .12s" }}
-            onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
-            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
-          >
-            Voir tout <ArrowUpRight size={11} />
-          </button>
-        </div>
-
-        {loadingMsgs ? (
-          <div style={{ padding: "32px", textAlign: "center", fontSize: "12px", color: t.muted }}>Chargement…</div>
-        ) : messages.length === 0 ? (
-          <div style={{ padding: "32px 16px", textAlign: "center" }}>
-            <Mail size={24} color={t.muted} style={{ margin: "0 auto 8px", display: "block", opacity: 0.3 }} />
-            <p style={{ margin: 0, fontSize: "12px", color: t.muted }}>Aucun message reçu</p>
-          </div>
-        ) : (
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "0",
-          }}>
-            {messages.map((msg, i) => (
-              <div
-                key={msg.id}
+          {!ldMsgs && messages.length > 0 && (
+            <div style={{
+              borderTop: cardBorder, padding: "8px 14px",
+              display: "flex", alignItems: "center", gap: "10px",
+              background: t.bg, flexShrink: 0,
+            }}>
+              {unreadCount > 0 && (
+                <span style={{ fontSize: "11px", color: "#dc2626", fontWeight: 600 }}>
+                  {unreadCount} non lu{unreadCount > 1 ? "s" : ""}
+                </span>
+              )}
+              {messages.filter(m => m.replied).length > 0 && (
+                <span style={{ fontSize: "11px", color: t.muted }}>
+                  {messages.filter(m => m.replied).length} répondu{messages.filter(m => m.replied).length > 1 ? "s" : ""}
+                </span>
+              )}
+              <button
+                onClick={() => navigate("/contact")}
                 style={{
-                  borderRight: (i + 1) % 3 !== 0 ? `1px solid ${t.line}` : "none",
-                  borderBottom: i < messages.length - 3 ? `1px solid ${t.line}` : "none",
+                  marginLeft: "auto", fontSize: "11px", color: t.muted,
+                  background: "none", border: "none", cursor: "pointer",
+                  display: "flex", alignItems: "center", gap: "3px",
+                  padding: "2px 6px", borderRadius: "4px", transition: "all .12s",
                 }}
+                onMouseEnter={e => { e.currentTarget.style.background = t.bg2; e.currentTarget.style.color = t.text; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = t.muted; }}
               >
-                <MessageRow msg={msg} t={t} onClick={() => navigate("/contact")} />
-              </div>
-            ))}
-          </div>
-        )}
+                Gérer <ArrowUpRight size={11} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
-
     </div>
   );
 }

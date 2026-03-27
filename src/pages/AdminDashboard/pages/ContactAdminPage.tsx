@@ -1,9 +1,11 @@
-import { useEffect, useState, useCallback } from "react";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useTheme } from "../../../context/ThemeContext";
 import { api } from "../../../services/api";
 import {
   Mail, MailOpen, Trash2, X, Check, Clock,
-  AlertCircle, Loader2, Send, MessageSquare,
+  AlertCircle, Loader2, Send, MessageSquare, ChevronLeft,
 } from "lucide-react";
 
 interface ContactMessage {
@@ -49,18 +51,20 @@ function Toast({ message, type, onDone }: {
   const ok = type === "success";
   return (
     <>
-      <style>{`@keyframes toastSlide{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}`}</style>
+      <style>{`@keyframes toastSlide{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}`}</style>
       <div style={{
-        position: "fixed", bottom: "32px", right: "32px", zIndex: 9999,
-        display: "flex", alignItems: "center", gap: "10px",
+        position: "fixed", bottom: "24px", left: "50%",
+        transform: "translateX(-50%)",
+        zIndex: 9999,
+        display: "flex", alignItems: "center", gap: "8px",
         padding: "12px 20px", borderRadius: "4px",
         background: ok ? "#052e16" : "#450a0a",
         border: `1px solid ${ok ? "#166534" : "#7f1d1d"}`,
         color: ok ? "#4ade80" : "#f87171",
-        fontSize: "11px", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase",
-        boxShadow: "0 20px 40px rgba(0,0,0,0.4)",
+        fontSize: "12px", fontWeight: 700, letterSpacing: "0.04em",
+        boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
         animation: "toastSlide 0.25s ease",
-        maxWidth: "calc(100vw - 64px)",
+        whiteSpace: "nowrap",
       }}>
         {ok ? <Check size={13} /> : <AlertCircle size={13} />}
         {message}
@@ -78,7 +82,7 @@ function ReplyHistory({ replies, t }: {
 
   return (
     <div style={{ borderTop: `1px solid ${t.line}` }}>
-      <div style={{ padding: "9px 16px", borderBottom: `1px solid ${t.line}` }}>
+      <div style={{ padding: "10px 16px", borderBottom: `1px solid ${t.line}` }}>
         <span style={{
           fontSize: "9px", fontWeight: 800, letterSpacing: "0.14em",
           textTransform: "uppercase", color: t.muted,
@@ -101,26 +105,24 @@ function ReplyHistory({ replies, t }: {
             }}>
               <div style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
-                marginBottom: "7px",
+                marginBottom: "6px",
               }}>
                 <span style={{
                   fontSize: "11px", fontWeight: 700, color: t.text,
                   whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-                  maxWidth: "70%",
+                  maxWidth: "60%",
                 }}>
                   {r.subject}
                 </span>
                 <span style={{
                   fontSize: "9px", color: t.muted, fontWeight: 600,
-                  display: "flex", alignItems: "center", gap: "4px",
-                  flexShrink: 0,
+                  display: "flex", alignItems: "center", gap: "4px", flexShrink: 0,
                 }}>
                   <Clock size={8} /> {date}
                 </span>
               </div>
               <p style={{
-                margin: 0,
-                fontSize: "11px", color: t.muted, lineHeight: 1.6,
+                margin: 0, fontSize: "11px", color: t.muted, lineHeight: 1.6,
                 whiteSpace: "pre-wrap",
                 display: "-webkit-box",
                 WebkitLineClamp: 3,
@@ -167,7 +169,7 @@ function ReplyForm({ msg, t, onSent }: {
 
   return (
     <div style={{ borderTop: `1px solid ${t.line}` }}>
-      <div style={{ padding: "9px 16px", borderBottom: `1px solid ${t.line}` }}>
+      <div style={{ padding: "10px 16px", borderBottom: `1px solid ${t.line}` }}>
         <span style={{
           fontSize: "9px", fontWeight: 800, letterSpacing: "0.14em",
           textTransform: "uppercase", color: t.muted,
@@ -191,9 +193,9 @@ function ReplyForm({ msg, t, onSent }: {
               width: "100%", boxSizing: "border-box",
               background: "transparent", border: "none",
               borderBottom: `1px solid ${t.line}`,
-              color: t.text, fontSize: "12px",
+              color: t.text, fontSize: "13px",
               fontFamily: "inherit", outline: "none",
-              padding: "4px 0 6px",
+              padding: "4px 0 8px",
             }}
           />
         </div>
@@ -213,9 +215,9 @@ function ReplyForm({ msg, t, onSent }: {
               width: "100%", boxSizing: "border-box",
               background: "transparent", border: "none",
               borderBottom: `1px solid ${t.line}`,
-              color: t.text, fontSize: "12px",
+              color: t.text, fontSize: "13px",
               fontFamily: "inherit", outline: "none",
-              padding: "4px 0 6px",
+              padding: "4px 0 8px",
               resize: "vertical", lineHeight: 1.65,
             }}
           />
@@ -230,22 +232,20 @@ function ReplyForm({ msg, t, onSent }: {
             onClick={handleSend}
             disabled={sending}
             style={{
-              height: "32px", padding: "0 16px", borderRadius: "4px",
+              height: "36px", padding: "0 20px", borderRadius: "4px",
               border: "none", background: t.text, color: t.surface,
-              fontSize: "10px", fontWeight: 800,
-              letterSpacing: "0.08em", textTransform: "uppercase",
+              fontSize: "11px", fontWeight: 800,
+              letterSpacing: "0.06em", textTransform: "uppercase",
               cursor: sending ? "not-allowed" : "pointer",
               opacity: sending ? 0.6 : 1,
               fontFamily: "inherit",
               display: "flex", alignItems: "center", gap: "7px",
               transition: "opacity 0.15s",
             }}
-            onMouseEnter={e => { if (!sending) e.currentTarget.style.opacity = "0.82"; }}
-            onMouseLeave={e => { if (!sending) e.currentTarget.style.opacity = "1"; }}
           >
             {sending
-              ? <><Loader2 size={11} style={{ animation: "spin 1s linear infinite" }} /> Envoi…</>
-              : <><Send size={11} /> Envoyer</>
+              ? <><Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} /> Envoi…</>
+              : <><Send size={12} /> Envoyer</>
             }
           </button>
         </div>
@@ -254,22 +254,213 @@ function ReplyForm({ msg, t, onSent }: {
   );
 }
 
-// ─── Message detail panel ─────────────────────────────────────────────────────
-function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent, isMobile }: {
+// ─── Mobile detail screen (full-screen push, not overlay) ────────────────────
+function MobileDetailScreen({ msg, t, onBack, onDelete, deleting, onReplySent }: {
+  msg: ContactMessage;
+  t: ReturnType<typeof useTheme>["t"];
+  onBack: () => void;
+  onDelete: (id: number) => void;
+  deleting: boolean;
+  onReplySent: (replies: ContactReply[]) => void;
+}) {
+  const [askDelete,     setAskDelete]     = useState(false);
+  const [replies,       setReplies]       = useState<ContactReply[]>([]);
+  const [loadingReplies, setLoadingReplies] = useState(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setLoadingReplies(true);
+    api.get<{ success: boolean; data: ContactReply[] }>(`/api/contact/${msg.id}/replies`)
+      .then(res => setReplies(res.data ?? []))
+      .catch(() => setReplies([]))
+      .finally(() => setLoadingReplies(false));
+  }, [msg.id]);
+
+  const handleReplySent = useCallback((newReplies: ContactReply[]) => {
+    setReplies(newReplies);
+    onReplySent(newReplies);
+    // Scroll to bottom after reply
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    }, 100);
+  }, [onReplySent]);
+
+  const date = new Date(msg.createdAt).toLocaleDateString("fr-FR", {
+    day: "numeric", month: "long", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+
+  return (
+    <>
+      <style>{`
+        @keyframes slideInRight {
+          from { transform: translateX(100%); opacity: 0; }
+          to   { transform: translateX(0);    opacity: 1; }
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
+      <div style={{
+        position: "fixed", inset: 0, zIndex: 200,
+        background: t.surface,
+        display: "flex", flexDirection: "column",
+        animation: "slideInRight 0.22s cubic-bezier(0.25,0.46,0.45,0.94)",
+        overflowY: "hidden",
+      }}>
+        {/* Top nav bar */}
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "0 8px 0 4px",
+          height: "52px", flexShrink: 0,
+          borderBottom: `1px solid ${t.line}`,
+          background: t.surface,
+        }}>
+          <button
+            onClick={onBack}
+            style={{
+              display: "flex", alignItems: "center", gap: "2px",
+              padding: "8px 10px", borderRadius: "4px",
+              border: "none", background: "transparent",
+              color: t.text, cursor: "pointer",
+              fontSize: "13px", fontWeight: 600, fontFamily: "inherit",
+              minWidth: "44px", minHeight: "44px",
+              WebkitTapHighlightColor: "transparent",
+            }}
+          >
+            <ChevronLeft size={18} />
+            Retour
+          </button>
+
+          {/* Delete button */}
+          {!askDelete ? (
+            <button
+              onClick={() => setAskDelete(true)}
+              style={{
+                width: "40px", height: "40px", borderRadius: "4px",
+                border: `1px solid ${t.line}`, background: "transparent",
+                color: t.muted, cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                WebkitTapHighlightColor: "transparent",
+              }}
+            >
+              <Trash2 size={14} />
+            </button>
+          ) : (
+            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+              <span style={{ fontSize: "12px", color: t.muted, fontWeight: 600 }}>
+                Supprimer&nbsp;?
+              </span>
+              <button
+                onClick={() => setAskDelete(false)}
+                style={{
+                  width: "36px", height: "36px", borderRadius: "4px",
+                  border: `1px solid ${t.line}`, background: "transparent",
+                  color: t.muted, cursor: "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}
+              ><X size={13} /></button>
+              <button
+                onClick={() => { setAskDelete(false); onDelete(msg.id); }}
+                disabled={deleting}
+                style={{
+                  width: "36px", height: "36px", borderRadius: "4px",
+                  border: "none", background: "#dc2626",
+                  color: "#fff", cursor: "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  opacity: deleting ? 0.6 : 1,
+                }}
+              >
+                {deleting
+                  ? <Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} />
+                  : <Check size={13} />
+                }
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Scrollable body */}
+        <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" as any }}>
+          {/* Message header */}
+          <div style={{ padding: "20px 16px 16px", borderBottom: `1px solid ${t.line}` }}>
+            <h2 style={{
+              margin: "0 0 10px", fontSize: "18px", fontWeight: 800,
+              color: t.text, letterSpacing: "-0.03em", lineHeight: 1.2,
+            }}>
+              {msg.sujet}
+            </h2>
+
+            {/* Sender chip */}
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: "8px",
+              padding: "8px 12px", borderRadius: "4px",
+              background: `${t.text}08`, border: `1px solid ${t.line}`,
+              marginBottom: "12px",
+            }}>
+              <div style={{
+                width: "28px", height: "28px", borderRadius: "4px",
+                background: t.text, color: t.surface,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: "10px", fontWeight: 800, flexShrink: 0,
+              }}>
+                {msg.name.charAt(0).toUpperCase()}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <p style={{ margin: 0, fontSize: "13px", fontWeight: 800, color: t.text, lineHeight: 1.1 }}>
+                  {msg.name}
+                </p>
+                <p style={{ margin: 0, fontSize: "11px", color: t.muted, lineHeight: 1.1 }}>
+                  {msg.email}
+                </p>
+              </div>
+            </div>
+
+            <div style={{
+              display: "flex", alignItems: "center", gap: "5px",
+              fontSize: "11px", color: t.muted,
+            }}>
+              <Clock size={10} />
+              {date}
+            </div>
+          </div>
+
+          {/* Message body */}
+          <div style={{ padding: "20px 16px", borderBottom: `1px solid ${t.line}` }}>
+            <p style={{
+              margin: 0, fontSize: "14px", color: t.text,
+              lineHeight: 1.75, whiteSpace: "pre-wrap",
+            }}>
+              {msg.message}
+            </p>
+          </div>
+
+          {/* Reply history */}
+          {!loadingReplies && <ReplyHistory replies={replies} t={t} />}
+
+          {/* Reply form */}
+          <ReplyForm msg={msg} t={t} onSent={handleReplySent} />
+
+          {/* Bottom padding for safe area */}
+          <div style={{ height: "env(safe-area-inset-bottom, 16px)" }} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ─── Desktop detail panel ─────────────────────────────────────────────────────
+function DesktopPanel({ msg, t, onClose, onDelete, deleting, onReplySent }: {
   msg: ContactMessage;
   t: ReturnType<typeof useTheme>["t"];
   onClose: () => void;
   onDelete: (id: number) => void;
   deleting: boolean;
   onReplySent: (replies: ContactReply[]) => void;
-  isMobile?: boolean;
 }) {
-  const [askDelete, setAskDelete] = useState(false);
-  const [replies,   setReplies]   = useState<ContactReply[]>([]);
+  const [askDelete,      setAskDelete]      = useState(false);
+  const [replies,        setReplies]        = useState<ContactReply[]>([]);
   const [loadingReplies, setLoadingReplies] = useState(true);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoadingReplies(true);
     api.get<{ success: boolean; data: ContactReply[] }>(`/api/contact/${msg.id}/replies`)
       .then(res => setReplies(res.data ?? []))
@@ -291,22 +482,15 @@ function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent, isMobi
     <div style={{
       background: t.surface,
       border: `1px solid ${t.line}`,
-      borderRadius: isMobile ? "0" : "4px",
+      borderRadius: "4px",
       overflow: "hidden",
       display: "flex",
       flexDirection: "column",
-      // On mobile, if rendered as overlay/full screen
-      ...(isMobile ? {
-        position: "fixed", inset: 0, zIndex: 100,
-        borderRadius: "0", overflowY: "auto",
-      } : {}),
     }}>
       {/* Panel header */}
       <div style={{
         display: "flex", alignItems: "flex-start", justifyContent: "space-between",
         padding: "12px 16px", borderBottom: `1px solid ${t.line}`, gap: "12px",
-        // stick to top on mobile
-        ...(isMobile ? { position: "sticky", top: 0, background: t.surface, zIndex: 1 } : {}),
       }}>
         <div style={{ minWidth: 0 }}>
           <p style={{
@@ -385,16 +569,13 @@ function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent, isMobi
       </div>
 
       {/* Message body */}
-      <div style={{ padding: "16px", overflowY: "auto", maxHeight: isMobile ? "none" : "220px" }}>
+      <div style={{ padding: "16px", overflowY: "auto", maxHeight: "220px" }}>
         <p style={{ margin: 0, fontSize: "13px", color: t.text, lineHeight: 1.75, whiteSpace: "pre-wrap" }}>
           {msg.message}
         </p>
       </div>
 
-      {/* Reply history */}
       {!loadingReplies && <ReplyHistory replies={replies} t={t} />}
-
-      {/* Reply form */}
       <ReplyForm msg={msg} t={t} onSent={handleReplySent} />
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
@@ -403,9 +584,12 @@ function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent, isMobi
 }
 
 // ─── Row ──────────────────────────────────────────────────────────────────────
-function MessageRow({ msg, t, active, onClick }: {
-  msg: ContactMessage; t: ReturnType<typeof useTheme>["t"];
-  active: boolean; onClick: () => void;
+function MessageRow({ msg, t, active, onClick, isMobile }: {
+  msg: ContactMessage;
+  t: ReturnType<typeof useTheme>["t"];
+  active: boolean;
+  onClick: () => void;
+  isMobile?: boolean;
 }) {
   const isRead  = Boolean(msg.read);
   const replied = Boolean(msg.replied);
@@ -421,30 +605,35 @@ function MessageRow({ msg, t, active, onClick }: {
       onClick={onClick}
       style={{
         display: "flex", alignItems: "flex-start", gap: "10px",
-        padding: "11px 14px", cursor: "pointer",
+        padding: isMobile ? "14px 16px" : "11px 14px",
+        cursor: "pointer",
         background: active ? `${t.text}08` : "transparent",
         borderBottom: `1px solid ${t.line}`,
         transition: "background 0.1s",
+        WebkitTapHighlightColor: "transparent",
+        minHeight: isMobile ? "68px" : undefined,
       }}
-      onMouseEnter={e => { if (!active) e.currentTarget.style.background = `${t.text}04`; }}
-      onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}
+      onMouseEnter={e => { if (!active && !isMobile) e.currentTarget.style.background = `${t.text}04`; }}
+      onMouseLeave={e => { if (!active && !isMobile) e.currentTarget.style.background = "transparent"; }}
     >
       {/* Unread dot */}
       <div style={{
-        width: "6px", height: "6px", borderRadius: "4px",
+        width: "7px", height: "7px", borderRadius: "4px",
         background: isRead ? "transparent" : t.text,
-        flexShrink: 0, marginTop: "6px",
+        flexShrink: 0, marginTop: isMobile ? "7px" : "6px",
         transition: "background 0.2s",
       }} />
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{
           display: "flex", alignItems: "baseline",
-          justifyContent: "space-between", gap: "8px", marginBottom: "2px",
+          justifyContent: "space-between", gap: "8px", marginBottom: "3px",
         }}>
           <span style={{
-            fontSize: "12px", fontWeight: isRead ? 500 : 800,
-            color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+            fontSize: isMobile ? "14px" : "12px",
+            fontWeight: isRead ? 500 : 800,
+            color: t.text,
+            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
           }}>
             {msg.name}
           </span>
@@ -452,9 +641,8 @@ function MessageRow({ msg, t, active, onClick }: {
             {replied && (
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: "3px",
-                padding: "0 6px", height: "20px", borderRadius: "4px",
-                background: `${t.text}10`,
-                border: `1px solid ${t.line}`,
+                padding: "0 6px", height: "18px", borderRadius: "4px",
+                background: `${t.text}10`, border: `1px solid ${t.line}`,
                 fontSize: "8px", fontWeight: 800,
                 letterSpacing: "0.08em", textTransform: "uppercase",
                 color: t.muted,
@@ -464,26 +652,38 @@ function MessageRow({ msg, t, active, onClick }: {
               </span>
             )}
             <span style={{
-              fontSize: "9px", color: t.muted, fontWeight: 700, letterSpacing: "0.04em",
+              fontSize: "10px", color: t.muted, fontWeight: 700, letterSpacing: "0.04em",
             }}>
               {dateLabel}
             </span>
           </div>
         </div>
         <div style={{
-          fontSize: "11px", fontWeight: isRead ? 400 : 700,
+          fontSize: isMobile ? "12px" : "11px",
+          fontWeight: isRead ? 400 : 700,
           color: isRead ? t.muted : t.text,
-          whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginBottom: "1px",
+          whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+          marginBottom: "2px",
         }}>
           {msg.sujet}
         </div>
         <div style={{
-          fontSize: "10px", color: t.muted,
+          fontSize: isMobile ? "11px" : "10px",
+          color: t.muted,
           whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
         }}>
           {msg.message}
         </div>
       </div>
+
+      {/* Mobile chevron hint */}
+      {isMobile && (
+        <div style={{
+          color: t.muted, flexShrink: 0, marginTop: "2px", opacity: 0.4,
+        }}>
+          <ChevronLeft size={14} style={{ transform: "rotate(180deg)" }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -498,6 +698,16 @@ export default function ContactAdminPage() {
   const [active,     setActive]     = useState<ContactMessage | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [toast,      setToast]      = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  // Lock body scroll when detail screen is open on mobile
+  useEffect(() => {
+    if (isMobile && active) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [isMobile, active]);
 
   useEffect(() => {
     api.get<{ success: boolean; data: ContactMessage[] }>("/api/contact")
@@ -582,7 +792,8 @@ export default function ContactAdminPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} style={{
-              height: "60px", borderRadius: "4px",
+              height: isMobile ? "72px" : "60px",
+              borderRadius: "4px",
               background: `${t.text}06`, border: `1px solid ${t.line}`,
               animation: "pulse 1.4s ease-in-out infinite",
               animationDelay: `${i * 0.08}s`,
@@ -601,15 +812,16 @@ export default function ContactAdminPage() {
           </p>
         </div>
       ) : isMobile ? (
-        /* ── Mobile layout: list only, detail as overlay ── */
+        /* ── Mobile: list + full-screen push navigation ── */
         <>
           <div style={{
             background: t.surface, border: `1px solid ${t.line}`,
             borderRadius: "4px", overflow: "hidden",
             animation: "fadeUp 0.2s ease",
           }}>
+            {/* List header */}
             <div style={{
-              padding: "8px 14px", borderBottom: `1px solid ${t.line}`,
+              padding: "10px 16px", borderBottom: `1px solid ${t.line}`,
               display: "flex", alignItems: "center", gap: "10px",
             }}>
               <span style={{
@@ -620,7 +832,7 @@ export default function ContactAdminPage() {
               </span>
               {unread > 0 && (
                 <span style={{
-                  padding: "1px 7px", borderRadius: "4px",
+                  padding: "2px 8px", borderRadius: "4px",
                   background: t.text, color: t.surface,
                   fontSize: "9px", fontWeight: 800, letterSpacing: "0.06em",
                 }}>
@@ -634,31 +846,30 @@ export default function ContactAdminPage() {
                 key={msg.id} msg={msg} t={t}
                 active={active?.id === msg.id}
                 onClick={() => openMessage(msg)}
+                isMobile
               />
             ))}
           </div>
 
-          {/* Mobile: detail panel as full-screen overlay */}
+          {/* Full-screen detail (slide-in from right) */}
           {active && (
-            <MessagePanel
+            <MobileDetailScreen
               msg={active} t={t}
-              onClose={() => setActive(null)}
+              onBack={() => setActive(null)}
               onDelete={handleDelete}
               deleting={deletingId === active.id}
               onReplySent={handleReplySent}
-              isMobile={true}
             />
           )}
         </>
       ) : (
-        /* ── Desktop layout: original side-by-side ── */
+        /* ── Desktop: side-by-side ── */
         <div style={{
           display: "grid",
           gridTemplateColumns: active ? "300px 1fr" : "1fr",
           gap: "12px", alignItems: "start",
           animation: "fadeUp 0.2s ease",
         }}>
-          {/* List */}
           <div style={{
             background: t.surface, border: `1px solid ${t.line}`,
             borderRadius: "4px", overflow: "hidden",
@@ -693,10 +904,9 @@ export default function ContactAdminPage() {
             ))}
           </div>
 
-          {/* Detail + replies + reply form */}
           {active && (
             <div style={{ animation: "fadeUp 0.18s ease" }}>
-              <MessagePanel
+              <DesktopPanel
                 msg={active} t={t}
                 onClose={() => setActive(null)}
                 onDelete={handleDelete}

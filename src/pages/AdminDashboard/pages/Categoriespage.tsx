@@ -66,7 +66,6 @@ function DepthBadge({ depth, t }: { depth: number; t: ReturnType<typeof useTheme
   );
 }
 
-// ─── Image cell ───────────────────────────────────────────────────────────────
 function CategoryImageCell({ node, t, onImageChange, size = 36 }: {
   node: CategoryNode;
   t: ReturnType<typeof useTheme>["t"];
@@ -87,7 +86,8 @@ function CategoryImageCell({ node, t, onImageChange, size = 36 }: {
       if (!url) return;
       await api.patch(`/api/categories/${node.id}/image`, { image: url });
       onImageChange(node.id, url);
-    } catch { /* silent */ } finally { setBusy(false); }
+    // eslint-disable-next-line no-empty
+    } catch { } finally { setBusy(false); }
   }
 
   async function handleRemove(e: React.MouseEvent) {
@@ -150,7 +150,6 @@ function CategoryImageCell({ node, t, onImageChange, size = 36 }: {
   );
 }
 
-// ─── Description cell (depth 0 only) ─────────────────────────────────────────
 function DescriptionCell({ node, t, onSaved }: {
   node:    CategoryNode;
   t:       ReturnType<typeof useTheme>["t"];
@@ -240,7 +239,6 @@ function iconBtnStyle(t: ReturnType<typeof useTheme>["t"]): React.CSSProperties 
   };
 }
 
-// ─── Inline editor row ────────────────────────────────────────────────────────
 function EditRow({ initial, onSave, onCancel, busy, t }: {
   initial: string; onSave: (name: string) => void;
   onCancel: () => void; busy: boolean; t: ReturnType<typeof useTheme>["t"];
@@ -263,7 +261,6 @@ function EditRow({ initial, onSave, onCancel, busy, t }: {
   );
 }
 
-// ─── Confirm row ──────────────────────────────────────────────────────────────
 function ConfirmRow({ name, onConfirm, onCancel, busy, t }: {
   name: string; onConfirm: () => void; onCancel: () => void; busy: boolean; t: ReturnType<typeof useTheme>["t"];
 }) {
@@ -290,7 +287,6 @@ function ConfirmRow({ name, onConfirm, onCancel, busy, t }: {
   );
 }
 
-// ─── Add child row ────────────────────────────────────────────────────────────
 function AddChildRow({ parentId, depth, onSave, onCancel, busy, t }: {
   parentId: number; depth: number;
   onSave: (name: string, parentId: number) => void;
@@ -318,14 +314,11 @@ function AddChildRow({ parentId, depth, onSave, onCancel, busy, t }: {
   );
 }
 
-// ─── Row state ────────────────────────────────────────────────────────────────
 interface RowState { expanded: boolean; busy: boolean; mode: "idle" | "edit" | "confirm-delete" | "add-child"; }
 function defaultState(): RowState { return { expanded: false, busy: false, mode: "idle" }; }
 
-// Column layout constants
-const ROOT_GRID   = "5% 25% 40% 15% 15%";
+const ROOT_GRID = "5% 25% 40% 15% 15%";
 
-// ─── Tree row ─────────────────────────────────────────────────────────────────
 function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onImageChange, onDescriptionSaved, t, isMobile }: {
   node: CategoryNode; state: RowState;
   onToggle: () => void; onEdit: () => void; onDelete: () => void; onAddChild: () => void;
@@ -341,7 +334,6 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
   const isRoot      = node.depth === 0;
 
   if (isMobile) {
-    // Mobile: compact stacked row
     return (
       <div style={{
         display: "flex", alignItems: "flex-start", gap: "10px",
@@ -352,7 +344,6 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
         onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg}
         onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}
       >
-        {/* Expand toggle */}
         {hasChildren ? (
           <button onClick={onToggle} style={{
             width: "20px", height: "20px", flexShrink: 0, marginTop: "2px",
@@ -363,14 +354,12 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
           </button>
         ) : <span style={{ width: "20px", flexShrink: 0 }} />}
 
-        {/* Image — root only on mobile */}
         {isRoot && (
           <div style={{ paddingTop: "1px", flexShrink: 0 }}>
             <CategoryImageCell node={node} t={t} onImageChange={onImageChange} size={36} />
           </div>
         )}
 
-        {/* Content */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
             <span style={{ fontSize: "13px", fontWeight: isRoot ? 600 : 400, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -378,8 +367,6 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
             </span>
             <DepthBadge depth={node.depth} t={t} />
           </div>
-
-          {/* Description — root only on mobile, collapsed */}
           {isRoot && node.description && (
             <p style={{ margin: "4px 0 0", fontSize: "11px", color: t.muted, lineHeight: 1.45,
               display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
@@ -388,7 +375,6 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
           )}
         </div>
 
-        {/* Actions */}
         <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
           {canAddChild && (
             <ActionBtn title="Ajouter enfant" onClick={onAddChild} disabled={state.busy} t={t} variant="neutral">
@@ -406,7 +392,6 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
     );
   }
 
-  // Desktop: original grid layout
   return (
     <div
       style={{
@@ -474,7 +459,6 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
   );
 }
 
-// ─── Add root form ────────────────────────────────────────────────────────────
 function AddRootForm({ onSave, onCancel, busy, t }: {
   onSave: (name: string) => void; onCancel: () => void; busy: boolean; t: ReturnType<typeof useTheme>["t"];
 }) {
@@ -494,7 +478,6 @@ function AddRootForm({ onSave, onCancel, busy, t }: {
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
 export default function CategoriesPage() {
   const { t } = useTheme();
   const isMobile = useIsMobile();
@@ -540,15 +523,18 @@ export default function CategoriesPage() {
   }
 
   async function handleCreate(name: string, parentId: number | null = null) {
-    if (parentId !== null) patchState(parentId, { busy: true });
+    const isRoot = parentId == null;
+
+    if (!isRoot) patchState(parentId!, { busy: true });
     else setAddRootBusy(true);
+
     try {
-      await api.post("/api/categories", { name, parentId });
+      await api.post("/api/categories", { name, parentId: parentId ?? null });
       await load();
-      if (parentId !== null) patchState(parentId, { mode: "idle", busy: false, expanded: true });
+      if (!isRoot) patchState(parentId!, { mode: "idle", busy: false, expanded: true });
       else { setShowAddRoot(false); setAddRootBusy(false); }
     } catch {
-      if (parentId !== null) patchState(parentId, { busy: false });
+      if (!isRoot) patchState(parentId!, { busy: false });
       else setAddRootBusy(false);
     }
   }
@@ -601,7 +587,6 @@ export default function CategoriesPage() {
 
       <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
 
-        {/* Column headers — desktop only */}
         {!isMobile && (
           <div style={{
             display: "grid", gridTemplateColumns: ROOT_GRID,
@@ -616,7 +601,6 @@ export default function CategoriesPage() {
           </div>
         )}
 
-        {/* Mobile mini-header */}
         {isMobile && (
           <div style={{ padding: "0 14px", height: "32px", display: "flex", alignItems: "center", borderBottom: `1px solid ${t.line}`, background: t.bg }}>
             <span style={{ fontSize: "10px", fontWeight: 600, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.7 }}>
@@ -634,8 +618,8 @@ export default function CategoriesPage() {
           </div>
         ) : (
           visibleRows.map((node, i) => {
-            const s         = rowStates[node.id] ?? defaultState();
-            const isLast    = i === visibleRows.length - 1 && !showAddRoot;
+            const s      = rowStates[node.id] ?? defaultState();
+            const isLast = i === visibleRows.length - 1 && !showAddRoot;
             const borderBottom = isLast ? "none" : `1px solid ${t.line}`;
 
             if (s.mode === "edit") return (

@@ -488,7 +488,6 @@ export default function UsersPage() {
                     </>
                 )}
 
-                {/* Pagination */}
                 {totalPages > 1 && (
                     <div style={{
                         display: "flex", alignItems: "center",

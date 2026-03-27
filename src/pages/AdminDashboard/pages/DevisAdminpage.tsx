@@ -132,7 +132,7 @@ function PricingBlock({ totalProduits, codePromo, promoPercent, totalFinal, t }:
     totalFinal: number | null;
     t: any;
 }) {
-    const discountAmount  = promoPercent != null ? (totalProduits * promoPercent) / 100 : null;
+    const discountAmount = promoPercent != null ? (totalProduits * promoPercent) / 100 : null;
     const totalApresPromo = discountAmount != null ? totalProduits - discountAmount : null;
 
     return (
@@ -208,16 +208,16 @@ function DevisDetail({ devis, onClose, onRefresh, isMobile }: { devis: Devis; on
             .catch(() => setPromoPercent(null));
     }, [devis.codePromo]);
 
-    const discountAmount  = promoPercent != null ? (totalProduits * promoPercent) / 100 : null;
+    const discountAmount = promoPercent != null ? (totalProduits * promoPercent) / 100 : null;
     const totalApresPromo = discountAmount != null ? totalProduits - discountAmount : null;
 
-    const [subject,  setSubject]  = useState(`Devis #${devis.id} — réponse`);
-    const [body,     setBody]     = useState("");
+    const [subject, setSubject] = useState(`Devis #${devis.id} — réponse`);
+    const [body, setBody] = useState("");
     const [finalStr, setFinalStr] = useState(devis.totalFinal != null ? String(devis.totalFinal) : "");
-    const [sending,  setSending]  = useState(false);
-    const [sentOk,   setSentOk]   = useState(false);
-    const [error,    setError]    = useState<string | null>(null);
-    const [replies,  setReplies]  = useState<DevisReply[]>([]);
+    const [sending, setSending] = useState(false);
+    const [sentOk, setSentOk] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [replies, setReplies] = useState<DevisReply[]>([]);
     const [loadingReplies, setLoadingReplies] = useState(true);
 
     useEffect(() => {
@@ -291,7 +291,7 @@ function DevisDetail({ devis, onClose, onRefresh, isMobile }: { devis: Devis; on
                         </div>
                     </div>
                     <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
-                        {devis.phone   && <div style={{ fontSize: "11px", color: t.muted }}>{devis.phone}</div>}
+                        {devis.phone && <div style={{ fontSize: "11px", color: t.muted }}>{devis.phone}</div>}
                         {devis.country && <div style={{ fontSize: "11px", color: t.muted }}>{devis.country}</div>}
                         {devis.address && <div style={{ fontSize: "11px", color: t.muted }}>{devis.address}</div>}
                     </div>
@@ -347,12 +347,12 @@ function DevisDetail({ devis, onClose, onRefresh, isMobile }: { devis: Devis; on
                             {(devis.delivery.lieuTelPortable || devis.delivery.lieuTelFixe) && <div><div style={{ fontSize: "10px", color: t.muted, marginBottom: "2px" }}>Téléphone</div><div style={{ fontSize: "12px", color: t.text, fontWeight: 500 }}>{devis.delivery.lieuTelPortable || devis.delivery.lieuTelFixe}</div></div>}
                         </div>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                            {devis.delivery.marche       && <Pill color="#f3f4f6" textColor="#374151">+3 marches</Pill>}
-                            {devis.delivery.ascenseur    && <Pill color="#f3f4f6" textColor="#374151">Ascenseur{devis.delivery.ascenseurDims ? ` ${devis.delivery.ascenseurDims}` : ""}</Pill>}
-                            {devis.delivery.accesPlat    && <Pill color="#f3f4f6" textColor="#374151">Accès plat</Pill>}
-                            {devis.delivery.suppSamedi   && <Pill color="#fef3c7" textColor="#92400e">Suppl. samedi</Pill>}
+                            {devis.delivery.marche && <Pill color="#f3f4f6" textColor="#374151">+3 marches</Pill>}
+                            {devis.delivery.ascenseur && <Pill color="#f3f4f6" textColor="#374151">Ascenseur{devis.delivery.ascenseurDims ? ` ${devis.delivery.ascenseurDims}` : ""}</Pill>}
+                            {devis.delivery.accesPlat && <Pill color="#f3f4f6" textColor="#374151">Accès plat</Pill>}
+                            {devis.delivery.suppSamedi && <Pill color="#fef3c7" textColor="#92400e">Suppl. samedi</Pill>}
                             {devis.delivery.suppDimanche && <Pill color="#fef3c7" textColor="#92400e">Suppl. dimanche/JF/nuit</Pill>}
-                            {devis.delivery.installationPar === "pro"    && <Pill color="#dbeafe" textColor="#1e40af">Installation Solutions-Évts</Pill>}
+                            {devis.delivery.installationPar === "pro" && <Pill color="#dbeafe" textColor="#1e40af">Installation Solutions-Évts</Pill>}
                             {devis.delivery.installationPar === "client" && <Pill color="#f3f4f6" textColor="#374151">Installation client</Pill>}
                         </div>
                     </div>
@@ -366,7 +366,7 @@ function DevisDetail({ devis, onClose, onRefresh, isMobile }: { devis: Devis; on
                             <div><div style={{ fontSize: "10px", color: t.muted, marginBottom: "2px" }}>Créneau</div><div style={{ fontSize: "12px", color: t.text, fontWeight: 500 }}>{devis.pickup.type === "ECO" ? "Économique" : "Premium"} · {slotLabel(devis.pickup.type, devis.pickup.ecoSlot, devis.pickup.heurePremium)}</div></div>
                         </div>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                            {devis.pickup.suppSamedi   && <Pill color="#fef3c7" textColor="#92400e">Suppl. samedi</Pill>}
+                            {devis.pickup.suppSamedi && <Pill color="#fef3c7" textColor="#92400e">Suppl. samedi</Pill>}
                             {devis.pickup.suppDimanche && <Pill color="#fef3c7" textColor="#92400e">Suppl. dimanche/JF/nuit</Pill>}
                         </div>
                     </div>
@@ -446,8 +446,8 @@ function DevisDetail({ devis, onClose, onRefresh, isMobile }: { devis: Devis; on
                         transition: "background .25s",
                     }}>
                         {sending ? <><Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} /> Envoi…</>
-                        : sentOk  ? <><Check size={12} /> Envoyé</>
-                        : <><Send size={12} /> Envoyer au client</>}
+                            : sentOk ? <><Check size={12} /> Envoyé</>
+                                : <><Send size={12} /> Envoyer au client</>}
                     </button>
                 </div>
             </div>
@@ -460,7 +460,7 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
     devis: Devis; isSelected: boolean; onClick: () => void; onDelete: () => void; t: any;
 }) {
     const [confirmDel, setConfirmDel] = useState(false);
-    const [deleting,   setDeleting]   = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const totalProduits = devis.items.reduce((s, i) => s + (i.price ?? 0) * i.quantity, 0);
     const firstImg = devis.items.find(i => i.images?.[0])?.images?.[0];
 
@@ -475,7 +475,7 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
             .catch(() => setPromoPercent(null));
     }, [devis.codePromo]);
 
-    const discountAmount  = promoPercent != null ? (totalProduits * promoPercent) / 100 : null;
+    const discountAmount = promoPercent != null ? (totalProduits * promoPercent) / 100 : null;
     const totalApresPromo = discountAmount != null ? totalProduits - discountAmount : null;
 
     if (confirmDel) return (
@@ -529,8 +529,8 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
 
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "10px" }}>
                 {devis.dateEvenement && <span style={{ fontSize: "10px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}><Calendar size={9} />{fmtDay(devis.dateEvenement)}</span>}
-                {devis.delivery      && <span style={{ fontSize: "10px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}><MapPin size={9} />{zoneLabel(devis.delivery)}</span>}
-                {devis.pickup        && <span style={{ fontSize: "10px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}><RotateCcw size={9} />{fmtDay(devis.pickup.date)}</span>}
+                {devis.delivery && <span style={{ fontSize: "10px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}><MapPin size={9} />{zoneLabel(devis.delivery)}</span>}
+                {devis.pickup && <span style={{ fontSize: "10px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}><RotateCcw size={9} />{fmtDay(devis.pickup.date)}</span>}
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -562,12 +562,12 @@ function DevisCard({ devis, isSelected, onClick, onDelete, t }: {
 export default function DevisAdminPage() {
     const { t } = useTheme();
     const isMobile = useIsMobile();
-    const [list,       setList]       = useState<Devis[]>([]);
+    const [list, setList] = useState<Devis[]>([]);
     const [pagination, setPagination] = useState<Pagination | null>(null);
-    const [loading,    setLoading]    = useState(true);
-    const [error,      setError]      = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [selectedId, setSelectedId] = useState<number | null>(null);
-    const [page,       setPage]       = useState(1);
+    const [page, setPage] = useState(1);
     const PAGE_SIZE = 20;
 
     const fetchAll = useCallback(async () => {
@@ -585,9 +585,9 @@ export default function DevisAdminPage() {
 
     useEffect(() => { fetchAll(); }, [fetchAll]);
 
-    const selected   = list.find(d => d.id === selectedId) ?? null;
-    const isOpen     = selected !== null;
-    const total      = pagination?.total ?? 0;
+    const selected = list.find(d => d.id === selectedId) ?? null;
+    const isOpen = selected !== null;
+    const total = pagination?.total ?? 0;
     const totalPages = pagination?.totalPages ?? 1;
 
     const showDetail = isOpen && isMobile;
@@ -604,19 +604,23 @@ export default function DevisAdminPage() {
                 @keyframes slideIn { from{opacity:0;transform:translateX(100%)} to{opacity:1;transform:translateX(0)} }
             `}</style>
 
-            <div style={{ display: "flex", flexDirection: "column", height: "100%", fontFamily: "inherit" }}>
-                {!showDetail && (
-                    <div style={{ marginBottom: "20px", paddingBottom: "20px", borderBottom: `1px solid ${t.line}`, flexShrink: 0, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-                        <div>
-                            <p style={{ margin: "0 0 2px", fontSize: "10px", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: t.muted }}>Gestion</p>
-                            <h1 style={{ margin: 0, fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>Devis</h1>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            {!loading && <span style={{ fontSize: "12px", color: t.muted, fontWeight: 600 }}>{total} demande{total !== 1 ? "s" : ""}</span>}
-                            <button onClick={fetchAll} style={{ height: "30px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", fontFamily: "inherit" }}>Actualiser</button>
-                        </div>
+            <div style={{
+                display: "flex",
+                flexDirection: "column",
+                height: "calc(100% + 30px)", 
+                fontFamily: "inherit"
+            }}>                {!showDetail && (
+                <div style={{ marginBottom: "20px", paddingBottom: "20px", borderBottom: `1px solid ${t.line}`, flexShrink: 0, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+                    <div>
+                        <p style={{ margin: "0 0 2px", fontSize: "10px", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: t.muted }}>Gestion</p>
+                        <h1 style={{ margin: 0, fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>Devis</h1>
                     </div>
-                )}
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        {!loading && <span style={{ fontSize: "12px", color: t.muted, fontWeight: 600 }}>{total} demande{total !== 1 ? "s" : ""}</span>}
+                        <button onClick={fetchAll} style={{ height: "30px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", fontFamily: "inherit" }}>Actualiser</button>
+                    </div>
+                </div>
+            )}
 
                 {loading ? (
                     <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
