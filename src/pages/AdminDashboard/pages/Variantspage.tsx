@@ -82,6 +82,16 @@ function buildPages(cur: number, total: number): (number | "…")[] {
     return out;
 }
 
+function useIsMobile() {
+    const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+    useEffect(() => {
+        const handler = () => setIsMobile(window.innerWidth < 768);
+        window.addEventListener("resize", handler);
+        return () => window.removeEventListener("resize", handler);
+    }, []);
+    return isMobile;
+}
+
 // ─── Thumb ────────────────────────────────────────────────────────────────────
 function Thumb({ src, size = 36 }: { src?: string; size?: number }) {
     const { t } = useTheme();
@@ -113,17 +123,18 @@ function PBtn({ label, disabled, active = false, onClick, t }: {
     onClick: () => void; t: ReturnType<typeof useTheme>["t"];
 }) {
     return (
-        <button disabled={disabled} onClick={onClick} style={{ height: "28px", minWidth: "28px", padding: "0 6px", fontSize: "12px", fontWeight: active ? 600 : 400, border: `1px solid ${active ? t.text : t.line}`, borderRadius: "4px", background: active ? t.text : "transparent", color: active ? t.surface : disabled ? t.muted : t.text, cursor: disabled ? "not-allowed" : "pointer",  opacity: disabled && !active ? 0.45 : 1, display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}>
+        <button disabled={disabled} onClick={onClick} style={{ height: "28px", minWidth: "28px", padding: "0 6px", fontSize: "12px", fontWeight: active ? 600 : 400, border: `1px solid ${active ? t.text : t.line}`, borderRadius: "4px", background: active ? t.text : "transparent", color: active ? t.surface : disabled ? t.muted : t.text, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled && !active ? 0.45 : 1, display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}>
             {label}
         </button>
     );
 }
 
 // ─── Add to variant dialog ────────────────────────────────────────────────────
-function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
+function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t, isMobile }: {
     variantId: string; existingIds: number[];
     onClose: () => void; onAdded: () => void;
     t: ReturnType<typeof useTheme>["t"];
+    isMobile: boolean;
 }) {
     const [q, setQ] = useState("");
     const [results, setResults] = useState<Product[]>([]);
@@ -168,12 +179,37 @@ function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
 
     return (
         <>
+            <style>{`@keyframes modalInMobile { from{opacity:0;transform:translateY(100%)} to{opacity:1;transform:translateY(0)} }`}</style>
             <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", backdropFilter: "blur(2px)", zIndex: 100 }} />
-            <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "460px", maxWidth: "95vw", maxHeight: "75vh", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", zIndex: 101, display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 24px 64px rgba(0,0,0,0.25)" }}>
+            <div style={{
+                position: "fixed",
+                // Mobile: bottom sheet; Desktop: centered
+                ...(isMobile ? {
+                    bottom: 0, left: 0, right: 0, top: "auto",
+                    borderRadius: "12px 12px 0 0",
+                    maxHeight: "85dvh",
+                    animation: "modalInMobile 0.28s cubic-bezier(0.22,1,0.36,1)",
+                } : {
+                    top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+                    width: "460px", maxWidth: "95vw", maxHeight: "75vh",
+                    borderRadius: "4px",
+                }),
+                background: t.surface,
+                border: `1px solid ${t.line}`,
+                zIndex: 101,
+                display: "flex", flexDirection: "column", overflow: "hidden",
+                boxShadow: "0 24px 64px rgba(0,0,0,0.25)",
+            }}>
+                {/* Mobile drag handle */}
+                {isMobile && (
+                    <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 4px" }}>
+                        <div style={{ width: "36px", height: "4px", borderRadius: "2px", background: t.line }} />
+                    </div>
+                )}
                 <div style={{ padding: "18px 20px 14px", borderBottom: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div>
-                        <div style={{ fontSize: "15px", fontWeight: 700, color: t.text }}>Ajouter à ce groupe</div>
-                        <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "340px" }}>{variantId}</div>
+                        <div style={{ fontSize: isMobile ? "14px" : "15px", fontWeight: 700, color: t.text }}>Ajouter à ce groupe</div>
+                        <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: isMobile ? "260px" : "340px" }}>{variantId}</div>
                     </div>
                     <button onClick={onClose} style={{ width: "28px", height: "28px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         <X size={13} />
@@ -182,7 +218,7 @@ function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
                 <div style={{ padding: "12px 20px", borderBottom: `1px solid ${t.line}`, position: "relative" }}>
                     <Search size={13} style={{ position: "absolute", left: "32px", top: "50%", transform: "translateY(-50%)", color: t.muted, pointerEvents: "none" }} />
                     <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un produit…"
-                        style={{ height: "36px", padding: "0 12px 0 34px", fontSize: "13px", color: t.text, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", outline: "none",  width: "100%", boxSizing: "border-box" }} />
+                        style={{ height: isMobile ? "40px" : "36px", padding: "0 12px 0 34px", fontSize: "13px", color: t.text, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", outline: "none", width: "100%", boxSizing: "border-box" }} />
                 </div>
                 <div style={{ flex: 1, overflowY: "auto", padding: "8px 12px" }}>
                     {loading && <div style={{ padding: "20px", textAlign: "center", fontSize: "12px", color: t.muted }}>Recherche…</div>}
@@ -192,7 +228,7 @@ function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
                         const checked = selected.includes(p.id);
                         return (
                             <div key={p.id} onClick={() => toggle(p.id)}
-                                style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "4px", cursor: "pointer", background: checked ? t.bg : "transparent", marginBottom: "2px", transition: "background 0.1s" }}
+                                style={{ display: "flex", alignItems: "center", gap: "10px", padding: isMobile ? "10px" : "8px 10px", borderRadius: "4px", cursor: "pointer", background: checked ? t.bg : "transparent", marginBottom: "2px", transition: "background 0.1s" }}
                                 onMouseEnter={e => { if (!checked) (e.currentTarget as HTMLElement).style.background = t.bg; }}
                                 onMouseLeave={e => { if (!checked) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
                             >
@@ -211,14 +247,14 @@ function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
                         );
                     })}
                 </div>
-                <div style={{ padding: "14px 20px", borderTop: `1px solid ${t.line}`, background: t.bg, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ padding: isMobile ? "14px 20px 28px" : "14px 20px", borderTop: `1px solid ${t.line}`, background: t.bg, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "12px", color: saveError ? "#ef4444" : t.muted }}>
                         {saveError ?? `${selected.length} sélectionné${selected.length > 1 ? "s" : ""}`}
                     </span>
                     <div style={{ display: "flex", gap: "8px" }}>
-                        <button onClick={onClose} disabled={saving} style={{ height: "34px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
+                        <button onClick={onClose} disabled={saving} style={{ height: isMobile ? "40px" : "34px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
                         <button onClick={save} disabled={saving || !selected.length}
-                            style={{ display: "flex", alignItems: "center", gap: "5px", height: "34px", padding: "0 16px", borderRadius: "4px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: saving || !selected.length ? "not-allowed" : "pointer",  opacity: saving || !selected.length ? 0.45 : 1 }}>
+                            style={{ display: "flex", alignItems: "center", gap: "5px", height: isMobile ? "40px" : "34px", padding: "0 16px", borderRadius: "4px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 600, cursor: saving || !selected.length ? "not-allowed" : "pointer", opacity: saving || !selected.length ? 0.45 : 1 }}>
                             {saving ? <Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} /> : <Link2 size={12} />}
                             Ajouter {selected.length > 0 ? `(${selected.length})` : ""}
                         </button>
@@ -230,9 +266,10 @@ function AddToVariantDialog({ variantId, existingIds, onClose, onAdded, t }: {
 }
 
 // ─── Variant Group Card ───────────────────────────────────────────────────────
-function VariantGroupCard({ group, onRefresh, t }: {
+function VariantGroupCard({ group, onRefresh, t, isMobile }: {
     group: VariantGroup; onRefresh: () => void;
     t: ReturnType<typeof useTheme>["t"];
+    isMobile: boolean;
 }) {
     const [expanded,        setExpanded]        = useState(false);
     const [showAddDialog,   setShowAddDialog]   = useState(false);
@@ -257,13 +294,35 @@ function VariantGroupCard({ group, onRefresh, t }: {
 
     const shortId = group.variantId.length > 36 ? group.variantId.slice(0, 36) + "…" : group.variantId;
 
+    const confirmModalStyle: React.CSSProperties = {
+        position: "fixed",
+        ...(isMobile ? {
+            bottom: 0, left: 0, right: 0, top: "auto",
+            borderRadius: "12px 12px 0 0",
+            padding: "20px 20px 32px",
+        } : {
+            top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+            width: "380px", maxWidth: "95vw",
+            borderRadius: "4px",
+            padding: "24px",
+        }),
+        background: t.surface,
+        border: `1px solid ${t.line}`,
+        zIndex: 101,
+        boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+        display: "flex", flexDirection: "column", alignItems: "center", gap: "16px",
+    };
+
     return (
         <>
             {/* Unlink confirmation */}
             {unlinkTarget && (
                 <>
                     <div onClick={() => { if (!unlinkBusy) setUnlinkTarget(null); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", backdropFilter: "blur(2px)", zIndex: 100 }} />
-                    <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "380px", maxWidth: "95vw", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", zIndex: 101, padding: "24px", boxShadow: "0 20px 60px rgba(0,0,0,0.2)", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
+                    <div style={confirmModalStyle}>
+                        {isMobile && (
+                            <div style={{ width: "36px", height: "4px", borderRadius: "2px", background: t.line, marginBottom: "-4px" }} />
+                        )}
                         <div style={{ width: "44px", height: "44px", borderRadius: "4px", background: "rgba(220,38,38,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                             <Unlink size={20} color="#dc2626" />
                         </div>
@@ -274,8 +333,8 @@ function VariantGroupCard({ group, onRefresh, t }: {
                             </p>
                         </div>
                         <div style={{ display: "flex", gap: "8px", width: "100%" }}>
-                            <button onClick={() => setUnlinkTarget(null)} disabled={unlinkBusy} style={{ flex: 1, height: "36px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
-                            <button onClick={doUnlink} disabled={unlinkBusy} style={{ flex: 1, height: "36px", borderRadius: "4px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: unlinkBusy ? "not-allowed" : "pointer",  opacity: unlinkBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                            <button onClick={() => setUnlinkTarget(null)} disabled={unlinkBusy} style={{ flex: 1, height: isMobile ? "44px" : "36px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
+                            <button onClick={doUnlink} disabled={unlinkBusy} style={{ flex: 1, height: isMobile ? "44px" : "36px", borderRadius: "4px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: unlinkBusy ? "not-allowed" : "pointer", opacity: unlinkBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
                                 {unlinkBusy ? <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> : <Unlink size={13} />}
                                 Retirer
                             </button>
@@ -288,7 +347,10 @@ function VariantGroupCard({ group, onRefresh, t }: {
             {dissolveConfirm && (
                 <>
                     <div onClick={() => { if (!dissolveBusy) setDissolveConfirm(false); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", backdropFilter: "blur(2px)", zIndex: 100 }} />
-                    <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "380px", maxWidth: "95vw", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", zIndex: 101, padding: "24px", boxShadow: "0 20px 60px rgba(0,0,0,0.2)", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
+                    <div style={confirmModalStyle}>
+                        {isMobile && (
+                            <div style={{ width: "36px", height: "4px", borderRadius: "2px", background: t.line, marginBottom: "-4px" }} />
+                        )}
                         <div style={{ width: "44px", height: "44px", borderRadius: "4px", background: "rgba(220,38,38,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                             <Trash2 size={20} color="#dc2626" />
                         </div>
@@ -300,8 +362,8 @@ function VariantGroupCard({ group, onRefresh, t }: {
                             {dissolveError && <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#ef4444" }}>{dissolveError}</p>}
                         </div>
                         <div style={{ display: "flex", gap: "8px", width: "100%" }}>
-                            <button onClick={() => setDissolveConfirm(false)} disabled={dissolveBusy} style={{ flex: 1, height: "36px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
-                            <button onClick={doDissolve} disabled={dissolveBusy} style={{ flex: 1, height: "36px", borderRadius: "4px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: dissolveBusy ? "not-allowed" : "pointer",  opacity: dissolveBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                            <button onClick={() => setDissolveConfirm(false)} disabled={dissolveBusy} style={{ flex: 1, height: isMobile ? "44px" : "36px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
+                            <button onClick={doDissolve} disabled={dissolveBusy} style={{ flex: 1, height: isMobile ? "44px" : "36px", borderRadius: "4px", border: "none", background: "#dc2626", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: dissolveBusy ? "not-allowed" : "pointer", opacity: dissolveBusy ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
                                 {dissolveBusy ? <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> : <Trash2 size={13} />}
                                 Dissoudre
                             </button>
@@ -318,6 +380,7 @@ function VariantGroupCard({ group, onRefresh, t }: {
                     onClose={() => setShowAddDialog(false)}
                     onAdded={() => { setShowAddDialog(false); onRefresh(); }}
                     t={t}
+                    isMobile={isMobile}
                 />
             )}
 
@@ -325,7 +388,7 @@ function VariantGroupCard({ group, onRefresh, t }: {
             <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
                 {/* Header */}
                 <div
-                    style={{ display: "flex", alignItems: "center", gap: "12px", padding: "13px 18px", borderBottom: expanded ? `1px solid ${t.line}` : "none", background: t.bg, cursor: "pointer", userSelect: "none" }}
+                    style={{ display: "flex", alignItems: "center", gap: "12px", padding: isMobile ? "12px 14px" : "13px 18px", borderBottom: expanded ? `1px solid ${t.line}` : "none", background: t.bg, cursor: "pointer", userSelect: "none" }}
                     onClick={() => setExpanded(v => !v)}
                 >
                     <div style={{ color: t.muted, display: "flex", flexShrink: 0, transition: "transform 0.15s", transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }}>
@@ -334,20 +397,20 @@ function VariantGroupCard({ group, onRefresh, t }: {
 
                     {/* Stacked thumbnails */}
                     <div style={{ display: "flex", flexShrink: 0 }}>
-                        {group.products.slice(0, 5).map((p, i) => (
+                        {group.products.slice(0, isMobile ? 3 : 5).map((p, i) => (
                             <div key={p.id} style={{ marginLeft: i === 0 ? 0 : "-8px", zIndex: 5 - i, position: "relative" }}>
-                                <Thumb src={p.images[0]} size={28} />
+                                <Thumb src={p.images[0]} size={isMobile ? 24 : 28} />
                             </div>
                         ))}
-                        {group.products.length > 5 && (
-                            <div style={{ width: "28px", height: "28px", borderRadius: "4px", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, color: t.muted, marginLeft: "-8px", zIndex: 0, flexShrink: 0 }}>
-                                +{group.products.length - 5}
+                        {group.products.length > (isMobile ? 3 : 5) && (
+                            <div style={{ width: isMobile ? "24px" : "28px", height: isMobile ? "24px" : "28px", borderRadius: "4px", background: t.bg2, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 700, color: t.muted, marginLeft: "-8px", zIndex: 0, flexShrink: 0 }}>
+                                +{group.products.length - (isMobile ? 3 : 5)}
                             </div>
                         )}
                     </div>
 
                     <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontSize: "12px", fontWeight: 600, color: t.text, fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <div style={{ fontSize: isMobile ? "11px" : "12px", fontWeight: 600, color: t.text, fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {shortId}
                         </div>
                         <div style={{ fontSize: "11px", color: t.muted, marginTop: "1px" }}>
@@ -357,11 +420,12 @@ function VariantGroupCard({ group, onRefresh, t }: {
 
                     <div style={{ display: "flex", gap: "6px", flexShrink: 0 }} onClick={e => e.stopPropagation()}>
                         <button onClick={() => setShowAddDialog(true)}
-                            style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 10px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", fontWeight: 500, cursor: "pointer",  transition: "all 0.12s" }}
+                            style={{ display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: isMobile ? "0 8px" : "0 10px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", fontWeight: 500, cursor: "pointer", transition: "all 0.12s" }}
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = t.bg2; (e.currentTarget as HTMLElement).style.color = t.text; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "transparent"; (e.currentTarget as HTMLElement).style.color = t.muted; }}
                         >
-                            <Link2 size={11} /> Ajouter
+                            <Link2 size={11} />
+                            {!isMobile && " Ajouter"}
                         </button>
                         <button onClick={() => setDissolveConfirm(true)} title="Dissoudre le groupe"
                             style={{ width: "28px", height: "28px", borderRadius: "4px", border: "1px solid #fecaca", background: "transparent", color: "#dc2626", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s" }}
@@ -377,31 +441,57 @@ function VariantGroupCard({ group, onRefresh, t }: {
                 {expanded && (
                     <div>
                         {group.products.map((product, i) => (
-                            <div key={product.id}
-                                style={{ display: "grid", gridTemplateColumns: "40px 1fr 110px 90px 70px 90px", alignItems: "center", gap: "10px", padding: "10px 18px", borderBottom: i < group.products.length - 1 ? `1px solid ${t.line}` : "none", transition: "background 0.1s" }}
-                                onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg}
-                                onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}
-                            >
-                                <Thumb src={product.images[0]} size={34} />
-                                <div style={{ minWidth: 0 }}>
-                                    <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{product.title}</div>
-                                    {product.reference && <div style={{ fontSize: "11px", color: t.muted, marginTop: "1px" }}>Réf. {product.reference}</div>}
-                                </div>
-                                <span style={{ fontSize: "11px", color: t.muted, display: "flex", alignItems: "center", gap: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                    <Tag size={10} style={{ flexShrink: 0 }} />{leafName(product.category)}
-                                </span>
-                                <span style={{ fontSize: "13px", fontWeight: 500, color: t.text }}>{fmtPrice(product.price)}</span>
-                                <StockBadge inStock={product.inStock} />
-                                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                            isMobile ? (
+                                // Mobile: stacked card layout
+                                <div key={product.id}
+                                    style={{ padding: "12px 14px", borderBottom: i < group.products.length - 1 ? `1px solid ${t.line}` : "none", display: "flex", gap: "10px", alignItems: "flex-start" }}
+                                >
+                                    <Thumb src={product.images[0]} size={40} />
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{product.title}</div>
+                                        {product.reference && <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>Réf. {product.reference}</div>}
+                                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px", flexWrap: "wrap" }}>
+                                            <span style={{ fontSize: "12px", fontWeight: 500, color: t.text }}>{fmtPrice(product.price)}</span>
+                                            <StockBadge inStock={product.inStock} />
+                                            <span style={{ fontSize: "11px", color: t.muted, display: "flex", alignItems: "center", gap: "3px" }}>
+                                                <Tag size={10} />{leafName(product.category)}
+                                            </span>
+                                        </div>
+                                    </div>
                                     <button onClick={() => setUnlinkTarget(product)} title="Retirer du groupe"
-                                        style={{ display: "flex", alignItems: "center", gap: "4px", height: "26px", padding: "0 9px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer",  transition: "all 0.1s", whiteSpace: "nowrap" }}
-                                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#fecaca"; (e.currentTarget as HTMLElement).style.color = "#dc2626"; (e.currentTarget as HTMLElement).style.background = "rgba(220,38,38,0.06)"; }}
-                                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                                        style={{ width: "28px", height: "28px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
                                     >
-                                        <Unlink size={11} /> Retirer
+                                        <Unlink size={12} />
                                     </button>
                                 </div>
-                            </div>
+                            ) : (
+                                // Desktop: grid row (unchanged)
+                                <div key={product.id}
+                                    style={{ display: "grid", gridTemplateColumns: "40px 1fr 110px 90px 70px 90px", alignItems: "center", gap: "10px", padding: "10px 18px", borderBottom: i < group.products.length - 1 ? `1px solid ${t.line}` : "none", transition: "background 0.1s" }}
+                                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg}
+                                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}
+                                >
+                                    <Thumb src={product.images[0]} size={34} />
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{product.title}</div>
+                                        {product.reference && <div style={{ fontSize: "11px", color: t.muted, marginTop: "1px" }}>Réf. {product.reference}</div>}
+                                    </div>
+                                    <span style={{ fontSize: "11px", color: t.muted, display: "flex", alignItems: "center", gap: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                        <Tag size={10} style={{ flexShrink: 0 }} />{leafName(product.category)}
+                                    </span>
+                                    <span style={{ fontSize: "13px", fontWeight: 500, color: t.text }}>{fmtPrice(product.price)}</span>
+                                    <StockBadge inStock={product.inStock} />
+                                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                                        <button onClick={() => setUnlinkTarget(product)} title="Retirer du groupe"
+                                            style={{ display: "flex", alignItems: "center", gap: "4px", height: "26px", padding: "0 9px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "11px", cursor: "pointer", transition: "all 0.1s", whiteSpace: "nowrap" }}
+                                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#fecaca"; (e.currentTarget as HTMLElement).style.color = "#dc2626"; (e.currentTarget as HTMLElement).style.background = "rgba(220,38,38,0.06)"; }}
+                                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = t.line; (e.currentTarget as HTMLElement).style.color = t.muted; (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                                        >
+                                            <Unlink size={11} /> Retirer
+                                        </button>
+                                    </div>
+                                </div>
+                            )
                         ))}
                     </div>
                 )}
@@ -415,6 +505,7 @@ const PAGE_SIZE = 20;
 
 export default function VariantsPage() {
     const { t } = useTheme();
+    const isMobile = useIsMobile();
 
     const [groups,     setGroups]     = useState<VariantGroup[]>([]);
     const [pagination, setPagination] = useState<Pagination | null>(null);
@@ -426,7 +517,6 @@ export default function VariantsPage() {
 
     const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // ── Server-side load: paginated + searched ────────────────────────────────
     const load = useCallback(async (p: number, q: string) => {
         setLoading(true); setError(null);
         try {
@@ -441,7 +531,6 @@ export default function VariantsPage() {
                 pagination: Pagination;
             }>(`/api/products/variant-groups?${params}`);
 
-            // Normalise each product inside each group
             const normalised: VariantGroup[] = (res.data ?? []).map(g => ({
                 variantId: g.variantId,
                 products:  g.products.map(normalise),
@@ -456,10 +545,8 @@ export default function VariantsPage() {
         }
     }, []);
 
-    // Initial load
     useEffect(() => { load(1, ""); }, [load]);
 
-    // Search — debounced, resets to page 1
     function handleSearch(val: string) {
         setSearch(val);
         if (searchDebounce.current) clearTimeout(searchDebounce.current);
@@ -469,13 +556,11 @@ export default function VariantsPage() {
         }, 350);
     }
 
-    // Page change
     function handlePage(p: number) {
         setPage(p);
         load(p, search);
     }
 
-    // After a mutation (unlink / dissolve / add) — reload current page
     function handleRefresh() { load(page, search); }
 
     const totalPages    = pagination?.totalPages ?? 1;
@@ -487,7 +572,14 @@ export default function VariantsPage() {
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
 
             {/* Header */}
-            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "16px", flexWrap: "wrap" }}>
+            <div style={{
+                display: "flex",
+                alignItems: isMobile ? "flex-start" : "flex-end",
+                justifyContent: "space-between",
+                gap: "16px",
+                flexWrap: "wrap",
+                flexDirection: isMobile ? "column" : "row",
+            }}>
                 <div>
                     <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700, color: t.text, letterSpacing: "-0.03em" }}>Variantes</h1>
                     <p style={{ margin: "3px 0 0", fontSize: "13px", color: t.muted }}>
@@ -496,7 +588,7 @@ export default function VariantsPage() {
                             : `${totalGroups} groupe${totalGroups !== 1 ? "s" : ""} · ${totalProducts} produit${totalProducts !== 1 ? "s" : ""} sur cette page`}
                     </p>
                 </div>
-                <div style={{ position: "relative" }}>
+                <div style={{ position: "relative", width: isMobile ? "100%" : "auto" }}>
                     <Search size={13} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: t.muted, opacity: 0.6, pointerEvents: "none" }} />
                     <input
                         value={search}
@@ -504,12 +596,12 @@ export default function VariantsPage() {
                         onFocus={() => setFocused(true)}
                         onBlur={() => setFocused(false)}
                         placeholder="Rechercher…"
-                        style={{ height: "34px", paddingLeft: "32px", paddingRight: "12px", width: "240px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "4px", outline: "none",  transition: "border-color 0.15s" }}
+                        style={{ height: isMobile ? "40px" : "34px", paddingLeft: "32px", paddingRight: "12px", width: isMobile ? "100%" : "240px", boxSizing: "border-box", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${focused ? t.muted : t.line}`, borderRadius: "4px", outline: "none", transition: "border-color 0.15s" }}
                     />
                 </div>
             </div>
 
-            {/* Stats (only when not loading and have data) */}
+            {/* Stats */}
             {!loading && !error && totalGroups > 0 && (
                 <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
                     {[
@@ -517,7 +609,7 @@ export default function VariantsPage() {
                         { label: "Produits (page)",   value: totalProducts,                                                                icon: <Package size={14} /> },
                         { label: "Moy. / groupe",     value: groups.length ? (totalProducts / groups.length).toFixed(1) : "—",             icon: <ToggleRight size={14} /> },
                     ].map(s => (
-                        <div key={s.label} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 16px", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", flexShrink: 0 }}>
+                        <div key={s.label} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 16px", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", flexShrink: 0, flex: isMobile ? "1 1 calc(50% - 6px)" : "none" }}>
                             <span style={{ color: t.muted }}>{s.icon}</span>
                             <div>
                                 <div style={{ fontSize: "18px", fontWeight: 700, color: t.text, lineHeight: 1 }}>{s.value}</div>
@@ -562,12 +654,19 @@ export default function VariantsPage() {
 
             {/* Group cards */}
             {!loading && !error && groups.map(group => (
-                <VariantGroupCard key={group.variantId} group={group} onRefresh={handleRefresh} t={t} />
+                <VariantGroupCard key={group.variantId} group={group} onRefresh={handleRefresh} t={t} isMobile={isMobile} />
             ))}
 
             {/* Pagination */}
             {!loading && !error && totalPages > 1 && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 0" }}>
+                <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "4px 0",
+                    flexDirection: isMobile ? "column" : "row",
+                    gap: isMobile ? "12px" : "0",
+                }}>
                     <span style={{ fontSize: "12px", color: t.muted }}>
                         Page {page} sur {totalPages} · {totalGroups} groupe{totalGroups !== 1 ? "s" : ""}
                     </span>

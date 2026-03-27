@@ -13,7 +13,7 @@ interface ContactMessage {
   sujet:     string;
   message:   string;
   read:      boolean | number;
-  replied:   boolean; // ← new
+  replied:   boolean;
   createdAt: string;
 }
 
@@ -23,6 +23,19 @@ interface ContactReply {
   subject:    string;
   body:       string;
   sentAt:     string;
+}
+
+// ─── Hook: detect mobile ──────────────────────────────────────────────────────
+function useIsMobile(breakpoint = 768) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < breakpoint : false
+  );
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < breakpoint);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, [breakpoint]);
+  return isMobile;
 }
 
 // ─── Toast ────────────────────────────────────────────────────────────────────
@@ -47,6 +60,7 @@ function Toast({ message, type, onDone }: {
         fontSize: "11px", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase",
         boxShadow: "0 20px 40px rgba(0,0,0,0.4)",
         animation: "toastSlide 0.25s ease",
+        maxWidth: "calc(100vw - 64px)",
       }}>
         {ok ? <Check size={13} /> : <AlertCircle size={13} />}
         {message}
@@ -85,7 +99,6 @@ function ReplyHistory({ replies, t }: {
               borderBottom: i < replies.length - 1 ? `1px solid ${t.line}` : "none",
               background: `${t.text}03`,
             }}>
-              {/* Reply meta */}
               <div style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 marginBottom: "7px",
@@ -105,7 +118,6 @@ function ReplyHistory({ replies, t }: {
                   <Clock size={8} /> {date}
                 </span>
               </div>
-              {/* Reply body preview */}
               <p style={{
                 margin: 0,
                 fontSize: "11px", color: t.muted, lineHeight: 1.6,
@@ -243,13 +255,14 @@ function ReplyForm({ msg, t, onSent }: {
 }
 
 // ─── Message detail panel ─────────────────────────────────────────────────────
-function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent }: {
+function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent, isMobile }: {
   msg: ContactMessage;
   t: ReturnType<typeof useTheme>["t"];
   onClose: () => void;
   onDelete: (id: number) => void;
   deleting: boolean;
   onReplySent: (replies: ContactReply[]) => void;
+  isMobile?: boolean;
 }) {
   const [askDelete, setAskDelete] = useState(false);
   const [replies,   setReplies]   = useState<ContactReply[]>([]);
@@ -278,15 +291,22 @@ function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent }: {
     <div style={{
       background: t.surface,
       border: `1px solid ${t.line}`,
-      borderRadius: "4px",
+      borderRadius: isMobile ? "0" : "4px",
       overflow: "hidden",
       display: "flex",
       flexDirection: "column",
+      // On mobile, if rendered as overlay/full screen
+      ...(isMobile ? {
+        position: "fixed", inset: 0, zIndex: 100,
+        borderRadius: "0", overflowY: "auto",
+      } : {}),
     }}>
       {/* Panel header */}
       <div style={{
         display: "flex", alignItems: "flex-start", justifyContent: "space-between",
         padding: "12px 16px", borderBottom: `1px solid ${t.line}`, gap: "12px",
+        // stick to top on mobile
+        ...(isMobile ? { position: "sticky", top: 0, background: t.surface, zIndex: 1 } : {}),
       }}>
         <div style={{ minWidth: 0 }}>
           <p style={{
@@ -365,7 +385,7 @@ function MessagePanel({ msg, t, onClose, onDelete, deleting, onReplySent }: {
       </div>
 
       {/* Message body */}
-      <div style={{ padding: "16px", overflowY: "auto", maxHeight: "220px" }}>
+      <div style={{ padding: "16px", overflowY: "auto", maxHeight: isMobile ? "none" : "220px" }}>
         <p style={{ margin: 0, fontSize: "13px", color: t.text, lineHeight: 1.75, whiteSpace: "pre-wrap" }}>
           {msg.message}
         </p>
@@ -411,7 +431,7 @@ function MessageRow({ msg, t, active, onClick }: {
     >
       {/* Unread dot */}
       <div style={{
-        width: "6px", height: "6px", borderRadius: "4px%",
+        width: "6px", height: "6px", borderRadius: "4px",
         background: isRead ? "transparent" : t.text,
         flexShrink: 0, marginTop: "6px",
         transition: "background 0.2s",
@@ -429,11 +449,10 @@ function MessageRow({ msg, t, active, onClick }: {
             {msg.name}
           </span>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-            {/* Replied badge */}
             {replied && (
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: "3px",
-                padding: "0 6px",height :"20px" , borderRadius: "4px",
+                padding: "0 6px", height: "20px", borderRadius: "4px",
                 background: `${t.text}10`,
                 border: `1px solid ${t.line}`,
                 fontSize: "8px", fontWeight: 800,
@@ -472,6 +491,8 @@ function MessageRow({ msg, t, active, onClick }: {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function ContactAdminPage() {
   const { t } = useTheme();
+  const isMobile = useIsMobile();
+
   const [messages,   setMessages]   = useState<ContactMessage[]>([]);
   const [loading,    setLoading]    = useState(true);
   const [active,     setActive]     = useState<ContactMessage | null>(null);
@@ -506,7 +527,6 @@ export default function ContactAdminPage() {
     }
   }
 
-  // Called when a reply is successfully sent — mark message as replied in local state
   const handleReplySent = useCallback(() => {
     if (!active) return;
     setMessages(prev =>
@@ -580,7 +600,58 @@ export default function ContactAdminPage() {
             Les messages reçus apparaîtront ici
           </p>
         </div>
+      ) : isMobile ? (
+        /* ── Mobile layout: list only, detail as overlay ── */
+        <>
+          <div style={{
+            background: t.surface, border: `1px solid ${t.line}`,
+            borderRadius: "4px", overflow: "hidden",
+            animation: "fadeUp 0.2s ease",
+          }}>
+            <div style={{
+              padding: "8px 14px", borderBottom: `1px solid ${t.line}`,
+              display: "flex", alignItems: "center", gap: "10px",
+            }}>
+              <span style={{
+                fontSize: "9px", fontWeight: 800, letterSpacing: "0.14em",
+                textTransform: "uppercase", color: t.muted,
+              }}>
+                Messages
+              </span>
+              {unread > 0 && (
+                <span style={{
+                  padding: "1px 7px", borderRadius: "4px",
+                  background: t.text, color: t.surface,
+                  fontSize: "9px", fontWeight: 800, letterSpacing: "0.06em",
+                }}>
+                  {unread} non lu{unread > 1 ? "s" : ""}
+                </span>
+              )}
+            </div>
+
+            {messages.map(msg => (
+              <MessageRow
+                key={msg.id} msg={msg} t={t}
+                active={active?.id === msg.id}
+                onClick={() => openMessage(msg)}
+              />
+            ))}
+          </div>
+
+          {/* Mobile: detail panel as full-screen overlay */}
+          {active && (
+            <MessagePanel
+              msg={active} t={t}
+              onClose={() => setActive(null)}
+              onDelete={handleDelete}
+              deleting={deletingId === active.id}
+              onReplySent={handleReplySent}
+              isMobile={true}
+            />
+          )}
+        </>
       ) : (
+        /* ── Desktop layout: original side-by-side ── */
         <div style={{
           display: "grid",
           gridTemplateColumns: active ? "300px 1fr" : "1fr",

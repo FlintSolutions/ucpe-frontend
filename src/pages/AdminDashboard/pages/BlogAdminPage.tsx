@@ -72,6 +72,16 @@ function estimateReadingTime(text: string) {
   return Math.max(1, Math.ceil(words / 200));
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+  return isMobile;
+}
+
 // ─── Toast ────────────────────────────────────────────────────────────────────
 function Toast({
   message,
@@ -134,10 +144,12 @@ function StepBar({
   t,
   current,
   onChange,
+  isMobile,
 }: {
   t: ReturnType<typeof useTheme>["t"];
   current: EditorStep;
   onChange: (step: EditorStep) => void;
+  isMobile: boolean;
 }) {
   const currentIndex = EDITOR_STEPS.findIndex((s) => s.key === current);
 
@@ -146,8 +158,8 @@ function StepBar({
       style={{
         display: "flex",
         alignItems: "center",
-        gap: "8px",
-        padding: "6px",
+        gap: isMobile ? "4px" : "8px",
+        padding: isMobile ? "4px" : "6px",
         borderBottom: `1px solid ${t.line}`,
         background: t.surface,
       }}
@@ -166,15 +178,15 @@ function StepBar({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: "8px",
-                height: "44px",
+                gap: isMobile ? "5px" : "8px",
+                height: isMobile ? "38px" : "44px",
                 borderRadius: "4px",
                 border: "none",
                 background: active ? t.text : done ? `${t.text}10` : "transparent",
                 color: active ? t.surface : done ? t.text : t.muted,
                 cursor: "pointer",
                 fontFamily: "inherit",
-                fontSize: "10px",
+                fontSize: isMobile ? "9px" : "10px",
                 fontWeight: 800,
                 letterSpacing: "0.1em",
                 textTransform: "uppercase",
@@ -202,7 +214,7 @@ function StepBar({
             {i < EDITOR_STEPS.length - 1 && (
               <div
                 style={{
-                  width: "24px",
+                  width: isMobile ? "16px" : "24px",
                   display: "flex",
                   justifyContent: "center",
                   color: t.muted,
@@ -429,9 +441,10 @@ interface BlogEditorProps {
   initial?: BlogPost | null;
   onSaved: (post: BlogPost) => void;
   onCancel: () => void;
+  isMobile: boolean;
 }
 
-function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
+function BlogEditor({ t, initial, onSaved, onCancel, isMobile }: BlogEditorProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const isEdit = !!initial;
 
@@ -495,52 +508,57 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
   return (
     <div style={{ width: "100%", minHeight: "100%", background: t.surface, display: "flex", flexDirection: "column", animation: "fadeUp 0.2s ease" }}>
 
-      {/* Editor header — mirrors Inspiration modal header style */}
+      {/* Editor header */}
       <div style={{
-        minHeight: "64px", flexShrink: 0,
-        display: "flex", alignItems: "center",
+        minHeight: isMobile ? "56px" : "64px",
+        flexShrink: 0,
+        display: "flex",
+        alignItems: "center",
         borderBottom: `1px solid ${t.line}`,
-        padding: "0 24px", gap: "16px",
+        padding: isMobile ? "0 16px" : "0 24px",
+        gap: isMobile ? "10px" : "16px",
         background: t.surface,
+        flexWrap: isMobile ? "wrap" : "nowrap",
       }}>
-        <div>
+        <div style={{ flex: isMobile ? "none" : 1 }}>
           <p style={{ margin: "0 0 2px", fontSize: "10px", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: t.muted }}>
             Gestion
           </p>
-          <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: t.text, letterSpacing: "-0.03em", lineHeight: 1 }}>
+          <h2 style={{ margin: 0, fontSize: isMobile ? "16px" : "20px", fontWeight: 800, color: t.text, letterSpacing: "-0.03em", lineHeight: 1 }}>
             {isEdit ? "Modifier l'article" : "Créer un article"}
           </h2>
         </div>
 
-        <div style={{ flex: 1 }} />
+        {/* On mobile: publish toggle + back button in a row */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginLeft: isMobile ? "auto" : 0 }}>
+          <PublishToggle value={published} onChange={setPublished} t={t} />
 
-        <PublishToggle value={published} onChange={setPublished} t={t} />
-
-        <button
-          onClick={onCancel}
-          style={{
-            height: "34px", padding: "0 14px", borderRadius: "4px",
-            border: `1px solid ${t.line}`, background: "transparent",
-            color: t.muted, fontSize: "10px", fontWeight: 800,
-            letterSpacing: "0.08em", textTransform: "uppercase",
-            cursor: "pointer", fontFamily: "inherit",
-            display: "flex", alignItems: "center", gap: "6px",
-          }}
-        >
-          <X size={12} /> Retour
-        </button>
+          <button
+            onClick={onCancel}
+            style={{
+              height: "34px", padding: "0 14px", borderRadius: "4px",
+              border: `1px solid ${t.line}`, background: "transparent",
+              color: t.muted, fontSize: "10px", fontWeight: 800,
+              letterSpacing: "0.08em", textTransform: "uppercase",
+              cursor: "pointer", fontFamily: "inherit",
+              display: "flex", alignItems: "center", gap: "6px",
+            }}
+          >
+            <X size={12} /> {isMobile ? "" : "Retour"}
+          </button>
+        </div>
       </div>
 
-      <StepBar t={t} current={step} onChange={setStep} />
+      <StepBar t={t} current={step} onChange={setStep} isMobile={isMobile} />
 
       {/* Step content */}
       <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
 
         {/* ── WRITE ── */}
         {step === "write" && (
-          <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 170px)" }}>
+          <div style={{ display: "flex", flexDirection: "column", height: isMobile ? "calc(100dvh - 160px)" : "calc(100vh - 170px)" }}>
             <div style={{
-              padding: "20px 24px 16px",
+              padding: isMobile ? "16px 16px 12px" : "20px 24px 16px",
               borderBottom: `1px solid ${t.line}`,
             }}>
               <label style={{
@@ -557,7 +575,7 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
                 placeholder="Titre de l'article…"
                 style={{
                   width: "100%", background: "none", border: "none", outline: "none",
-                  color: t.text, fontSize: "26px", fontWeight: 800,
+                  color: t.text, fontSize: isMobile ? "20px" : "26px", fontWeight: 800,
                   fontFamily: "inherit", letterSpacing: "-0.03em",
                 }}
               />
@@ -568,7 +586,8 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
             </div>
 
             <div style={{
-              padding: "10px 24px", borderTop: `1px solid ${t.line}`,
+              padding: isMobile ? "8px 16px" : "10px 24px",
+              borderTop: `1px solid ${t.line}`,
               display: "flex", alignItems: "center", gap: "16px", flexShrink: 0,
             }}>
               <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "10px", fontWeight: 700, color: t.muted, letterSpacing: "0.06em" }}>
@@ -584,7 +603,14 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
 
         {/* ── MEDIA ── */}
         {step === "media" && (
-          <div style={{ padding: "24px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 340px", gap: "24px", alignItems: "start" }}>
+          <div style={{
+            padding: isMobile ? "16px" : "24px",
+            display: "grid",
+            // Mobile: single column; Desktop: 2 cols
+            gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) 340px",
+            gap: isMobile ? "20px" : "24px",
+            alignItems: "start",
+          }}>
 
             {/* Cover image */}
             <div>
@@ -599,7 +625,8 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
                 onDrop={(e) => { e.preventDefault(); handleFile(e.dataTransfer.files); }}
                 onDragOver={(e) => e.preventDefault()}
                 style={{
-                  width: "100%", height: "320px", borderRadius: "4px", overflow: "hidden",
+                  width: "100%", height: isMobile ? "220px" : "320px",
+                  borderRadius: "4px", overflow: "hidden",
                   border: `2px dashed ${coverPreview ? "transparent" : t.line}`,
                   cursor: "pointer", position: "relative",
                   background: coverPreview ? "transparent" : `${t.text}04`,
@@ -638,10 +665,10 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
                       <Upload size={24} color={t.muted} strokeWidth={1.3} />
                     </div>
                     <p style={{ margin: "0 0 5px", fontSize: "13px", fontWeight: 700, color: t.text }}>
-                      Déposez une image ici
+                      {isMobile ? "Appuyez pour choisir" : "Déposez une image ici"}
                     </p>
                     <p style={{ margin: 0, fontSize: "11px", color: t.muted }}>
-                      ou cliquez pour parcourir · JPG PNG WEBP
+                      {isMobile ? "JPG PNG WEBP" : "ou cliquez pour parcourir · JPG PNG WEBP"}
                     </p>
                   </div>
                 )}
@@ -693,7 +720,8 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
                         key={s}
                         onClick={() => toggleTag(s)}
                         style={{
-                          padding: "3px 8px", borderRadius: "4px",
+                          padding: isMobile ? "6px 10px" : "3px 8px",
+                          borderRadius: "4px",
                           border: `1px solid ${active ? t.text : t.line}`,
                           background: active ? t.text : "transparent",
                           color: active ? t.surface : t.muted,
@@ -714,7 +742,11 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
 
         {/* ── SEO ── */}
         {step === "seo" && (
-          <div style={{ padding: "24px", maxWidth: "720px", width: "100%", display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div style={{
+            padding: isMobile ? "16px" : "24px",
+            maxWidth: "720px", width: "100%",
+            display: "flex", flexDirection: "column", gap: "20px",
+          }}>
 
             {/* Google preview */}
             <div style={{
@@ -724,7 +756,7 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
               <p style={{ margin: "0 0 8px", fontSize: "9px", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: t.muted }}>
                 Aperçu Google
               </p>
-              <p style={{ margin: "0 0 3px", fontSize: "15px", fontWeight: 600, color: "#1a0dab" }}>
+              <p style={{ margin: "0 0 3px", fontSize: isMobile ? "13px" : "15px", fontWeight: 600, color: "#1a0dab" }}>
                 {seoTitle || title || "Titre"}
               </p>
               <p style={{ margin: "0 0 4px", fontSize: "11px", color: "#006621" }}>ucpe.fr/blog/…</p>
@@ -802,9 +834,9 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
         </div>
       )}
 
-      {/* Footer action bar — mirrors Inspiration modal footer */}
+      {/* Footer action bar */}
       <div style={{
-        padding: "12px 24px",
+        padding: isMobile ? "12px 16px 24px" : "12px 24px",
         borderTop: `1px solid ${t.line}`,
         display: "flex", gap: "8px", flexShrink: 0,
         justifyContent: "space-between", alignItems: "center",
@@ -815,7 +847,7 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
             <button
               onClick={() => setStep(step === "seo" ? "media" : "write")}
               style={{
-                height: "32px", padding: "0 14px", borderRadius: "4px",
+                height: isMobile ? "40px" : "32px", padding: "0 14px", borderRadius: "4px",
                 border: `1px solid ${t.line}`, background: "transparent",
                 color: t.muted, fontSize: "10px", fontWeight: 800,
                 letterSpacing: "0.08em", textTransform: "uppercase",
@@ -829,7 +861,7 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
             <button
               onClick={() => setStep(step === "write" ? "media" : "seo")}
               style={{
-                height: "32px", padding: "0 14px", borderRadius: "4px",
+                height: isMobile ? "40px" : "32px", padding: "0 14px", borderRadius: "4px",
                 border: `1px solid ${t.line}`, background: "transparent",
                 color: t.text, fontSize: "10px", fontWeight: 800,
                 letterSpacing: "0.08em", textTransform: "uppercase",
@@ -843,23 +875,25 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
 
         {/* Save — right */}
         <div style={{ display: "flex", gap: "8px" }}>
-          <button
-            onClick={onCancel}
-            style={{
-              height: "32px", padding: "0 14px", borderRadius: "4px",
-              border: `1px solid ${t.line}`, background: "transparent",
-              color: t.muted, fontSize: "10px", fontWeight: 800,
-              letterSpacing: "0.08em", textTransform: "uppercase",
-              cursor: "pointer", fontFamily: "inherit",
-            }}
-          >
-            Annuler
-          </button>
+          {!isMobile && (
+            <button
+              onClick={onCancel}
+              style={{
+                height: "32px", padding: "0 14px", borderRadius: "4px",
+                border: `1px solid ${t.line}`, background: "transparent",
+                color: t.muted, fontSize: "10px", fontWeight: 800,
+                letterSpacing: "0.08em", textTransform: "uppercase",
+                cursor: "pointer", fontFamily: "inherit",
+              }}
+            >
+              Annuler
+            </button>
+          )}
           <button
             onClick={handleSave}
             disabled={saving}
             style={{
-              height: "32px", padding: "0 16px", borderRadius: "4px",
+              height: isMobile ? "40px" : "32px", padding: "0 16px", borderRadius: "4px",
               border: "none", background: t.text, color: t.surface,
               fontSize: "10px", fontWeight: 800,
               letterSpacing: "0.08em", textTransform: "uppercase",
@@ -867,6 +901,8 @@ function BlogEditor({ t, initial, onSaved, onCancel }: BlogEditorProps) {
               opacity: saving ? 0.6 : 1,
               fontFamily: "inherit",
               display: "flex", alignItems: "center", gap: "7px",
+              minWidth: isMobile ? "120px" : "auto",
+              justifyContent: "center",
             }}
           >
             {saving
@@ -1035,6 +1071,7 @@ function PostCard({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function BlogAdminPage() {
   const { t } = useTheme();
+  const isMobile = useIsMobile();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<BlogPost | null | "new">(null);
@@ -1092,11 +1129,12 @@ export default function BlogAdminPage() {
           initial={editing === "new" ? null : editing}
           onSaved={handleSaved}
           onCancel={() => setEditing(null)}
+          isMobile={isMobile}
         />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? "16px" : "24px" }}>
 
-          {/* ── Page header — identical structure to Inspiration page ── */}
+          {/* ── Page header ── */}
           <div style={{
             display: "flex", alignItems: "flex-end", justifyContent: "space-between",
             paddingBottom: "20px", borderBottom: `1px solid ${t.line}`,
@@ -1105,7 +1143,7 @@ export default function BlogAdminPage() {
               <p style={{ margin: "0 0 2px", fontSize: "10px", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: t.muted }}>
                 Gestion
               </p>
-              <h1 style={{ margin: 0, fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>
+              <h1 style={{ margin: 0, fontSize: isMobile ? "22px" : "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>
                 Blog
               </h1>
             </div>
@@ -1122,7 +1160,7 @@ export default function BlogAdminPage() {
               <button
                 onClick={() => setEditing("new")}
                 style={{
-                  height: "34px", padding: "0 16px", borderRadius: "3px",
+                  height: isMobile ? "38px" : "34px", padding: "0 16px", borderRadius: "3px",
                   border: "none", background: t.text, color: t.surface,
                   fontSize: "10px", fontWeight: 800,
                   letterSpacing: "0.1em", textTransform: "uppercase",
@@ -1134,21 +1172,30 @@ export default function BlogAdminPage() {
                 onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
               >
                 <Plus size={12} strokeWidth={2.5} />
-                Nouvel article
+                {isMobile ? "Nouveau" : "Nouvel article"}
               </button>
             </div>
           </div>
 
           {/* ── Filters + search ── */}
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            {/* Filter pills — same style as Inspiration tag chips */}
-            <div style={{ display: "flex", gap: "5px" }}>
+          <div style={{
+            display: "flex",
+            gap: "10px",
+            alignItems: "center",
+            // On mobile: stack filters above search
+            flexDirection: isMobile ? "column" : "row",
+          }}>
+            {/* Filter pills */}
+            <div style={{ display: "flex", gap: "5px", width: isMobile ? "100%" : "auto" }}>
               {(["all", "published", "draft"] as const).map((f) => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
                   style={{
-                    padding: "0 12px", height: "30px", borderRadius: "4px",
+                    padding: "0 12px",
+                    height: isMobile ? "34px" : "30px",
+                    flex: isMobile ? 1 : "none",
+                    borderRadius: "4px",
                     border: `1px solid ${filter === f ? t.text : t.line}`,
                     background: filter === f ? t.text : "transparent",
                     color: filter === f ? t.surface : t.muted,
@@ -1163,7 +1210,7 @@ export default function BlogAdminPage() {
             </div>
 
             {/* Search */}
-            <div style={{ flex: 1, position: "relative" }}>
+            <div style={{ flex: 1, position: "relative", width: isMobile ? "100%" : "auto" }}>
               <Search size={12} style={{
                 position: "absolute", left: "10px", top: "50%",
                 transform: "translateY(-50%)", color: t.muted, pointerEvents: "none",
@@ -1175,7 +1222,8 @@ export default function BlogAdminPage() {
                 placeholder="Rechercher…"
                 style={{
                   width: "100%", boxSizing: "border-box",
-                  height: "30px", padding: "0 12px 0 32px",
+                  height: isMobile ? "34px" : "30px",
+                  padding: "0 12px 0 32px",
                   background: "transparent",
                   border: `1px solid ${t.line}`,
                   borderRadius: "4px",
@@ -1186,7 +1234,7 @@ export default function BlogAdminPage() {
             </div>
           </div>
 
-          {/* Section label — mirrors "Publiées" divider */}
+          {/* Section label */}
           {!loading && filtered.length > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "-8px" }}>
               <span style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted, whiteSpace: "nowrap" }}>
@@ -1197,7 +1245,14 @@ export default function BlogAdminPage() {
           )}
 
           {/* ── Grid ── */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "10px" }}>
+          <div style={{
+            display: "grid",
+            // Mobile: 2 cols; Desktop: auto-fill
+            gridTemplateColumns: isMobile
+              ? "repeat(2, 1fr)"
+              : "repeat(auto-fill, minmax(200px, 1fr))",
+            gap: isMobile ? "8px" : "10px",
+          }}>
             {loading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} style={{

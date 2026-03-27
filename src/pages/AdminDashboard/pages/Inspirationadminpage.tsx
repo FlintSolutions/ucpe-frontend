@@ -26,6 +26,16 @@ function withBase(src?: string): string {
   return `${API_URL}${src}`;
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+  return isMobile;
+}
+
 // ─── Toast ────────────────────────────────────────────────────────────────────
 function Toast({ message, type, onDone }: {
   message: string; type: "success" | "error"; onDone: () => void;
@@ -54,11 +64,12 @@ function Toast({ message, type, onDone }: {
 }
 
 // ─── Image Card ───────────────────────────────────────────────────────────────
-function ImageCard({ item, t, onDelete, deleting }: {
+function ImageCard({ item, t, onDelete, deleting, isMobile }: {
   item: InspirationItem;
   t: ReturnType<typeof useTheme>["t"];
   onDelete: (id: number) => void;
   deleting: boolean;
+  isMobile: boolean;
 }) {
   const [hovered, setHovered] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -110,8 +121,9 @@ function ImageCard({ item, t, onDelete, deleting }: {
               border: "none", borderRadius: "4px",
               color: "#fff", cursor: "pointer",
               display: "flex", alignItems: "center", justifyContent: "center",
-              opacity: hovered ? 1 : 0,
-              transform: hovered ? "scale(1)" : "scale(0.8)",
+              // On mobile always visible; on desktop only on hover
+              opacity: isMobile ? 1 : (hovered ? 1 : 0),
+              transform: isMobile ? "scale(1)" : (hovered ? "scale(1)" : "scale(0.8)"),
               transition: "opacity 0.15s ease, transform 0.15s ease",
             }}
           >
@@ -168,10 +180,11 @@ function ImageCard({ item, t, onDelete, deleting }: {
 }
 
 // ─── Upload Modal ─────────────────────────────────────────────────────────────
-function UploadModal({ t, onUploaded, onClose }: {
+function UploadModal({ t, onUploaded, onClose, isMobile }: {
   t: ReturnType<typeof useTheme>["t"];
   onUploaded: (items: InspirationItem[]) => void;
   onClose: () => void;
+  isMobile: boolean;
 }) {
   const fileRef    = useRef<HTMLInputElement>(null);
   const [dragOver,    setDragOver]    = useState(false);
@@ -226,6 +239,7 @@ function UploadModal({ t, onUploaded, onClose }: {
       <style>{`
         @keyframes backdropIn { from{opacity:0} to{opacity:1} }
         @keyframes modalIn    { from{opacity:0;transform:translateY(12px) scale(0.98)} to{opacity:1;transform:translateY(0) scale(1)} }
+        @keyframes modalInMobile { from{opacity:0;transform:translateY(100%)} to{opacity:1;transform:translateY(0)} }
       `}</style>
 
       {/* Backdrop */}
@@ -240,29 +254,57 @@ function UploadModal({ t, onUploaded, onClose }: {
 
       {/* Modal card */}
       <div style={{
-        position: "fixed", inset: 0, zIndex: 1001,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        padding: "24px",
+        position: "fixed",
+        // Mobile: sheet from bottom; Desktop: centered
+        ...(isMobile ? {
+          bottom: 0, left: 0, right: 0,
+          top: "auto",
+          zIndex: 1001,
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "stretch",
+          padding: 0,
+        } : {
+          inset: 0,
+          zIndex: 1001,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "24px",
+        }),
         pointerEvents: "none",
       }}>
         <div
           onClick={e => e.stopPropagation()}
           style={{
             pointerEvents: "auto",
-            width: "100%", maxWidth: "520px",
+            width: "100%",
+            maxWidth: isMobile ? "none" : "520px",
             background: t.surface,
-            border: `1px solid ${t.line}`,
-            borderRadius: "4px",
+            border: isMobile ? `1px solid ${t.line}` : `1px solid ${t.line}`,
+            borderRadius: isMobile ? "12px 12px 0 0" : "4px",
             overflow: "hidden",
             boxShadow: "0 32px 80px rgba(0,0,0,0.35)",
-            animation: "modalIn 0.22s cubic-bezier(0.22,1,0.36,1)",
+            animation: isMobile ? "modalInMobile 0.28s cubic-bezier(0.22,1,0.36,1)" : "modalIn 0.22s cubic-bezier(0.22,1,0.36,1)",
+            // Mobile: allow scroll within sheet
+            maxHeight: isMobile ? "92dvh" : "none",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
+          {/* Mobile drag handle */}
+          {isMobile && (
+            <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 4px" }}>
+              <div style={{ width: "36px", height: "4px", borderRadius: "2px", background: t.line }} />
+            </div>
+          )}
+
           {/* Modal header */}
           <div style={{
             padding: "14px 20px",
             borderBottom: `1px solid ${t.line}`,
             display: "flex", alignItems: "center", justifyContent: "space-between",
+            flexShrink: 0,
           }}>
             <span style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: t.muted }}>
               Nouvelle publication
@@ -278,162 +320,168 @@ function UploadModal({ t, onUploaded, onClose }: {
             ><X size={12} /></button>
           </div>
 
-          {/* Image drop zone */}
-          <div
-            onClick={() => !uploading && !preview && fileRef.current?.click()}
-            onDrop={e => { e.preventDefault(); setDragOver(false); setFile(e.dataTransfer.files?.[0] ?? null); }}
-            onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            style={{
-              position: "relative",
-              height: preview ? "220px" : "180px",
-              cursor: preview ? "default" : (uploading ? "not-allowed" : "pointer"),
-              background: dragOver ? `${t.text}08` : t.bg2,
-              borderBottom: `1px solid ${t.line}`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "background 0.15s, height 0.2s ease",
-              overflow: "hidden",
-            }}
-          >
-            <input
-              ref={fileRef} type="file" accept="image/*"
-              style={{ display: "none" }}
-              onChange={e => { setFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
-            />
-
-            {preview ? (
-              <>
-                <img
-                  src={preview.url} alt=""
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                />
-                <div style={{
-                  position: "absolute", inset: 0,
-                  background: "linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 50%)",
-                  pointerEvents: "none",
-                }} />
-                <div style={{
-                  position: "absolute", bottom: "10px", left: "14px",
-                  fontSize: "10px", fontWeight: 700, color: "rgba(255,255,255,0.65)",
-                  letterSpacing: "0.05em",
-                }}>
-                  {preview.file.name}
-                </div>
-                {/* Replace / Remove buttons */}
-                <div style={{
-                  position: "absolute", top: "10px", right: "10px",
-                  display: "flex", gap: "6px",
-                }}>
-                  <button
-                    onClick={e => { e.stopPropagation(); fileRef.current?.click(); }}
-                    style={{
-                      padding: "4px 10px", borderRadius: "4px",
-                      background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)",
-                      border: "1px solid rgba(255,255,255,0.15)",
-                      color: "#fff", fontSize: "9px", fontWeight: 800,
-                      letterSpacing: "0.08em", textTransform: "uppercase",
-                      cursor: "pointer", fontFamily: "inherit",
-                    }}
-                  >Remplacer</button>
-                  <button
-                    onClick={e => { e.stopPropagation(); clearPreview(); }}
-                    style={{
-                      width: "26px", height: "26px", borderRadius: "4px",
-                      background: "rgba(220,38,38,0.85)", backdropFilter: "blur(8px)",
-                      border: "none", color: "#fff", cursor: "pointer",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                    }}
-                  ><X size={11} /></button>
-                </div>
-              </>
-            ) : (
-              <div style={{ textAlign: "center", pointerEvents: "none", userSelect: "none" }}>
-                <div style={{
-                  width: "72px", height: "72px",
-                  border: `2px dashed ${dragOver ? t.text : t.line}`,
-                  borderRadius: "4px",
-                  margin: "0 auto 14px",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  transition: "border-color 0.15s",
-                }}>
-                  <Upload size={24} color={dragOver ? t.text : t.muted} strokeWidth={1.3} />
-                </div>
-                <p style={{ margin: "0 0 4px", fontSize: "13px", fontWeight: 700, color: t.text }}>
-                  Déposez une image ici
-                </p>
-                <p style={{ margin: 0, fontSize: "11px", color: t.muted }}>
-                  ou cliquez pour parcourir · JPG PNG WEBP GIF
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Meta fields */}
-          <div style={{ padding: "20px 20px 16px", display: "flex", flexDirection: "column", gap: "18px" }}>
-
-            {/* TITLE */}
-            <div>
-              <label style={mkLabel(t)}>Titre</label>
+          {/* Scrollable content area on mobile */}
+          <div style={{ overflow: isMobile ? "auto" : "visible", flex: 1 }}>
+            {/* Image drop zone */}
+            <div
+              onClick={() => !uploading && !preview && fileRef.current?.click()}
+              onDrop={e => { e.preventDefault(); setDragOver(false); setFile(e.dataTransfer.files?.[0] ?? null); }}
+              onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              style={{
+                position: "relative",
+                height: preview ? "220px" : "180px",
+                cursor: preview ? "default" : (uploading ? "not-allowed" : "pointer"),
+                background: dragOver ? `${t.text}08` : t.bg2,
+                borderBottom: `1px solid ${t.line}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                transition: "background 0.15s, height 0.2s ease",
+                overflow: "hidden",
+              }}
+            >
               <input
-                type="text"
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                placeholder="Soirée d'entreprise au Palais Royal…"
-                style={mkField(t)}
+                ref={fileRef} type="file" accept="image/*"
+                style={{ display: "none" }}
+                onChange={e => { setFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
               />
+
+              {preview ? (
+                <>
+                  <img
+                    src={preview.url} alt=""
+                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  />
+                  <div style={{
+                    position: "absolute", inset: 0,
+                    background: "linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 50%)",
+                    pointerEvents: "none",
+                  }} />
+                  <div style={{
+                    position: "absolute", bottom: "10px", left: "14px",
+                    fontSize: "10px", fontWeight: 700, color: "rgba(255,255,255,0.65)",
+                    letterSpacing: "0.05em",
+                  }}>
+                    {preview.file.name}
+                  </div>
+                  {/* Replace / Remove buttons */}
+                  <div style={{
+                    position: "absolute", top: "10px", right: "10px",
+                    display: "flex", gap: "6px",
+                  }}>
+                    <button
+                      onClick={e => { e.stopPropagation(); fileRef.current?.click(); }}
+                      style={{
+                        padding: "4px 10px", borderRadius: "4px",
+                        background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)",
+                        border: "1px solid rgba(255,255,255,0.15)",
+                        color: "#fff", fontSize: "9px", fontWeight: 800,
+                        letterSpacing: "0.08em", textTransform: "uppercase",
+                        cursor: "pointer", fontFamily: "inherit",
+                      }}
+                    >Remplacer</button>
+                    <button
+                      onClick={e => { e.stopPropagation(); clearPreview(); }}
+                      style={{
+                        width: "26px", height: "26px", borderRadius: "4px",
+                        background: "rgba(220,38,38,0.85)", backdropFilter: "blur(8px)",
+                        border: "none", color: "#fff", cursor: "pointer",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}
+                    ><X size={11} /></button>
+                  </div>
+                </>
+              ) : (
+                <div style={{ textAlign: "center", pointerEvents: "none", userSelect: "none" }}>
+                  <div style={{
+                    width: "72px", height: "72px",
+                    border: `2px dashed ${dragOver ? t.text : t.line}`,
+                    borderRadius: "4px",
+                    margin: "0 auto 14px",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    transition: "border-color 0.15s",
+                  }}>
+                    <Upload size={24} color={dragOver ? t.text : t.muted} strokeWidth={1.3} />
+                  </div>
+                  <p style={{ margin: "0 0 4px", fontSize: "13px", fontWeight: 700, color: t.text }}>
+                    {isMobile ? "Appuyez pour choisir" : "Déposez une image ici"}
+                  </p>
+                  <p style={{ margin: 0, fontSize: "11px", color: t.muted }}>
+                    {isMobile ? "JPG PNG WEBP GIF" : "ou cliquez pour parcourir · JPG PNG WEBP GIF"}
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* DESCRIPTION */}
-            <div>
-              <label style={mkLabel(t)}>Description</label>
-              <textarea
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-                placeholder="Une ambiance élégante et lumineuse…"
-                rows={2}
-                style={{ ...mkField(t), resize: "none", lineHeight: 1.55 }}
-              />
-            </div>
+            {/* Meta fields */}
+            <div style={{ padding: "20px 20px 16px", display: "flex", flexDirection: "column", gap: "18px" }}>
 
-            {/* TAG */}
-            <div>
-              <label style={mkLabel(t)}>Tag</label>
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <span style={{ fontSize: "14px", color: t.muted, fontWeight: 700, marginRight: "4px", lineHeight: 1 }}>#</span>
+              {/* TITLE */}
+              <div>
+                <label style={mkLabel(t)}>Titre</label>
                 <input
                   type="text"
-                  value={tag}
-                  onChange={e => setTag(e.target.value)}
-                  placeholder="Décoration"
-                  style={{ ...mkField(t), flex: 1 }}
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  placeholder="Soirée d'entreprise au Palais Royal…"
+                  style={mkField(t)}
                 />
               </div>
-              <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", marginTop: "8px" }}>
-                {SUGGESTED_TAGS.map(s => (
-                  <button
-                    key={s}
-                    onClick={() => setTag(s === tag ? "" : s)}
-                    style={{
-                      padding: "3px 8px", borderRadius: "4px",
-                      border: `1px solid ${tag === s ? t.text : t.line}`,
-                      background: tag === s ? t.text : "transparent",
-                      color: tag === s ? t.surface : t.muted,
-                      fontSize: "9px", fontWeight: 800,
-                      letterSpacing: "0.08em", textTransform: "uppercase",
-                      cursor: "pointer", transition: "all 0.12s",
-                      fontFamily: "inherit",
-                    }}
-                  >{s}</button>
-                ))}
+
+              {/* DESCRIPTION */}
+              <div>
+                <label style={mkLabel(t)}>Description</label>
+                <textarea
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  placeholder="Une ambiance élégante et lumineuse…"
+                  rows={2}
+                  style={{ ...mkField(t), resize: "none", lineHeight: 1.55 }}
+                />
+              </div>
+
+              {/* TAG */}
+              <div>
+                <label style={mkLabel(t)}>Tag</label>
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <span style={{ fontSize: "14px", color: t.muted, fontWeight: 700, marginRight: "4px", lineHeight: 1 }}>#</span>
+                  <input
+                    type="text"
+                    value={tag}
+                    onChange={e => setTag(e.target.value)}
+                    placeholder="Décoration"
+                    style={{ ...mkField(t), flex: 1 }}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", marginTop: "8px" }}>
+                  {SUGGESTED_TAGS.map(s => (
+                    <button
+                      key={s}
+                      onClick={() => setTag(s === tag ? "" : s)}
+                      style={{
+                        padding: "3px 8px", borderRadius: "4px",
+                        border: `1px solid ${tag === s ? t.text : t.line}`,
+                        background: tag === s ? t.text : "transparent",
+                        color: tag === s ? t.surface : t.muted,
+                        fontSize: "9px", fontWeight: 800,
+                        letterSpacing: "0.08em", textTransform: "uppercase",
+                        cursor: "pointer", transition: "all 0.12s",
+                        fontFamily: "inherit",
+                        // Bigger tap target on mobile
+                        minHeight: isMobile ? "32px" : "auto",
+                      }}
+                    >{s}</button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
 
           {/* Action bar */}
           <div style={{
-            padding: "12px 20px",
+            padding: isMobile ? "12px 20px 24px" : "12px 20px",
             borderTop: `1px solid ${t.line}`,
             display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end",
+            flexShrink: 0,
           }}>
             {uploadErr && (
               <span style={{ flex: 1, fontSize: "11px", color: "#ef4444" }}>{uploadErr}</span>
@@ -441,7 +489,7 @@ function UploadModal({ t, onUploaded, onClose }: {
             <button
               onClick={onClose} disabled={uploading}
               style={{
-                height: "32px", padding: "0 14px", borderRadius: "4px",
+                height: isMobile ? "40px" : "32px", padding: "0 14px", borderRadius: "4px",
                 border: `1px solid ${t.line}`, background: "transparent",
                 color: t.muted, fontSize: "10px", fontWeight: 800,
                 letterSpacing: "0.08em", textTransform: "uppercase",
@@ -451,13 +499,15 @@ function UploadModal({ t, onUploaded, onClose }: {
             <button
               onClick={handleUpload} disabled={uploading || !preview}
               style={{
-                height: "32px", padding: "0 16px", borderRadius: "4px",
+                height: isMobile ? "40px" : "32px",
+                flex: isMobile ? 1 : "none",
+                padding: "0 16px", borderRadius: "4px",
                 border: "none", background: t.text, color: t.surface,
                 fontSize: "10px", fontWeight: 800,
                 letterSpacing: "0.08em", textTransform: "uppercase",
                 cursor: (uploading || !preview) ? "not-allowed" : "pointer",
                 opacity: (uploading || !preview) ? 0.45 : 1,
-                display: "flex", alignItems: "center", gap: "7px",
+                display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
                 fontFamily: "inherit",
                 transition: "opacity 0.15s",
               }}
@@ -503,6 +553,7 @@ function mkField(t: ReturnType<typeof useTheme>["t"]): React.CSSProperties {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function InspirationAdminPage() {
   const { t } = useTheme();
+  const isMobile = useIsMobile();
   const [items,      setItems]      = useState<InspirationItem[]>([]);
   const [loading,    setLoading]    = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -537,7 +588,7 @@ export default function InspirationAdminPage() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? "20px" : "28px" }}>
       <style>{`
         @keyframes spin    { to { transform: rotate(360deg); } }
         @keyframes fadeUp  { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
@@ -546,14 +597,20 @@ export default function InspirationAdminPage() {
 
       {/* Page header */}
       <div style={{
-        display: "flex", alignItems: "flex-end", justifyContent: "space-between",
-        paddingBottom: "20px", borderBottom: `1px solid ${t.line}`,
+        display: "flex",
+        alignItems: isMobile ? "center" : "flex-end",
+        justifyContent: "space-between",
+        paddingBottom: "20px",
+        borderBottom: `1px solid ${t.line}`,
+        // On mobile, wrap if needed
+        flexWrap: isMobile ? "wrap" : "nowrap",
+        gap: isMobile ? "12px" : "0",
       }}>
         <div>
           <p style={{ margin: "0 0 2px", fontSize: "10px", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: t.muted }}>
             Gestion
           </p>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>
+          <h1 style={{ margin: 0, fontSize: isMobile ? "22px" : "26px", fontWeight: 800, color: t.text, letterSpacing: "-0.04em", lineHeight: 1 }}>
             Inspiration
           </h1>
         </div>
@@ -571,7 +628,8 @@ export default function InspirationAdminPage() {
           <button
             onClick={() => setModalOpen(true)}
             style={{
-              height: "34px", padding: "0 16px",
+              height: isMobile ? "38px" : "34px",
+              padding: "0 16px",
               borderRadius: "4px",
               border: "none",
               background: t.text,
@@ -600,10 +658,17 @@ export default function InspirationAdminPage() {
             </span>
             <div style={{ flex: 1, height: "1px", background: t.line }} />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "10px" }}>
+          <div style={{
+            display: "grid",
+            // Mobile: 2 cols; Desktop: auto-fill
+            gridTemplateColumns: isMobile
+              ? "repeat(2, 1fr)"
+              : "repeat(auto-fill, minmax(180px, 1fr))",
+            gap: isMobile ? "8px" : "10px",
+          }}>
             {items.map((item, i) => (
               <div key={item.id} style={{ animation: "fadeUp 0.3s ease both", animationDelay: `${i * 0.04}s` }}>
-                <ImageCard item={item} t={t} onDelete={handleDelete} deleting={deletingId === item.id} />
+                <ImageCard item={item} t={t} onDelete={handleDelete} deleting={deletingId === item.id} isMobile={isMobile} />
               </div>
             ))}
           </div>
@@ -611,7 +676,11 @@ export default function InspirationAdminPage() {
       )}
 
       {loading && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "10px" }}>
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(auto-fill, minmax(180px, 1fr))",
+          gap: isMobile ? "8px" : "10px",
+        }}>
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} style={{ borderRadius: "4px", background: t.bg2, height: "200px", animation: "pulse 1.4s ease-in-out infinite", animationDelay: `${i * 0.08}s` }} />
           ))}
@@ -632,6 +701,7 @@ export default function InspirationAdminPage() {
           t={t}
           onUploaded={handleUploaded}
           onClose={() => setModalOpen(false)}
+          isMobile={isMobile}
         />
       )}
 

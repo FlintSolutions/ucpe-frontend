@@ -35,6 +35,16 @@ const DEPTH_CONFIG = [
   { label: "Niveau 3",       icon: <FolderOpen size={13} />, indent: 40 },
 ];
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+  return isMobile;
+}
+
 function DepthBadge({ depth, t }: { depth: number; t: ReturnType<typeof useTheme>["t"] }) {
   const cfg = DEPTH_CONFIG[depth] ?? DEPTH_CONFIG[2];
   const colors = [
@@ -261,18 +271,19 @@ function ConfirmRow({ name, onConfirm, onCancel, busy, t }: {
     <div style={{
       display: "flex", alignItems: "center", justifyContent: "space-between",
       padding: "0 20px", height: "52px", background: "rgba(220,38,38,0.08)", borderLeft: "3px solid #dc2626",
+      gap: "10px",
     }}>
-      <span style={{ fontSize: "12px", color: "#ef4444", fontWeight: 500 }}>
-        Supprimer « {name} » ? Cette action est irréversible.
+      <span style={{ fontSize: "12px", color: "#ef4444", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+        Supprimer « {name} » ?
       </span>
       <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
-        <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /> Annuler</button>
+        <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /></button>
         <button onClick={onConfirm} disabled={busy} style={{
           display: "flex", alignItems: "center", gap: "5px", height: "28px", padding: "0 12px", borderRadius: "4px",
           border: "1px solid #fecaca", background: "#dc2626", color: "#fff",
           fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1,
         }}>
-          <Trash2 size={12} /> Supprimer
+          <Trash2 size={12} />
         </button>
       </div>
     </div>
@@ -313,15 +324,15 @@ function defaultState(): RowState { return { expanded: false, busy: false, mode:
 
 // Column layout constants
 const ROOT_GRID   = "5% 25% 40% 15% 15%";
-const CHILD_GRID  = "1fr 15% 15%"; // child rows: no image/description columns
 
 // ─── Tree row ─────────────────────────────────────────────────────────────────
-function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onImageChange, onDescriptionSaved, t }: {
+function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onImageChange, onDescriptionSaved, t, isMobile }: {
   node: CategoryNode; state: RowState;
   onToggle: () => void; onEdit: () => void; onDelete: () => void; onAddChild: () => void;
   onImageChange: (id: number, url: string | null) => void;
   onDescriptionSaved: (id: number, description: string | null) => void;
   t: ReturnType<typeof useTheme>["t"];
+  isMobile: boolean;
 }) {
   const INDENT      = [0, 48, 76];
   const indent      = INDENT[node.depth] ?? 76;
@@ -329,13 +340,79 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
   const canAddChild = node.depth < 2;
   const isRoot      = node.depth === 0;
 
+  if (isMobile) {
+    // Mobile: compact stacked row
+    return (
+      <div style={{
+        display: "flex", alignItems: "flex-start", gap: "10px",
+        padding: `12px 14px 12px ${14 + node.depth * 16}px`,
+        opacity: state.busy ? 0.4 : 1,
+        transition: "background 0.1s",
+      }}
+        onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg}
+        onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}
+      >
+        {/* Expand toggle */}
+        {hasChildren ? (
+          <button onClick={onToggle} style={{
+            width: "20px", height: "20px", flexShrink: 0, marginTop: "2px",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            background: "none", border: "none", color: t.muted, cursor: "pointer", borderRadius: "4px",
+          }}>
+            {state.expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+          </button>
+        ) : <span style={{ width: "20px", flexShrink: 0 }} />}
+
+        {/* Image — root only on mobile */}
+        {isRoot && (
+          <div style={{ paddingTop: "1px", flexShrink: 0 }}>
+            <CategoryImageCell node={node} t={t} onImageChange={onImageChange} size={36} />
+          </div>
+        )}
+
+        {/* Content */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            <span style={{ fontSize: "13px", fontWeight: isRoot ? 600 : 400, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {node.name}
+            </span>
+            <DepthBadge depth={node.depth} t={t} />
+          </div>
+
+          {/* Description — root only on mobile, collapsed */}
+          {isRoot && node.description && (
+            <p style={{ margin: "4px 0 0", fontSize: "11px", color: t.muted, lineHeight: 1.45,
+              display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+              {node.description}
+            </p>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
+          {canAddChild && (
+            <ActionBtn title="Ajouter enfant" onClick={onAddChild} disabled={state.busy} t={t} variant="neutral">
+              <Plus size={12} />
+            </ActionBtn>
+          )}
+          <ActionBtn title="Renommer" onClick={onEdit} disabled={state.busy} t={t} variant="neutral">
+            <Pencil size={12} />
+          </ActionBtn>
+          <ActionBtn title="Supprimer" onClick={onDelete} disabled={state.busy} t={t} variant="danger">
+            <Trash2 size={12} />
+          </ActionBtn>
+        </div>
+      </div>
+    );
+  }
+
+  // Desktop: original grid layout
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: isRoot ? ROOT_GRID : CHILD_GRID,
+        gridTemplateColumns: isRoot ? ROOT_GRID : "1fr 15% 15%",
         padding: `0 20px 0 ${isRoot ? 20 : 20 + indent}px`,
-        // root rows: auto height so description can breathe; child rows: fixed 52px
         minHeight: isRoot ? "72px" : "52px",
         alignItems: isRoot ? "flex-start" : "center",
         paddingTop:    isRoot ? "14px" : "0",
@@ -345,14 +422,12 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
       onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg}
       onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}
     >
-      {/* Image cell — root only */}
       {isRoot && (
         <div style={{ paddingTop: "2px" }}>
           <CategoryImageCell node={node} t={t} onImageChange={onImageChange} size={44} />
         </div>
       )}
 
-      {/* Name + expand toggle */}
       <div style={{
         display: "flex", alignItems: "center", gap: "6px", minWidth: 0,
         paddingLeft: isRoot ? "8px" : `${indent}px`,
@@ -372,19 +447,16 @@ function CategoryRow({ node, state, onToggle, onEdit, onDelete, onAddChild, onIm
         </span>
       </div>
 
-      {/* Description cell — root only */}
       {isRoot && (
         <div style={{ paddingRight: "12px" }}>
           <DescriptionCell node={node} t={t} onSaved={onDescriptionSaved} />
         </div>
       )}
 
-      {/* Badge */}
       <div style={{ display: "flex", alignItems: "center", paddingTop: isRoot ? "2px" : "0" }}>
         <DepthBadge depth={node.depth} t={t} />
       </div>
 
-      {/* Actions */}
       <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end", alignItems: "center", paddingTop: isRoot ? "2px" : "0" }}>
         {canAddChild && (
           <ActionBtn title="Ajouter enfant" onClick={onAddChild} disabled={state.busy} t={t} variant="neutral">
@@ -414,9 +486,9 @@ function AddRootForm({ onSave, onCancel, busy, t }: {
         onKeyDown={e => { if (e.key === "Enter" && val.trim()) onSave(val.trim()); if (e.key === "Escape") onCancel(); }}
         style={{ flex: 1, height: "34px", padding: "0 10px", fontSize: "13px", color: t.text, background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", outline: "none" }}
       />
-      <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /> Annuler</button>
+      <button onClick={onCancel} disabled={busy} style={cancelBtnStyle(t)}><X size={12} /></button>
       <button onClick={() => val.trim() && onSave(val.trim())} disabled={busy || !val.trim()} style={confirmBtnStyle(busy || !val.trim(), t)}>
-        <Check size={12} /> Créer
+        <Check size={12} />
       </button>
     </div>
   );
@@ -425,6 +497,7 @@ function AddRootForm({ onSave, onCancel, busy, t }: {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function CategoriesPage() {
   const { t } = useTheme();
+  const isMobile = useIsMobile();
 
   const [tree,        setTree]        = useState<CategoryNode[]>([]);
   const [flat,        setFlat]        = useState<Category[]>([]);
@@ -518,28 +591,39 @@ export default function CategoriesPage() {
         </div>
         <button
           onClick={() => setShowAddRoot(v => !v)}
-          style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "13px", fontWeight: 500, cursor: "pointer", flexShrink: 0 }}
+          style={{ display: "flex", alignItems: "center", gap: "6px", height: isMobile ? "38px" : "34px", padding: "0 14px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.text, color: t.surface, fontSize: "13px", fontWeight: 500, cursor: "pointer", flexShrink: 0 }}
           onMouseEnter={e => (e.currentTarget as HTMLElement).style.opacity = "0.85"}
           onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity = "1"}
         >
-          <Plus size={14} /> Nouvelle catégorie
+          <Plus size={14} /> {isMobile ? "Nouveau" : "Nouvelle catégorie"}
         </button>
       </div>
 
       <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
 
-        {/* Column headers — match ROOT_GRID */}
-        <div style={{
-          display: "grid", gridTemplateColumns: ROOT_GRID,
-          padding: "0 20px", height: "36px", alignItems: "center",
-          borderBottom: `1px solid ${t.line}`, background: t.bg,
-        }}>
-          {["Image", "Nom", "Description", "Niveau", ""].map((h, i) => (
-            <span key={i} style={{ fontSize: "10px", fontWeight: 600, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.7, paddingLeft: i === 1 ? "8px" : "0" }}>
-              {h}
+        {/* Column headers — desktop only */}
+        {!isMobile && (
+          <div style={{
+            display: "grid", gridTemplateColumns: ROOT_GRID,
+            padding: "0 20px", height: "36px", alignItems: "center",
+            borderBottom: `1px solid ${t.line}`, background: t.bg,
+          }}>
+            {["Image", "Nom", "Description", "Niveau", ""].map((h, i) => (
+              <span key={i} style={{ fontSize: "10px", fontWeight: 600, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.7, paddingLeft: i === 1 ? "8px" : "0" }}>
+                {h}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Mobile mini-header */}
+        {isMobile && (
+          <div style={{ padding: "0 14px", height: "32px", display: "flex", alignItems: "center", borderBottom: `1px solid ${t.line}`, background: t.bg }}>
+            <span style={{ fontSize: "10px", fontWeight: 600, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.7 }}>
+              {loading ? "Chargement…" : `${visibleRows.length} entrée${visibleRows.length !== 1 ? "s" : ""}`}
             </span>
-          ))}
-        </div>
+          </div>
+        )}
 
         {loading ? (
           <div style={{ padding: "60px 20px", textAlign: "center", fontSize: "13px", color: t.muted }}>Chargement…</div>
@@ -577,6 +661,7 @@ export default function CategoriesPage() {
                   onImageChange={handleImageChange}
                   onDescriptionSaved={handleDescriptionSaved}
                   t={t}
+                  isMobile={isMobile}
                 />
                 {s.mode === "add-child" && (
                   <AddChildRow parentId={node.id} depth={node.depth + 1} onSave={handleCreate} onCancel={() => patchState(node.id, { mode: "idle" })} busy={s.busy} t={t} />
