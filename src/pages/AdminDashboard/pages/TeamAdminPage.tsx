@@ -19,7 +19,7 @@ interface Employee {
   createdAt: string;
 }
 
-const PAGE_OPTIONS = SIDENAV.filter(n => n.key !== "team" && n.key !== "users");
+const PAGE_OPTIONS = SIDENAV.filter(n => n.key !== "team" && n.key !== "emails");
 
 function PermissionBadge({ pageKey }: { pageKey: string }) {
   const { t } = useTheme();
