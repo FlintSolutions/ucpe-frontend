@@ -43,7 +43,6 @@ import DevisNotifEmailsPage from "./pages/AdminDashboard/pages/NotificationEmail
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
 
-// Loading overlay component with fadeout animation
 function LoadingOverlay({ isLoading, onFadeOutComplete }: { isLoading: boolean; onFadeOutComplete?: () => void }) {
   const { t } = useTheme();
   const [isVisible, setIsVisible] = useState(false);
@@ -52,7 +51,6 @@ function LoadingOverlay({ isLoading, onFadeOutComplete }: { isLoading: boolean; 
 
   useEffect(() => {
     if (isLoading) {
-      // Show immediately without fade in
       setIsVisible(true);
       setShouldRender(true);
       if (fadeOutRef.current) {
@@ -60,9 +58,7 @@ function LoadingOverlay({ isLoading, onFadeOutComplete }: { isLoading: boolean; 
         fadeOutRef.current = null;
       }
     } else {
-      // Start fade out
       setIsVisible(false);
-      // Remove from DOM after fadeout animation completes (300ms)
       const timeout = setTimeout(() => {
         setShouldRender(false);
         onFadeOutComplete?.();
@@ -140,7 +136,6 @@ function ZoomLayout({ children, showLoading = true }: { children: React.ReactNod
   }, []);
 
   useEffect(() => {
-    // Show loading when route changes
     if (showLoading) {
       setIsLoading(true);
       const timer = setTimeout(() => {
@@ -184,7 +179,6 @@ function ZoomLayout({ children, showLoading = true }: { children: React.ReactNod
   );
 }
 
-// Wrapper that applies ZoomLayout only to Navbar and Footer, not to content
 function ZoomNavFooterWrapper({ children, showLoading = true }: { children: React.ReactNode; showLoading?: boolean }) {
   const { t } = useTheme();
   const location = useLocation();
@@ -214,7 +208,7 @@ function ZoomNavFooterWrapper({ children, showLoading = true }: { children: Reac
         </ZoomLayout>
         <main style={{
           flex: 1,
-          paddingTop: "56px", // Navbar height
+          paddingTop: "56px", 
         }}>
           {children}
         </main>
@@ -226,7 +220,6 @@ function ZoomNavFooterWrapper({ children, showLoading = true }: { children: Reac
   );
 }
 
-// Page wrapper with fixed navbar and footer (full ZoomLayout)
 function PageWrapper({ children }: { children: React.ReactNode }) {
   const { t } = useTheme();
 
@@ -240,7 +233,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
       <Navbar />
       <main style={{
         flex: 1,
-        paddingTop: "56px", // Navbar height
+        paddingTop: "56px", 
       }}>
         {children}
       </main>
@@ -324,7 +317,6 @@ function AppInner() {
 
         {isAdminOrEmployee ? (
           <>
-            {/* Admin routes WITHOUT ZoomLayout */}
             <Route path="/" element={<AdminLayout />}>
               <Route index element={
                 user?.role === "employee"
@@ -445,7 +437,6 @@ function AppInner() {
               </ZoomLayout>
             } />
 
-            {/* Pages with ZoomLayout ONLY on Navbar and Footer (content without scaling) */}
             <Route path="/products" element={
               <ZoomNavFooterWrapper showLoading={true}>
                 <CataloguePage />
