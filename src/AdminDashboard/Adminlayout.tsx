@@ -3,8 +3,8 @@ import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
-import logoDark from "../../assets/logodark.webp";
-import logoLight from "../../assets/logolight.webp";
+import logoDark from "../assets/logodark.webp";
+import logoLight from "../assets/logolight.webp";
 import {
   LayoutDashboard, Users, Package, FileText, Tag, Sun, Moon, LogOut,
   ChevronLeft, ChevronRight, Layers2, Mail, ImageIcon, Newspaper,
