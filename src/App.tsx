@@ -10,35 +10,35 @@ import Section2 from "./home/section2";
 import Section3 from "./home/section3";
 import Section4 from "./home/section4";
 import Footer from "./home/Footer";
-import LoginPage from "./pages/LoginPage";
-import ProfilePage from "./pages/dashboard/ProfilePage";
-import FavorisPage from "./pages/dashboard/FavorisPage";
+import LoginPage from "./LoginPage";
+import ProfilePage from "./dashboard/ProfilePage";
+import FavorisPage from "./dashboard/FavorisPage";
 import Section5 from "./home/section5";
 import Section6 from "./home/section6";
-import AdminLayout from "./pages/AdminDashboard/Adminlayout";
-import OverviewPage from "./pages/AdminDashboard/pages/OverviewPage";
-import UsersPage from "./pages/AdminDashboard/pages/UsersPage";
-import CategoriesPage from "./pages/AdminDashboard/pages/Categoriespage";
-import ProductsPage from "./pages/AdminDashboard/pages/Productspage";
-import VariantsPage from "./pages/AdminDashboard/pages/Variantspage";
-import CataloguePage from "./pages/Products/ProductsPage";
-import ProductDetailPage from "./pages/Products/Productdetailpage";
-import CartPage from "./pages/Cart/CartPage";
-import DevisPage from "./pages/dashboard/Devispage";
-import DevisAdminPage from "./pages/AdminDashboard/pages/DevisAdminpage";
+import AdminLayout from "./AdminDashboard/Adminlayout";
+import OverviewPage from "./AdminDashboard/pages/OverviewPage";
+import UsersPage from "./AdminDashboard/pages/UsersPage";
+import CategoriesPage from "./AdminDashboard/pages/Categoriespage";
+import ProductsPage from "./AdminDashboard/pages/Productspage";
+import VariantsPage from "./AdminDashboard/pages/Variantspage";
+import CataloguePage from "./Products/ProductsPage";
+import ProductDetailPage from "./Products/Productdetailpage";
+import CartPage from "./Cart/CartPage";
+import DevisPage from "./dashboard/Devispage";
+import DevisAdminPage from "./AdminDashboard/pages/DevisAdminpage";
 import ScrollToTop from "./ScrollToTop";
-import InspirationPage from "./pages/inspiration/inspirationpage";
-import InspirationAdminPage from "./pages/AdminDashboard/pages/Inspirationadminpage";
+import InspirationPage from "./inspiration/inspirationpage";
+import InspirationAdminPage from "./AdminDashboard/pages/Inspirationadminpage";
 import ContactPage from "./contact/ContactPage";
-import ContactAdminPage from "./pages/AdminDashboard/pages/ContactAdminPage";
+import ContactAdminPage from "./AdminDashboard/pages/ContactAdminPage";
 import MentionsLegalesPage from "./fotterpages/MentionsLegalesPage";
-import BlogAdminPage from "./pages/AdminDashboard/pages/BlogAdminPage";
+import BlogAdminPage from "./AdminDashboard/pages/BlogAdminPage";
 import BlogPage from "./blog/BlogPage";
 import BlogPostPage from "./blog/BlogPostPage";
-import CodePromoAdminPage from "./pages/AdminDashboard/pages/CodePromoAdminPage";
-import TeamPage from "./pages/AdminDashboard/pages/TeamAdminPage";
-import { type NavKey } from "./pages/AdminDashboard/Adminlayout";
-import DevisNotifEmailsPage from "./pages/AdminDashboard/pages/NotificationEmailsAdminPage";
+import CodePromoAdminPage from "./AdminDashboard/pages/CodePromoAdminPage";
+import TeamPage from "./AdminDashboard/pages/TeamAdminPage";
+import { type NavKey } from "./AdminDashboard/Adminlayout";
+import DevisNotifEmailsPage from "./AdminDashboard/pages/NotificationEmailsAdminPage";
 
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
@@ -341,7 +341,6 @@ function AppInner() {
           </>
         ) : (
           <>
-            {/* Pages WITH full ZoomLayout (content + navbar + footer) */}
             <Route path="/" element={
               <ZoomLayout showLoading={true}>
                 <PageWrapper>

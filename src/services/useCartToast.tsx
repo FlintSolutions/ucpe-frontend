@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { ShoppingCart } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
-// ─── Toast component ──────────────────────────────────────────────────────────
 export function CartToast({ message, onDone }: { message: string; onDone: () => void }) {
   const { t } = useTheme();
 
@@ -33,7 +32,6 @@ export function CartToast({ message, onDone }: { message: string; onDone: () => 
   );
 }
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
 // eslint-disable-next-line react-refresh/only-export-components
 export function useCartToast() {
   const [toast, setToast] = useState<string | null>(null);

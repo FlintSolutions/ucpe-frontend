@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useTheme } from "../../../context/ThemeContext";
-import { api } from "../../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+import { api } from "../../services/api";
 import {
   Trash2, X, Check, Loader2,
   Images, CheckCircle2, AlertCircle, Upload, Plus,

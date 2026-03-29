@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useTheme } from "../../../context/ThemeContext";
-import { api } from "../../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+import { api } from "../../services/api";
 import {
   Plus, Trash2, Pencil, X, Check, ChevronRight,
   ChevronDown, Tag, Layers, FolderOpen, ImagePlus, Loader2,

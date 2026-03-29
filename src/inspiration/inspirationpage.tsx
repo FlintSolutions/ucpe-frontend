@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useTheme } from "../../context/ThemeContext";
-import { api } from "../../services/api";
+import { useTheme } from "../context/ThemeContext";
+import { api } from "../services/api";
 
 interface InspirationItem {
   id: number;
@@ -12,7 +12,6 @@ interface InspirationItem {
   createdAt: string;
 }
 
-// ── Responsive hooks ───────────────────────────────────────────────────────────
 function useColCount() {
   const [cols, setCols] = useState(3);
   useEffect(() => {
@@ -39,7 +38,6 @@ function useIsMobile() {
   return isMobile;
 }
 
-// ── Masonry layout hook ────────────────────────────────────────────────────────
 function useMasonry(items: InspirationItem[], cols: number) {
   const [columns, setColumns] = useState<InspirationItem[][]>([]);
   useEffect(() => {
@@ -52,7 +50,6 @@ function useMasonry(items: InspirationItem[], cols: number) {
   return columns;
 }
 
-// ── Single card — desktop (overlay style like ProjectCard) ────────────────────
 function InspirationCard({
   item,
   t,
@@ -73,14 +70,12 @@ function InspirationCard({
 
   const hasText = item.title || item.description || item.tag;
 
-  /* ── Mobile card ── */
   if (isMobile) {
     return (
       <div
         onClick={() => onOpen(item)}
         style={{ width: "100%", display: "flex", flexDirection: "column", cursor: "zoom-in", marginBottom: "8px" }}
       >
-        {/* Image */}
         <div style={{ borderRadius: "8px", overflow: "hidden", width: "100%", position: "relative", background: t.bg2 }}>
           {!loaded && <div style={{ paddingBottom: "120%", background: t.bg2 }} />}
           <img
@@ -90,7 +85,6 @@ function InspirationCard({
             style={{ display: loaded ? "block" : "none", width: "100%", height: "auto", borderRadius: "8px", verticalAlign: "bottom" }}
           />
         </div>
-        {/* Text below */}
         {hasText && (
           <div style={{ padding: "6px 2px 4px", display: "flex", flexDirection: "column", gap: "3px" }}>
             {item.tag && (
@@ -119,7 +113,6 @@ function InspirationCard({
     );
   }
 
-  /* ── Desktop card — overlay ── */
   return (
     <div
       onClick={() => onOpen(item)}
@@ -137,7 +130,6 @@ function InspirationCard({
         boxShadow: hovered ? `0 12px 32px ${t.text}18` : `0 2px 8px ${t.text}08`,
       }}
     >
-      {/* Skeleton */}
       {!loaded && (
         <div style={{ width: "100%", paddingBottom: "120%", background: t.bg2, borderRadius: "12px" }} />
       )}
@@ -148,7 +140,6 @@ function InspirationCard({
         style={{ display: loaded ? "block" : "none", width: "100%", height: "auto", verticalAlign: "bottom" }}
       />
 
-      {/* Overlay gradient — always present when text exists */}
       {hasText && (
         <div style={{
           position: "absolute", inset: 0,
@@ -159,7 +150,6 @@ function InspirationCard({
         }} />
       )}
 
-      {/* Text overlay */}
       {hasText && (
         <div style={{
           position: "absolute",
@@ -211,7 +201,6 @@ function InspirationCard({
   );
 }
 
-// ── Lightbox ───────────────────────────────────────────────────────────────────
 function Lightbox({
   item, onClose, onPrev, onNext, hasPrev, hasNext, isMobile,
 }: {
@@ -281,7 +270,6 @@ function Lightbox({
     >
       <style>{`@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }`}</style>
 
-      {/* Card wrapper — constrained size, image + overlay inside */}
       <div
         onClick={e => e.stopPropagation()}
         style={{

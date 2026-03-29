@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useTheme } from "../../../context/ThemeContext";
-import { useAuth } from "../../../context/AuthContext";
-import { api } from "../../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+import { useAuth } from "../../context/AuthContext";
+import { api } from "../../services/api";
 import {
   FileText, Mail, MailOpen, Clock, ArrowUpRight,
   Users, Euro, Package,

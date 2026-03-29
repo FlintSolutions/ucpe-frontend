@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useTheme } from "../../../context/ThemeContext";
-import { api } from "../../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+import { api } from "../../services/api";
 import {
   Mail, MailOpen, Trash2, X, Check, Clock,
   AlertCircle, Loader2, Send, MessageSquare, ChevronLeft,

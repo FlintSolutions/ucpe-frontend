@@ -1,19 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import { api } from "../../services/api";
-import { useAuth } from "../../context/AuthContext";
-import { useCart, type CartItem } from "../../context/CartContext";
-import { useTheme } from "../../context/ThemeContext";
+import { api } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { useCart, type CartItem } from "../context/CartContext";
+import { useTheme } from "../context/ThemeContext";
 import {
     Search, LayoutGrid, List, ChevronRight, ChevronDown,
     Package, SlidersHorizontal, X, Home,
     Check, Heart, ShoppingCart, ArrowUpDown, Filter,
 } from "lucide-react";
-import { CartToast, useCartToast } from "../../services/useCartToast";
+import { CartToast, useCartToast } from "../services/useCartToast";
 
 const BASE_WIDTH = 1440;
 const MOBILE_BREAKPOINT = 768;
-const NAVBAR_H = 56; // px — height of the fixed navbar
+const NAVBAR_H = 56;
 
 function useIsMobile() {
     const [v, setV] = useState(() => window.innerWidth < MOBILE_BREAKPOINT);
@@ -120,7 +120,6 @@ const SORT_OPTIONS = [
 ];
 function scrollToTop() { document.documentElement.scrollTop = 0; document.body.scrollTop = 0; window.scrollTo(0, 0); }
 
-// ─── CatTree ──────────────────────────────────────────────────────────────────
 function CatTree({ nodes, activeSlugs, onSelect }: { nodes: RawCategory[]; activeSlugs: string[]; onSelect: (s: string) => void; }) {
     const { t } = useTheme();
     const [col, setCol] = useState<Record<number, boolean>>({});
@@ -152,7 +151,6 @@ function CatTree({ nodes, activeSlugs, onSelect }: { nodes: RawCategory[]; activ
     return <div>{nodes.map(n => renderNode(n, 0))}</div>;
 }
 
-// ─── PriceSlider ──────────────────────────────────────────────────────────────
 function PriceSlider({ min, max, value, onChange }: { min: number; max: number; value: [number, number]; onChange: (v: [number, number]) => void; }) {
     const { t } = useTheme();
     const trackRef = useRef<HTMLDivElement>(null);
@@ -201,7 +199,6 @@ function PriceSlider({ min, max, value, onChange }: { min: number; max: number; 
     );
 }
 
-// ─── Desktop ProductCard ──────────────────────────────────────────────────────
 function ProductCard({ product, wishedIds, onWishToggle, onAddToCart }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; onAddToCart: (p: Product) => void; }) {
     const { t } = useTheme();
     const img = withBase(product.images[0]);
@@ -253,7 +250,6 @@ function ProductCard({ product, wishedIds, onWishToggle, onAddToCart }: { produc
     );
 }
 
-// ─── Desktop ProductRow ───────────────────────────────────────────────────────
 function ProductRow({ product, wishedIds, onWishToggle, onAddToCart }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; onAddToCart: (p: Product) => void; }) {
     const { t } = useTheme();
     const img = withBase(product.images[0]);
@@ -290,7 +286,6 @@ function ProductRow({ product, wishedIds, onWishToggle, onAddToCart }: { product
     );
 }
 
-// ─── Mobile components (kept, themed) ────────────────────────────────────────
 function MobileProductCard({ product, wishedIds, onWishToggle, onAddToCart }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; onAddToCart: (p: Product) => void; }) {
     const { t } = useTheme();
     const img = withBase(product.images[0]);
@@ -363,7 +358,6 @@ function MobileProductRow({ product, wishedIds, onWishToggle, onAddToCart }: { p
     );
 }
 
-// ─── BottomSheet ──────────────────────────────────────────────────────────────
 function BottomSheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; }) {
     const { t } = useTheme();
     useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [open]);
@@ -462,7 +456,6 @@ function FilterSheet({ open, onClose, catTree, catSlug, onCatSelect, priceRange,
     );
 }
 
-// ─── Breadcrumb ───────────────────────────────────────────────────────────────
 function Breadcrumb({ catSlug, catMap }: { catSlug: string | null; catMap: Map<string, { name: string; ancestors: RawCategory[] }>; }) {
     const { t } = useTheme();
     const crumbs: { label: string; slug: string | null }[] = [{ label: "Accueil", slug: null }];
@@ -483,7 +476,6 @@ function Breadcrumb({ catSlug, catMap }: { catSlug: string | null; catMap: Map<s
     );
 }
 
-// ─── Pagination ───────────────────────────────────────────────────────────────
 function PageBtn({ children, disabled, active = false, onClick }: { children: React.ReactNode; disabled: boolean; active?: boolean; onClick: () => void; }) {
     const { t } = useTheme();
     return (
@@ -502,9 +494,6 @@ function buildPages(cur: number, total: number): (number | "…")[] {
     return out;
 }
 
-// ═════════════════════════════════════════════════════════════════════════════
-// MAIN PAGE
-// ═════════════════════════════════════════════════════════════════════════════
 export default function CataloguePage() {
     const { t } = useTheme();
     const { toast: cartToast, showCartToast, clearToast } = useCartToast();
@@ -615,7 +604,6 @@ export default function CataloguePage() {
     const activeCount = [catSlug, search, (minPrice > 0 || maxPrice < 8000) ? "price" : null].filter(Boolean).length;
     const catName = catSlug && catMap.get(catSlug) ? catMap.get(catSlug)!.name : null;
 
-    // ── MOBILE ────────────────────────────────────────────────────────────────
     if (isMobile) return (
         <>
             <style>{`@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
@@ -688,14 +676,7 @@ export default function CataloguePage() {
         </>
     );
 
-    // ── DESKTOP — new 2-row / 2-col layout ───────────────────────────────────
-    //
-    // Row 1 (fixed height): title + breadcrumb + "Effacer les filtres"
-    // Row 2 (fills remaining viewport): sidebar LEFT fixed | products RIGHT scrollable
-    //
-    // The outer wrapper fills exactly the viewport height below the navbar.
-    // The inner div is zoomed to BASE_WIDTH, so we must account for zoom in heights.
-
+    
     const viewportH = windowH - NAVBAR_H;
 
     return (
@@ -708,7 +689,6 @@ export default function CataloguePage() {
                 background: t.bg,
                 fontFamily: "inherit",
             }}>
-                {/* Zoom wrapper — same pattern as before but fills viewport height */}
                 <div style={{
                     width: zoomIsMobile ? "100%" : `${BASE_WIDTH}px`,
                     height: zoomIsMobile ? "100%" : `${viewportH / zoom}px`,
@@ -717,7 +697,6 @@ export default function CataloguePage() {
                     display: "flex",
                     flexDirection: "column",
                 }}>
-                    {/* ── ROW 1 — header bar ── */}
                     <div style={{
                         width: "72.91%",
                         margin: "0 auto",
@@ -730,7 +709,6 @@ export default function CataloguePage() {
                         gap: "12px",
                         flexWrap: "wrap",
                     }}>
-                        {/* Left: title + breadcrumb stacked */}
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
                             <h1 style={{ margin: 0, fontSize: "22px", fontWeight: 800, color: t.text, letterSpacing: "-0.03em", lineHeight: 1 }}>
                                 {catName ?? "Catalogue"}
@@ -738,7 +716,6 @@ export default function CataloguePage() {
                             <Breadcrumb catSlug={catSlug} catMap={catMap} />
                         </div>
 
-                        {/* Right: count + reset */}
                         <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
                             <span style={{ fontSize: "12px", color: t.muted }}>
                                 {loading ? "Chargement…" : `${total} produit${total !== 1 ? "s" : ""}`}
@@ -754,7 +731,6 @@ export default function CataloguePage() {
                         </div>
                     </div>
 
-                    {/* ── ROW 2 — sidebar + products ── */}
                     <div style={{
                         width: "72.91%",
                         margin: "0 auto",
@@ -765,7 +741,6 @@ export default function CataloguePage() {
                         paddingTop: "24px",
                         minHeight: 0,
                     }}>
-                        {/* ── LEFT: Sidebar — fixed, no scroll ── */}
                         <div className="cat-no-scroll" style={{
                             width: "220px",
                             flexShrink: 0,
@@ -775,7 +750,6 @@ export default function CataloguePage() {
                             paddingBottom: "24px",
                             overflowY: "auto",
                             scrollbarWidth: "none" as const,
-                            // Does NOT flex-grow — stays at 220px height capped by parent
                         }}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: "14px", flexShrink: 0 }}>
                                 <span style={{ fontSize: "11px", fontWeight: 700, color: t.muted, letterSpacing: "0.1em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: "6px" }}>
@@ -788,7 +762,6 @@ export default function CataloguePage() {
                                 )}
                             </div>
 
-                            {/* Search */}
                             <div style={{ position: "relative", marginBottom: "18px", flexShrink: 0 }}>
                                 <Search size={12} style={{ position: "absolute", left: "9px", top: "50%", transform: "translateY(-50%)", color: t.muted, pointerEvents: "none" }} />
                                 <input value={searchInput} onChange={e => handleSearchInput(e.target.value)} placeholder="Rechercher…"
@@ -797,7 +770,6 @@ export default function CataloguePage() {
                                     onBlur={e => (e.target.style.borderColor = t.line)} />
                             </div>
 
-                            {/* Categories */}
                             <div style={{ marginBottom: "20px" }}>
                                 <div style={{ fontSize: "11px", fontWeight: 700, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "8px" }}>Catégories</div>
                                 {catTree.length === 0 ? <p style={{ fontSize: "12px", color: t.muted, margin: 0 }}>Chargement…</p> : <CatTree nodes={catTree} activeSlugs={catSlug ? [catSlug] : []} onSelect={handleCatSelect} />}
@@ -805,14 +777,12 @@ export default function CataloguePage() {
 
                             <div style={{ height: "1px", background: t.line, margin: "0 0 18px", flexShrink: 0 }} />
 
-                            {/* Price */}
                             <div>
                                 <div style={{ fontSize: "11px", fontWeight: 700, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "4px" }}>Prix</div>
                                 <PriceSlider min={0} max={8000} value={priceRange} onChange={handlePriceChange} />
                             </div>
                         </div>
 
-                        {/* ── RIGHT: Products — scrollable ── */}
                         <div className="cat-no-scroll" style={{
                             flex: 1,
                             minWidth: 0,
@@ -820,9 +790,7 @@ export default function CataloguePage() {
                             paddingBottom: "40px",
                             scrollbarWidth: "none" as const,
                         }}>
-                            {/* Toolbar */}
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", gap: "12px", flexWrap: "wrap", position: "sticky", top: 0, background: t.bg, zIndex: 10, paddingBottom: "12px", paddingTop: "2px" }}>
-                                {/* Active filter chips */}
                                 <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", flex: 1, minWidth: 0 }}>
                                     {catSlug && catMap.get(catSlug) && (
                                         <div style={{ display: "inline-flex", alignItems: "center", gap: "4px", height: "24px", padding: "0 8px", borderRadius: "12px", background: t.bg2, border: `1px solid ${t.line}`, color: t.text, fontSize: "11px", fontWeight: 600 }}>
@@ -844,7 +812,6 @@ export default function CataloguePage() {
                                     )}
                                 </div>
 
-                                {/* Sort + view mode */}
                                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
                                     <div ref={sortRef} style={{ position: "relative" }}>
                                         <button onClick={() => setSortOpen(v => !v)} style={{ display: "flex", alignItems: "center", gap: "6px", height: "32px", padding: "0 12px", borderRadius: "8px", border: `1px solid ${t.line}`, background: t.surface, color: t.text, fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>
@@ -873,7 +840,6 @@ export default function CataloguePage() {
                                 </div>
                             </div>
 
-                            {/* Products */}
                             {loading ? (
                                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))", gap: "16px" }}>
                                     {Array.from({ length: 12 }).map((_, i) => (
@@ -899,7 +865,6 @@ export default function CataloguePage() {
                                 </div>
                             )}
 
-                            {/* Pagination */}
                             {!loading && totalPages > 1 && (
                                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "4px", marginTop: "32px" }}>
                                     <PageBtn disabled={page === 1} onClick={() => goToPage(page - 1)}>

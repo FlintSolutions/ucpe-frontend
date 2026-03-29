@@ -1,6 +1,5 @@
 const BASE = import.meta.env.VITE_API_URL;
 
-// ─── Rich API error ───────────────────────────────────────────────────────────
 
 export class ApiError extends Error {
   status: number;
@@ -16,7 +15,6 @@ export class ApiError extends Error {
   }
 }
 
-// ─── Core fetch wrapper ───────────────────────────────────────────────────────
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res  = await fetch(`${BASE}${path}`, {
@@ -39,7 +37,6 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return body;
 }
 
-// ✅ Updated: supports method param for PATCH uploads
 async function upload<T>(path: string, formData: FormData, method: 'POST' | 'PATCH' = 'POST'): Promise<T> {
   const res  = await fetch(`${BASE}${path}`, {
     method,
@@ -61,7 +58,6 @@ async function upload<T>(path: string, formData: FormData, method: 'POST' | 'PAT
   return body;
 }
 
-// ─── Exports ──────────────────────────────────────────────────────────────────
 
 export const api = {
   get:    <T>(path: string)                  => request<T>(path, { method: 'GET' }),

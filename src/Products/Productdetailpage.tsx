@@ -1,16 +1,16 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { api } from "../../services/api";
-import { useAuth } from "../../context/AuthContext";
-import { useCart, type CartItem } from "../../context/CartContext";
-import { useTheme } from "../../context/ThemeContext";
+import { api } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { useCart, type CartItem } from "../context/CartContext";
+import { useTheme } from "../context/ThemeContext";
 import {
     ChevronLeft, ChevronRight, Heart, ShoppingCart,
     Package, Check, Share2, Tag, Layers,
     X, ChevronDown, FileText,
 } from "lucide-react";
-import { CartToast, useCartToast } from "../../services/useCartToast";
+import { CartToast, useCartToast } from "../services/useCartToast";
 
 const BASE_WIDTH = 1440;
 const MOBILE_BREAKPOINT = 768;
@@ -139,7 +139,6 @@ function normalise(raw: any): Product {
     };
 }
 
-// ─── Breadcrumb ───────────────────────────────────────────────────────────────
 function Breadcrumb({ product }: { product: Product }) {
     const { t } = useTheme();
     const crumbs: { label: string; href?: string }[] = [{ label: "Catalogue", href: "/products" }];
@@ -162,7 +161,6 @@ function Breadcrumb({ product }: { product: Product }) {
     );
 }
 
-// ─── Lightbox ─────────────────────────────────────────────────────────────────
 function Lightbox({ images, index, onClose, onChange }: { images: string[]; index: number; onClose: () => void; onChange: (i: number) => void; }) {
     useEffect(() => {
         document.body.style.overflow = "hidden";
@@ -187,7 +185,6 @@ function Lightbox({ images, index, onClose, onChange }: { images: string[]; inde
     );
 }
 
-// ─── Desktop Gallery ──────────────────────────────────────────────────────────
 function DesktopGallery({ images }: { images: string[] }) {
     const { t } = useTheme();
     const [active, setActive]     = useState(0);
@@ -223,7 +220,6 @@ function DesktopGallery({ images }: { images: string[] }) {
     );
 }
 
-// ─── Mobile Gallery ───────────────────────────────────────────────────────────
 function MobileGallery({ images }: { images: string[] }) {
     const { t } = useTheme();
     const [active, setActive]     = useState(0);
@@ -261,7 +257,6 @@ function MobileGallery({ images }: { images: string[] }) {
     );
 }
 
-// ─── Variant Picker ───────────────────────────────────────────────────────────
 function VariantPicker({ variants, currentSlug }: { variants: Variant[]; currentSlug: string }) {
     const { t } = useTheme();
     const navigate = useNavigate();
@@ -292,7 +287,6 @@ function VariantPicker({ variants, currentSlug }: { variants: Variant[]; current
     );
 }
 
-// ─── Description accordion ────────────────────────────────────────────────────
 function DescriptionSection({ description }: { description: string | null }) {
     const { t } = useTheme();
     const [open, setOpen] = useState(false);
@@ -312,7 +306,6 @@ function DescriptionSection({ description }: { description: string | null }) {
     );
 }
 
-// ─── Dimensions accordion ─────────────────────────────────────────────────────
 function DimensionsSection({ dimensions }: { dimensions: Record<string, unknown> | null }) {
     const { t } = useTheme();
     const [open, setOpen] = useState(false);
@@ -338,7 +331,6 @@ function DimensionsSection({ dimensions }: { dimensions: Record<string, unknown>
     );
 }
 
-// ─── Fiche Technique link ─────────────────────────────────────────────────────
 function FicheTechniqueLink({ url }: { url: string | null }) {
     const { t } = useTheme();
     if (!url) return null;
@@ -352,13 +344,11 @@ function FicheTechniqueLink({ url }: { url: string | null }) {
     );
 }
 
-// ─── Skeleton ─────────────────────────────────────────────────────────────────
 function Skeleton({ w = "100%", h = "16px", radius = "6px" }: { w?: string; h?: string; radius?: string }) {
     const { t } = useTheme();
     return <div style={{ width: w, height: h, borderRadius: radius, background: `linear-gradient(90deg, ${t.bg} 0%, ${t.bg2} 50%, ${t.bg} 100%)`, backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }} />;
 }
 
-// ─── Desktop Related Product Card ─────────────────────────────────────────────
 function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const { t } = useTheme();
     const img     = withBase(product.images[0]);
@@ -398,7 +388,6 @@ function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; w
     );
 }
 
-// ─── Mobile Related Product Card ──────────────────────────────────────────────
 function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const { t } = useTheme();
     const img     = withBase(product.images[0]);
@@ -429,7 +418,6 @@ function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Prod
     );
 }
 
-// ─── Related Products ─────────────────────────────────────────────────────────
 function RelatedProducts({ categorySlug, currentProductId, isMobile }: { categorySlug: string | null; currentProductId: number; isMobile: boolean; }) {
     const { t } = useTheme();
     const [products, setProducts] = useState<Product[]>([]);
@@ -476,9 +464,7 @@ function RelatedProducts({ categorySlug, currentProductId, isMobile }: { categor
     );
 }
 
-// ═════════════════════════════════════════════════════════════════════════════
-// MAIN PAGE
-// ═════════════════════════════════════════════════════════════════════════════
+
 export default function ProductDetailPage() {
     const { t } = useTheme();
     const { toast: cartToast, showCartToast, clearToast } = useCartToast();
@@ -523,7 +509,6 @@ export default function ProductDetailPage() {
         setInCart(true); showCartToast(product.title);
     }
 
-    // ── MOBILE ────────────────────────────────────────────────────────────────
     if (isMobile) return (
         <div style={{ fontFamily: "inherit", background: t.bg, minHeight: "100%" }}>
             <style>{`@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }`}</style>
@@ -592,7 +577,6 @@ export default function ProductDetailPage() {
         </div>
     );
 
-    // ── DESKTOP ───────────────────────────────────────────────────────────────
     return (
         <div style={{ height: scaledHeight, overflowY: "hidden", overflowX: "hidden", maxWidth: "100vw", fontFamily: "inherit" }}>
             <div ref={innerRef} style={{ width: zoomIsMobile ? "100%" : `${BASE_WIDTH}px`, zoom: zoomIsMobile ? 1 : zoom, transformOrigin: "top left" }}>

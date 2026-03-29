@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useTheme } from "../../../context/ThemeContext";
-import { api } from "../../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+import { api } from "../../services/api";
 import { Search, Trash2, ShieldOff, ShieldCheck, X, Check } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────

@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { useTheme } from "../../context/ThemeContext";
-import { api } from "../../services/api";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { api } from "../services/api";
 import {
   ChevronRight, Package, Loader, AlertCircle,
   ShoppingBag, X, Calendar, MapPin, RotateCcw,

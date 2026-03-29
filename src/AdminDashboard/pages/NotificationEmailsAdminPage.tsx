@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
-import { useTheme } from "../../../context/ThemeContext";
-import { api } from "../../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+import { api } from "../../services/api";
 import {
   Loader2, AlertCircle, RefreshCw, Plus, Mail,
   Check, Pencil, Trash2, X, ToggleLeft, ToggleRight,

@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { useTheme } from "../../context/ThemeContext";
-import { api } from "../../services/api";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { api } from "../services/api";
 import { Heart, Package, Trash2, ExternalLink } from "lucide-react";
 import DashboardLayout from "./DashboardLayout";
 

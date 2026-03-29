@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { useTheme } from "../../context/ThemeContext";
-import { useAuth } from "../../context/AuthContext";
-import { api } from "../../services/api";
+import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
+import { api } from "../services/api";
 import DashboardLayout from "./DashboardLayout";
 
 type ThemeTokens = ReturnType<typeof useTheme>["t"];

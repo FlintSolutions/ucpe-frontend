@@ -1,5 +1,5 @@
 import DashboardLayout from "./DashboardLayout";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "../context/ThemeContext";
 
 export default function PlaceholderPage({ title }: { title: string }) {
   const { t } = useTheme();

@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { useTheme } from "../../context/ThemeContext";
-import { useAuth } from "../../context/AuthContext";
-import { api } from "../../services/api";
+import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
+import { api } from "../services/api";
 import logoDark from "../../assets/logodark.webp";
 import logoLight from "../../assets/logolight.webp";
 import {

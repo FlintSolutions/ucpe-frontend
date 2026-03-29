@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-expressions */
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useTheme } from "../../../context/ThemeContext";
-import { api } from "../../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+import { api } from "../../services/api";
 import {
     Search, LayoutGrid, List, Trash2, X, Check,
     Package, Tag, ChevronLeft, ChevronRight,
