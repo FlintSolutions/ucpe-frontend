@@ -7,8 +7,9 @@ import {
     Package, Tag, ChevronLeft, ChevronRight,
     ToggleLeft, ToggleRight, Percent, Plus, ArrowLeft,
     ImagePlus, Loader2, Link2, ChevronDown,
-    Pencil, Eye, Euro, FileText,
+    Pencil, Eye, EyeOff, Euro, FileText, ScanEye ,
     Share2, Heart, ShoppingCart, Tag as TagIcon,
+     Minus,
 } from "lucide-react";
 
 interface CategoryNode {
@@ -31,6 +32,7 @@ interface RawProduct {
     images: string[] | string;
     inStock: number | boolean;
     isForSell: number | boolean;
+    isHidden: number | boolean;
     ficheTechnique: string | null;
     categoryId: number | null;
     category: CategoryNode | null;
@@ -55,6 +57,7 @@ interface Product {
     variantImages: string[];
     inStock: boolean;
     isForSell: boolean;
+    isHidden: boolean;
     ficheTechnique: string | null;
     categoryId: number | null;
     category: CategoryNode | null;
@@ -107,6 +110,7 @@ function normalise(raw: RawProduct): Product {
         variantImages: Array.isArray(raw.variantImages) ? raw.variantImages : [],
         inStock: Boolean(Number(raw.inStock)),
         isForSell: raw.isForSell !== undefined ? Boolean(Number(raw.isForSell)) : true,
+        isHidden: Boolean(Number(raw.isHidden)),
         ficheTechnique: raw.ficheTechnique ?? null,
         categoryId: raw.categoryId ?? null,
         category: raw.category ?? null,
@@ -173,12 +177,20 @@ function StockBadge({ inStock }: { inStock: boolean }) {
     );
 }
 
-function Btn({ children, title, onClick, disabled, t, danger = false, accent = false }: {
+function HiddenBadge() {
+    return (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", height: "20px", padding: "0 7px", borderRadius: "4px", fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", background: "rgba(234,179,8,0.12)", color: "#ca8a04", border: "1px solid rgba(234,179,8,0.3)" }}>
+            <EyeOff size={9} /> Masqué
+        </span>
+    );
+}
+
+function Btn({ children, title, onClick, disabled, t, danger = false, accent = false, warning = false }: {
     children: React.ReactNode; title: string; onClick: () => void; disabled: boolean;
-    t: ReturnType<typeof useTheme>["t"]; danger?: boolean; accent?: boolean;
+    t: ReturnType<typeof useTheme>["t"]; danger?: boolean; accent?: boolean; warning?: boolean;
 }) {
-    const color = danger ? "#dc2626" : accent ? t.text : t.muted;
-    const borderColor = danger ? "#fecaca" : t.line;
+    const color = danger ? "#dc2626" : warning ? "#ca8a04" : accent ? t.text : t.muted;
+    const borderColor = danger ? "#fecaca" : warning ? "rgba(234,179,8,0.4)" : t.line;
     return (
         <button onClick={onClick} disabled={disabled} title={title}
             style={{ width: "28px", height: "28px", borderRadius: "4px", border: `1px solid ${borderColor}`, background: "transparent", color, cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.1s, color 0.1s", flexShrink: 0 }}
@@ -186,6 +198,7 @@ function Btn({ children, title, onClick, disabled, t, danger = false, accent = f
                 if (disabled) return;
                 const el = e.currentTarget as HTMLElement;
                 if (danger) { el.style.background = "rgba(220,38,38,0.08)"; }
+                else if (warning) { el.style.background = "rgba(234,179,8,0.1)"; }
                 else { el.style.background = t.bg2; if (!accent) el.style.color = t.text; }
             }}
             onMouseLeave={e => {
@@ -396,27 +409,159 @@ function CategoryTreeSelect({ value, onChange, rawTree, t }: {
     );
 }
 
+// ── Bulk Discount Modal ───────────────────────────────────────────────────────
+
+function BulkDiscountModal({ count, onSave, onCancel, busy, t }: {
+    count: number;
+    onSave: (mode: DiscountMode, value: number) => void;
+    onCancel: () => void;
+    busy: boolean;
+    t: ReturnType<typeof useTheme>["t"];
+}) {
+    const [mode, setMode] = useState<DiscountMode>("percent");
+    const [val, setVal] = useState("0");
+    const n = Math.max(0, parseFloat(val) || 0);
+    const cappedPct = Math.min(100, n);
+
+    return (
+        <>
+            <div onClick={onCancel} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", backdropFilter: "blur(2px)", zIndex: 200 }} />
+            <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "360px", maxWidth: "95vw", background: t.surface, border: `1px solid ${t.line}`, borderRadius: "8px", zIndex: 201, boxShadow: "0 24px 64px rgba(0,0,0,0.25)", overflow: "hidden" }}>
+                <div style={{ padding: "18px 20px 14px", borderBottom: `1px solid ${t.line}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div>
+                        <div style={{ fontSize: "15px", fontWeight: 700, color: t.text }}>Remise groupée</div>
+                        <div style={{ fontSize: "12px", color: t.muted, marginTop: "2px" }}>{count} produit{count !== 1 ? "s" : ""} sélectionné{count !== 1 ? "s" : ""}</div>
+                    </div>
+                    <button onClick={onCancel} style={{ width: "28px", height: "28px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={13} /></button>
+                </div>
+                <div style={{ padding: "20px" }}>
+                    <div style={{ display: "flex", borderRadius: "6px", border: `1px solid ${t.line}`, overflow: "hidden", marginBottom: "14px" }}>
+                        {(["percent", "euro"] as DiscountMode[]).map(m => (
+                            <button key={m} onClick={() => { setMode(m); setVal("0"); }}
+                                style={{ flex: 1, height: "38px", border: "none", background: mode === m ? t.text : "transparent", color: mode === m ? t.surface : t.muted, cursor: "pointer", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", transition: "all 0.1s" }}>
+                                {m === "percent" ? <><Percent size={13} /> Pourcentage</> : <><Euro size={13} /> Euros</>}
+                            </button>
+                        ))}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+                        <input autoFocus type="number" min={0} max={mode === "percent" ? 100 : undefined} value={val}
+                            onChange={e => setVal(e.target.value)}
+                            onKeyDown={e => { if (e.key === "Enter") onSave(mode, mode === "percent" ? cappedPct : n); if (e.key === "Escape") onCancel(); }}
+                            style={{ flex: 1, height: "42px", padding: "0 14px", fontSize: "18px", fontWeight: 700, color: t.text, background: t.bg, border: `1px solid ${t.line}`, borderRadius: "6px", outline: "none", textAlign: "center", fontFamily: "inherit" }} />
+                        <span style={{ fontSize: "20px", color: t.muted, fontWeight: 700, flexShrink: 0 }}>{mode === "percent" ? "%" : "€"}</span>
+                    </div>
+                    <p style={{ margin: "0 0 16px", fontSize: "11px", color: t.muted }}>La remise sera appliquée à tous les produits sélectionnés sur leur prix de base.</p>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                        <button onClick={onCancel} disabled={busy} style={{ flex: 1, height: "38px", borderRadius: "6px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "13px", cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
+                        <button onClick={() => onSave(mode, mode === "percent" ? cappedPct : n)} disabled={busy}
+                            style={{ flex: 1, height: "38px", borderRadius: "6px", border: "none", background: t.text, color: t.surface, fontSize: "13px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.45 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                            {busy ? <><Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> Application…</> : <><Check size={13} /> Appliquer</>}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </>
+    );
+}
+
+// ── Bulk Action Bar ───────────────────────────────────────────────────────────
+
+function BulkActionBar({ selectedCount, totalCount, allPagesSelected, onSelectAllPages, onClearSelection, onBulkHide , onBulkDiscount, onBulkDelete, busy, t }: {
+    selectedCount: number;
+    totalCount: number;
+    allPagesSelected: boolean;
+    onSelectAllPages: () => void;
+    onClearSelection: () => void;
+    onBulkHide: () => void;
+    onBulkShow: () => void;
+    onBulkDiscount: () => void;
+    onBulkDelete: () => void;
+    busy: boolean;
+    t: ReturnType<typeof useTheme>["t"];
+}) {
+    return (
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 16px", background: t.bg2, border: `1px solid ${t.line}`, borderRadius: "6px", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span style={{ fontSize: "13px", fontWeight: 700, color: t.text }}>
+                    {selectedCount} sélectionné{selectedCount !== 1 ? "s" : ""}
+                </span>
+                {!allPagesSelected && selectedCount > 0 && (
+                    <button onClick={onSelectAllPages} style={{ fontSize: "12px", color: "#6366f1", background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: "inherit", textDecoration: "underline" }}>
+                        Tout sélectionner ({totalCount})
+                    </button>
+                )}
+                {allPagesSelected && (
+                    <span style={{ fontSize: "11px", color: "#6366f1", fontWeight: 600, padding: "2px 8px", borderRadius: "4px", background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)" }}>
+                        Tous les {totalCount} produits
+                    </span>
+                )}
+            </div>
+            <div style={{ marginLeft: "auto", display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                <button onClick={onBulkHide} disabled={busy}
+                    style={{ display: "flex", alignItems: "center", gap: "5px", height: "30px", padding: "0 12px", borderRadius: "4px", border: "1px solid rgba(234,179,8,0.4)", background: "rgba(234,179,8,0.08)", color: "#ca8a04", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: busy ? 0.5 : 1 }}>
+                    <EyeOff size={12} /> Masquer
+                </button>
+                <button onClick={onBulkDiscount} disabled={busy}
+                    style={{ display: "flex", alignItems: "center", gap: "5px", height: "30px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: busy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: busy ? 0.5 : 1 }}>
+                    <Percent size={12} /> Remise
+                </button>
+                <button onClick={onBulkDelete} disabled={busy}
+                    style={{ display: "flex", alignItems: "center", gap: "5px", height: "30px", padding: "0 12px", borderRadius: "4px", border: "1px solid #fecaca", background: "rgba(220,38,38,0.06)", color: "#dc2626", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: busy ? 0.5 : 1 }}>
+                    <Trash2 size={12} /> Supprimer
+                </button>
+                <button onClick={onClearSelection} disabled={busy}
+                    style={{ display: "flex", alignItems: "center", gap: "5px", height: "30px", padding: "0 10px", borderRadius: "4px", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, fontSize: "12px", cursor: busy ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
+                    <X size={11} />
+                </button>
+            </div>
+        </div>
+    );
+}
+
+// ── Checkbox ──────────────────────────────────────────────────────────────────
+
+function Checkbox({ checked, indeterminate, onChange, t }: {
+    checked: boolean;
+    indeterminate?: boolean;
+    onChange: () => void;
+    t: ReturnType<typeof useTheme>["t"];
+}) {
+    return (
+        <button onClick={e => { e.stopPropagation(); onChange(); }} type="button"
+            style={{ width: "18px", height: "18px", borderRadius: "4px", border: `2px solid ${checked || indeterminate ? t.text : t.line}`, background: checked || indeterminate ? t.text : "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, transition: "all 0.1s" }}>
+            {indeterminate && !checked ? <Minus size={10} color={t.surface} /> : checked ? <Check size={10} color={t.surface} /> : null}
+        </button>
+    );
+}
+
 interface RowProps {
     product: Product; mode: RowMode; busy: boolean;
+    selected: boolean;
+    onToggleSelect: () => void;
     onAskDelete: () => void; onConfirmDelete: () => void; onCancelDelete: () => void;
     onToggleStock: () => void; onOpenDiscount: () => void;
     onSaveDiscount: (mode: DiscountMode, value: number) => void;
     onCancelDiscount: () => void;
+    onToggleHidden: () => void;
     onEdit: () => void; onView: () => void;
     t: ReturnType<typeof useTheme>["t"];
 }
 
-function ListRow({ product, mode, busy, isLast, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onEdit, onView, t }: RowProps & { isLast: boolean }) {
+function ListRow({ product, mode, busy, selected, isLast, onToggleSelect, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onToggleHidden, onEdit, onView, t }: RowProps & { isLast: boolean }) {
     const border = isLast ? "none" : `1px solid ${t.line}`;
     if (mode === "confirm-delete") return <div style={{ borderBottom: border }}><DeleteBanner name={product.title} onConfirm={onConfirmDelete} onCancel={onCancelDelete} busy={busy} t={t} /></div>;
     if (mode === "set-discount") return <div style={{ borderBottom: border }}><DiscountBanner product={product} onSave={onSaveDiscount} onCancel={onCancelDiscount} busy={busy} t={t} /></div>;
     return (
-        <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 120px 160px 60px 156px", padding: "0 16px", height: "56px", alignItems: "center", gap: "10px", borderBottom: border, opacity: busy ? 0.45 : 1, transition: "background 0.1s, opacity 0.15s" }}
-            onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = t.bg}
-            onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}>
+        <div style={{ display: "grid", gridTemplateColumns: "32px 44px 1fr 100px 160px 60px 40px 176px", padding: "0 16px", height: "56px", alignItems: "center", gap: "10px", borderBottom: border, opacity: busy ? 0.45 : 1, transition: "background 0.1s, opacity 0.15s", background: selected ? `${t.bg2}` : "transparent" }}
+            onMouseEnter={e => { if (!selected) (e.currentTarget as HTMLElement).style.background = t.bg; }}
+            onMouseLeave={e => { if (!selected) (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
+            <Checkbox checked={selected} onChange={onToggleSelect} t={t} />
             <Thumb src={product.images[0]} size={36} />
             <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{product.title}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <div style={{ fontSize: "13px", fontWeight: 500, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{product.title}</div>
+                    {product.isHidden && <HiddenBadge />}
+                </div>
                 {product.reference && <div style={{ fontSize: "11px", color: t.muted, marginTop: "1px" }}>Réf. {product.reference}</div>}
             </div>
             <span style={{ fontSize: "12px", color: t.muted, display: "flex", alignItems: "center", gap: "4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Tag size={11} style={{ flexShrink: 0 }} />{leafName(product.category)}</span>
@@ -429,8 +574,14 @@ function ListRow({ product, mode, busy, isLast, onAskDelete, onConfirmDelete, on
                 )}
             </div>
             <StockBadge inStock={product.inStock} />
+            <button onClick={onToggleHidden} disabled={busy} title={product.isHidden ? "Afficher le produit" : "Masquer le produit"}
+                style={{ width: "28px", height: "28px", borderRadius: "4px", border: `1px solid ${product.isHidden ? "rgba(234,179,8,0.4)" : t.line}`, background: product.isHidden ? "rgba(234,179,8,0.1)" : "transparent", color: product.isHidden ? "#ca8a04" : t.muted, cursor: busy ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.1s", flexShrink: 0 }}
+                onMouseEnter={e => { if (!busy) { const el = e.currentTarget as HTMLElement; el.style.background = product.isHidden ? "rgba(234,179,8,0.18)" : t.bg2; } }}
+                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.background = product.isHidden ? "rgba(234,179,8,0.1)" : "transparent"; }}>
+                {product.isHidden ? <EyeOff size={12} /> : <Eye size={12} />}
+            </button>
             <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
-                <Btn title="Voir" onClick={onView} disabled={busy} t={t}><Eye size={12} /></Btn>
+                <Btn title="Voir" onClick={onView} disabled={busy} t={t}><ScanEye size={12} /></Btn>
                 <Btn title="Modifier" onClick={onEdit} disabled={busy} t={t} accent><Pencil size={12} /></Btn>
                 <Btn title={product.inStock ? "Marquer épuisé" : "Remettre en stock"} onClick={onToggleStock} disabled={busy} t={t}>{product.inStock ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}</Btn>
                 <Btn title="Modifier la remise" onClick={onOpenDiscount} disabled={busy} t={t}><Percent size={12} /></Btn>
@@ -440,7 +591,7 @@ function ListRow({ product, mode, busy, isLast, onAskDelete, onConfirmDelete, on
     );
 }
 
-function MobileProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onEdit, onView, t }: RowProps) {
+function MobileProductCard({ product, mode, busy, selected, onToggleSelect, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onToggleHidden, onEdit, onView, t }: RowProps) {
     const img = withBase(product.images[0]);
 
     if (mode === "confirm-delete") {
@@ -470,8 +621,11 @@ function MobileProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, 
     }
 
     return (
-        <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "8px", overflow: "hidden", opacity: busy ? 0.5 : 1, transition: "opacity 0.15s" }}>
+        <div style={{ background: selected ? t.bg2 : t.surface, border: `1px solid ${selected ? t.text : t.line}`, borderRadius: "8px", overflow: "hidden", opacity: busy ? 0.5 : 1, transition: "opacity 0.15s, border-color 0.1s" }}>
             <div style={{ display: "flex", gap: "12px", padding: "12px", alignItems: "flex-start" }}>
+                <div style={{ paddingTop: "2px", flexShrink: 0 }}>
+                    <Checkbox checked={selected} onChange={onToggleSelect} t={t} />
+                </div>
                 <div style={{ width: "56px", height: "56px", borderRadius: "6px", overflow: "hidden", flexShrink: 0, background: t.bg2, border: `1px solid ${t.line}`, position: "relative" }}>
                     {img
                         ? <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
@@ -481,7 +635,10 @@ function MobileProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, 
                     )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: "13px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{product.title}</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap" }}>
+                        <div style={{ fontSize: "13px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{product.title}</div>
+                        {product.isHidden && <HiddenBadge />}
+                    </div>
                     {product.reference && <div style={{ fontSize: "11px", color: t.muted, marginTop: "1px" }}>Réf. {product.reference}</div>}
                     <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", flexWrap: "wrap" }}>
                         <span style={{ fontSize: "12px", fontWeight: 600, color: t.text }}>{product.price != null ? `${product.price.toFixed(2)} €` : "—"}</span>
@@ -497,6 +654,9 @@ function MobileProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, 
             <div style={{ display: "flex", gap: "6px", padding: "0 12px 12px" }}>
                 <button onClick={onView} style={{ flex: 1, height: "34px", borderRadius: "6px", border: `1px solid ${t.line}`, background: t.bg, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }}><Eye size={12} /> Voir</button>
                 <button onClick={onEdit} style={{ flex: 1, height: "34px", borderRadius: "6px", border: `1px solid ${t.line}`, background: t.bg, color: t.text, fontSize: "12px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }}><Pencil size={12} /> Modifier</button>
+                <button onClick={onToggleHidden} title={product.isHidden ? "Afficher" : "Masquer"} style={{ width: "34px", height: "34px", borderRadius: "6px", border: `1px solid ${product.isHidden ? "rgba(234,179,8,0.4)" : t.line}`, background: product.isHidden ? "rgba(234,179,8,0.1)" : t.bg, color: product.isHidden ? "#ca8a04" : t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    {product.isHidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
                 <button onClick={onToggleStock} title={product.inStock ? "Marquer épuisé" : "Remettre en stock"} style={{ width: "34px", height: "34px", borderRadius: "6px", border: `1px solid ${t.line}`, background: t.bg, color: t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     {product.inStock ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
                 </button>
@@ -610,13 +770,17 @@ function DiscountOverlay({ product, onSave, onCancel, busy, t }: {
     );
 }
 
-function ProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onEdit, onView, t }: RowProps) {
+function ProductCard({ product, mode, busy, selected, onToggleSelect, onAskDelete, onConfirmDelete, onCancelDelete, onToggleStock, onOpenDiscount, onSaveDiscount, onCancelDiscount, onToggleHidden, onEdit, onView, t }: RowProps) {
     const img = withBase(product.images[0]);
     return (
-        <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden", opacity: busy ? 0.5 : 1, transition: "opacity 0.15s", display: "flex", flexDirection: "column", position: "relative" }}>
+        <div style={{ background: selected ? t.bg2 : t.surface, border: `1px solid ${selected ? t.text : t.line}`, borderRadius: "4px", overflow: "hidden", opacity: busy ? 0.5 : 1, transition: "opacity 0.15s, border-color 0.1s", display: "flex", flexDirection: "column", position: "relative" }}>
             <div style={{ height: "150px", background: t.bg, display: "flex", alignItems: "center", justifyContent: "center", borderBottom: `1px solid ${t.line}`, overflow: "hidden", position: "relative" }}>
                 {img ? <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} /> : <Package size={36} color={t.muted} />}
                 {product.discountPercent > 0 && <span style={{ position: "absolute", top: "8px", right: "8px", fontSize: "11px", fontWeight: 700, padding: "2px 7px", borderRadius: "4px", background: "#dc2626", color: "#fff" }}>-{product.discountPercent}%</span>}
+                {product.isHidden && <span style={{ position: "absolute", top: "8px", left: "8px", fontSize: "10px", fontWeight: 700, padding: "2px 6px", borderRadius: "4px", background: "rgba(234,179,8,0.9)", color: "#78350f" }}><EyeOff size={9} style={{ display: "inline", verticalAlign: "middle", marginRight: "2px" }} />Masqué</span>}
+                <div style={{ position: "absolute", top: "8px", right: product.discountPercent > 0 ? "70px" : "8px" }}>
+                    <Checkbox checked={selected} onChange={onToggleSelect} t={t} />
+                </div>
             </div>
             <div style={{ padding: "12px", flex: 1, display: "flex", flexDirection: "column", gap: "5px" }}>
                 <div style={{ fontSize: "13px", fontWeight: 600, color: t.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{product.title}</div>
@@ -631,6 +795,7 @@ function ProductCard({ product, mode, busy, onAskDelete, onConfirmDelete, onCanc
                 <div style={{ display: "flex", gap: "4px", padding: "8px 12px", borderTop: `1px solid ${t.line}`, justifyContent: "flex-end" }}>
                     <Btn title="Voir" onClick={onView} disabled={busy} t={t}><Eye size={12} /></Btn>
                     <Btn title="Modifier" onClick={onEdit} disabled={busy} t={t} accent><Pencil size={12} /></Btn>
+                    <Btn title={product.isHidden ? "Afficher le produit" : "Masquer le produit"} onClick={onToggleHidden} disabled={busy} t={t} warning>{product.isHidden ? <Eye size={12} /> : <EyeOff size={12} />}</Btn>
                     <Btn title={product.inStock ? "Marquer épuisé" : "Remettre en stock"} onClick={onToggleStock} disabled={busy} t={t}>{product.inStock ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}</Btn>
                     <Btn title="Modifier la remise" onClick={onOpenDiscount} disabled={busy} t={t}><Percent size={12} /></Btn>
                     <Btn title="Supprimer" onClick={onAskDelete} disabled={busy} t={t} danger><Trash2 size={12} /></Btn>
@@ -922,7 +1087,10 @@ function ProductPreview({ product, onBack, onEdit, t, isMobile }: {
                     </button>
                     {!isMobile && (
                         <div>
-                            <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 700, color: t.text, letterSpacing: "-0.02em" }}>{product.title}</h1>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 700, color: t.text, letterSpacing: "-0.02em" }}>{product.title}</h1>
+                                {product.isHidden && <HiddenBadge />}
+                            </div>
                             {product.reference && <p style={{ margin: "2px 0 0", fontSize: "12px", color: t.muted }}>Réf. {product.reference}</p>}
                         </div>
                     )}
@@ -1007,7 +1175,7 @@ function ProductPreview({ product, onBack, onEdit, t, isMobile }: {
                                 {product.inStock ? "En stock" : "Épuisé"}
                             </div>
                             {product.isForSell && (
-                                <span style={{ fontSize: "12px", color: t.muted, fontStyle: "italic" }}>Ce produit est disponible à l’achat - contactez-nous dès maintenant pour l'acquérir</span>
+                                <span style={{ fontSize: "12px", color: t.muted, fontStyle: "italic" }}>Ce produit est disponible à l'achat - contactez-nous dès maintenant pour l'acquérir</span>
                             )}
                         </div>
                         <div style={{ display: "flex", gap: "10px", marginBottom: "24px", opacity: 0.6 }}>
@@ -1052,6 +1220,7 @@ function ProductForm({ initial, onBack, onSaved, t, isMobile }: {
     const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId ?? "");
     const [inStock, setInStock] = useState(initial?.inStock ?? true);
     const [isForSell, setIsForSell] = useState(initial?.isForSell ?? false);
+    const [isHidden, setIsHidden] = useState(initial?.isHidden ?? false);
     const [ficheTechnique, setFicheTechnique] = useState(initial?.ficheTechnique ?? "");
     const [isInVariant, setIsInVariant] = useState(initial?.isInVariant ?? false);
     const [variantLinks, setVariantLinks] = useState<Product[]>([]);
@@ -1114,6 +1283,7 @@ function ProductForm({ initial, onBack, onSaved, t, isMobile }: {
                     : undefined,
                 inStock,
                 isForSell,
+                isHidden,
                 ficheTechnique: ficheTechnique.trim() || null,
                 images,
                 isInVariant: isInVariant && variantLinks.length > 0,
@@ -1267,11 +1437,28 @@ function ProductForm({ initial, onBack, onSaved, t, isMobile }: {
                     </div>
                 </div>
                 <div>
+                    <Label t={t}>Visibilité</Label>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: isHidden ? "rgba(234,179,8,0.06)" : t.bg, border: `1px solid ${isHidden ? "rgba(234,179,8,0.35)" : t.line}`, borderRadius: "4px", cursor: "pointer", transition: "all 0.15s" }} onClick={() => setIsHidden(v => !v)}>
+                        <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 500, color: t.text }}>
+                                {isHidden ? <EyeOff size={14} color="#ca8a04" /> : <Eye size={14} color={t.muted} />}
+                                {isHidden ? "Produit masqué" : "Produit visible"}
+                            </div>
+                            <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>
+                                {isHidden ? "Invisible pour les clients — accessible uniquement en admin" : "Visible par tous les visiteurs du site"}
+                            </div>
+                        </div>
+                        <div style={{ width: "38px", height: "22px", borderRadius: "11px", background: isHidden ? "#ca8a04" : t.line, transition: "background 0.2s", position: "relative", flexShrink: 0 }}>
+                            <div style={{ width: "16px", height: "16px", borderRadius: "50%", background: "#fff", position: "absolute", top: "3px", left: isHidden ? "19px" : "3px", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+                        </div>
+                    </div>
+                </div>
+                <div>
                     <Label t={t}>Vente</Label>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: t.bg, border: `1px solid ${t.line}`, borderRadius: "4px", cursor: "pointer" }} onClick={() => setIsForSell(v => !v)}>
                         <div>
                             <div style={{ fontSize: "13px", fontWeight: 500, color: t.text }}>Produit sur demande</div>
-                            <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>Affiche "Ce produit est disponible à l’achat - contactez-nous dès maintenant pour l'acquérir"</div>
+                            <div style={{ fontSize: "11px", color: t.muted, marginTop: "2px" }}>Affiche "Ce produit est disponible à l'achat - contactez-nous dès maintenant pour l'acquérir"</div>
                         </div>
                         <div style={{ width: "38px", height: "22px", borderRadius: "11px", background: isForSell ? t.text : t.line, transition: "background 0.2s", position: "relative", flexShrink: 0 }}>
                             <div style={{ width: "16px", height: "16px", borderRadius: "50%", background: "#fff", position: "absolute", top: "3px", left: isForSell ? "19px" : "3px", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
@@ -1433,6 +1620,22 @@ export default function ProductsPage() {
     const [searchOpen, setSearchOpen] = useState(false);
     const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    // ── Selection state ───────────────────────────────────────────────────────
+    // selectedIds = Set of IDs explicitly selected on current page
+    // allPagesSelected = flag meaning "all N products across all pages are selected"
+    const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+    const [allPagesSelected, setAllPagesSelected] = useState(false);
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [showBulkDiscount, setShowBulkDiscount] = useState(false);
+
+    const totalCount = pagination?.total ?? 0;
+
+    // Current page product IDs
+    const pageIds = products.map(p => p.id);
+    const allPageSelected = pageIds.length > 0 && pageIds.every(id => selectedIds.has(id));
+    const somePageSelected = pageIds.some(id => selectedIds.has(id));
+    const selectionCount = allPagesSelected ? totalCount : selectedIds.size;
+
     const load = useCallback(async (p: number, q: string) => {
         setLoading(true); setError(null);
         try {
@@ -1450,6 +1653,13 @@ export default function ProductsPage() {
 
     useEffect(() => { load(page, search); }, [page, search, load]);
 
+    // Clear selection when page changes
+    useEffect(() => {
+        if (!allPagesSelected) {
+            setSelectedIds(new Set());
+        }
+    }, [page, search]);
+
     function handleSearch(val: string) {
         setInputVal(val);
         if (debounce.current) clearTimeout(debounce.current);
@@ -1459,6 +1669,98 @@ export default function ProductsPage() {
     function patch(id: number, p: Partial<PState>) {
         setStates(prev => ({ ...prev, [id]: { ...(prev[id] ?? defState()), ...p } }));
     }
+
+    // ── Selection handlers ────────────────────────────────────────────────────
+
+    function toggleSelectProduct(id: number) {
+        setAllPagesSelected(false);
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+        });
+    }
+
+    function toggleSelectPage() {
+        setAllPagesSelected(false);
+        if (allPageSelected) {
+            setSelectedIds(prev => {
+                const next = new Set(prev);
+                pageIds.forEach(id => next.delete(id));
+                return next;
+            });
+        } else {
+            setSelectedIds(prev => {
+                const next = new Set(prev);
+                pageIds.forEach(id => next.add(id));
+                return next;
+            });
+        }
+    }
+
+    function selectAllPages() {
+        setAllPagesSelected(true);
+        setSelectedIds(new Set(pageIds));
+    }
+
+    function clearSelection() {
+        setSelectedIds(new Set());
+        setAllPagesSelected(false);
+    }
+
+    // ── Fetch all IDs for bulk ops when allPagesSelected ──────────────────────
+
+    async function getAllIds(): Promise<number[]> {
+        if (!allPagesSelected) return Array.from(selectedIds);
+        try {
+            const params = new URLSearchParams({ "pagination[page]": "1", "pagination[pageSize]": String(totalCount) });
+            if (search.trim()) params.set("search", search.trim());
+            params.set("admin", "1");
+            const res = await api.get<{ success: boolean; data: RawProduct[] }>(`/api/products?${params}`);
+            return (res.data ?? []).map((p: RawProduct) => p.id);
+        } catch { return Array.from(selectedIds); }
+    }
+
+    // ── Bulk actions ──────────────────────────────────────────────────────────
+
+    async function doBulkHide(hidden: boolean) {
+        setBulkBusy(true);
+        try {
+            const ids = await getAllIds();
+            await Promise.all(ids.map(id => api.patch(`/api/products/${id}/hidden`, { isHidden: hidden }).catch(() => {})));
+            setProducts(prev => prev.map(p => ids.includes(p.id) ? { ...p, isHidden: hidden } : p));
+            clearSelection();
+        } finally { setBulkBusy(false); }
+    }
+
+    async function doBulkDiscount(mode: DiscountMode, value: number) {
+        setBulkBusy(true);
+        setShowBulkDiscount(false);
+        try {
+            const ids = await getAllIds();
+            const body = mode === "euro"
+                ? { discountMode: "euro", discountEuro: value }
+                : { discountMode: "percent", discountPercent: value };
+            await Promise.all(ids.map(id => api.patch(`/api/products/${id}/discount`, body).catch(() => {})));
+            await load(page, search);
+            clearSelection();
+        } finally { setBulkBusy(false); }
+    }
+
+    async function doBulkDelete() {
+        if (!confirm(`Supprimer ${selectionCount} produit${selectionCount !== 1 ? "s" : ""} ? Cette action est irréversible.`)) return;
+        setBulkBusy(true);
+        try {
+            const ids = await getAllIds();
+            await Promise.all(ids.map(id => api.delete(`/api/products/${id}`).catch(() => {})));
+            const np = products.length <= ids.filter(id => pageIds.includes(id)).length && page > 1 ? page - 1 : page;
+            setPage(np);
+            await load(np, search);
+            clearSelection();
+        } finally { setBulkBusy(false); }
+    }
+
+    // ── Single product actions ────────────────────────────────────────────────
 
     async function doDelete(id: number) {
         patch(id, { busy: true, mode: "idle" });
@@ -1477,6 +1779,19 @@ export default function ProductsPage() {
             await api.patch(`/api/products/${product.id}/stock`, { inStock: next });
         } catch {
             setProducts(prev => prev.map(p => p.id === product.id ? { ...p, inStock: product.inStock } : p));
+        } finally {
+            patch(product.id, { busy: false });
+        }
+    }
+
+    async function doToggleHidden(product: Product) {
+        const next = !product.isHidden;
+        setProducts(prev => prev.map(p => p.id === product.id ? { ...p, isHidden: next } : p));
+        patch(product.id, { busy: true });
+        try {
+            await api.patch(`/api/products/${product.id}/hidden`, { isHidden: next });
+        } catch {
+            setProducts(prev => prev.map(p => p.id === product.id ? { ...p, isHidden: product.isHidden } : p));
         } finally {
             patch(product.id, { busy: false });
         }
@@ -1504,7 +1819,9 @@ export default function ProductsPage() {
     function rowProps(product: Product): RowProps {
         const s = states[product.id] ?? defState();
         return {
-            product, mode: s.mode, busy: s.busy,
+            product, mode: s.mode, busy: s.busy || bulkBusy,
+            selected: selectedIds.has(product.id),
+            onToggleSelect: () => toggleSelectProduct(product.id),
             onAskDelete: () => patch(product.id, { mode: "confirm-delete" }),
             onConfirmDelete: () => doDelete(product.id),
             onCancelDelete: () => patch(product.id, { mode: "idle" }),
@@ -1512,6 +1829,7 @@ export default function ProductsPage() {
             onOpenDiscount: () => patch(product.id, { mode: "set-discount" }),
             onSaveDiscount: (mode, val) => doDiscount(product.id, mode, val),
             onCancelDiscount: () => patch(product.id, { mode: "idle" }),
+            onToggleHidden: () => doToggleHidden(product),
             onEdit: () => goEdit(product),
             onView: () => goView(product),
             t,
@@ -1526,8 +1844,19 @@ export default function ProductsPage() {
     if (view === "view" && activeProduct) return <ProductPreview product={activeProduct} t={t} isMobile={isMobile} onBack={() => setView("list")} onEdit={() => setView("edit")} />;
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+
+            {/* Bulk discount modal */}
+            {showBulkDiscount && (
+                <BulkDiscountModal
+                    count={selectionCount}
+                    onSave={doBulkDiscount}
+                    onCancel={() => setShowBulkDiscount(false)}
+                    busy={bulkBusy}
+                    t={t}
+                />
+            )}
 
             {isMobile ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -1588,6 +1917,23 @@ export default function ProductsPage() {
                 </div>
             )}
 
+            {/* Bulk action bar */}
+            {selectionCount > 0 && (
+                <BulkActionBar
+                    selectedCount={selectionCount}
+                    totalCount={totalCount}
+                    allPagesSelected={allPagesSelected}
+                    onSelectAllPages={selectAllPages}
+                    onClearSelection={clearSelection}
+                    onBulkHide={() => doBulkHide(true)}
+                    onBulkShow={() => doBulkHide(false)}
+                    onBulkDiscount={() => setShowBulkDiscount(true)}
+                    onBulkDelete={doBulkDelete}
+                    busy={bulkBusy}
+                    t={t}
+                />
+            )}
+
             {error && (
                 <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid #fecaca", borderRadius: "4px", padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
                     <span style={{ fontSize: "13px", color: "#ef4444" }}>{error}</span>
@@ -1623,8 +1969,10 @@ export default function ProductsPage() {
                 )
             ) : viewMode === "list" ? (
                 <div style={{ background: t.surface, border: `1px solid ${t.line}`, borderRadius: "4px", overflow: "hidden" }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 120px 160px 60px 156px", padding: "0 16px", height: "36px", alignItems: "center", gap: "10px", borderBottom: `1px solid ${t.line}`, background: t.bg }}>
-                        {["", "Produit", "Catégorie", "Prix", "Stock", ""].map((h, i) => (
+                    {/* List header with select-all for current page */}
+                    <div style={{ display: "grid", gridTemplateColumns: "32px 44px 1fr 100px 160px 60px 40px 176px", padding: "0 16px", height: "36px", alignItems: "center", gap: "10px", borderBottom: `1px solid ${t.line}`, background: t.bg }}>
+                        <Checkbox checked={allPageSelected} indeterminate={somePageSelected && !allPageSelected} onChange={toggleSelectPage} t={t} />
+                        {["", "Produit", "Catégorie", "Prix", "Stock", "Vis.", ""].map((h, i) => (
                             <span key={i} style={{ fontSize: "10px", fontWeight: 600, color: t.muted, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.7 }}>{h}</span>
                         ))}
                     </div>
