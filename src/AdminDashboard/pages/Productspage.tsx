@@ -1658,6 +1658,7 @@ export default function ProductsPage() {
         if (!allPagesSelected) {
             setSelectedIds(new Set());
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page, search]);
 
     function handleSearch(val: string) {
