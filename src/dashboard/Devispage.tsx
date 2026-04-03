@@ -281,7 +281,7 @@ function DevisDetail({ devis, onClose, t }: { devis: Devis; onClose: () => void;
               <DRow label="Contact" value={[devis.delivery.lieuContact, devis.delivery.lieuTelPortable].filter(Boolean).join(" — ")} t={t} />
             )}
             {devis.delivery.installationPar && devis.delivery.installationPar !== "none" && (
-              <DRow label="Installation" value={devis.delivery.installationPar === "pro" ? "Par Solutions-Événements" : "Par vos soins"} t={t} />
+              <DRow label="Installation" value={devis.delivery.installationPar === "pro" ? "Par UCPE (supplément)" : "Par vos soins"} t={t} />
             )}
           </DSection>
         )}
