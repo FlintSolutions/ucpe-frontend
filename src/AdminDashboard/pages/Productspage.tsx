@@ -7,9 +7,9 @@ import {
     Package, Tag, ChevronLeft, ChevronRight,
     ToggleLeft, ToggleRight, Percent, Plus, ArrowLeft,
     ImagePlus, Loader2, Link2, ChevronDown,
-    Pencil, Eye, EyeOff, Euro, FileText, ScanEye ,
+    Pencil, Eye, EyeOff, Euro, FileText, ScanEye,
     Share2, Heart, ShoppingCart, Tag as TagIcon,
-     Minus,
+    Minus,
 } from "lucide-react";
 
 interface CategoryNode {
@@ -466,12 +466,13 @@ function BulkDiscountModal({ count, onSave, onCancel, busy, t }: {
 
 // ── Bulk Action Bar ───────────────────────────────────────────────────────────
 
-function BulkActionBar({ selectedCount, totalCount, allPagesSelected, onSelectAllPages, onClearSelection, onBulkHide , onBulkDiscount, onBulkDelete, busy, t }: {
+function BulkActionBar({ selectedCount, totalCount, allPagesSelected, onSelectAllPages, onClearSelection, someHidden, onBulkShow, onBulkHide, onBulkDiscount, onBulkDelete, busy, t }: {
     selectedCount: number;
     totalCount: number;
     allPagesSelected: boolean;
     onSelectAllPages: () => void;
     onClearSelection: () => void;
+    someHidden: boolean;  // ADD THIS
     onBulkHide: () => void;
     onBulkShow: () => void;
     onBulkDiscount: () => void;
@@ -497,9 +498,9 @@ function BulkActionBar({ selectedCount, totalCount, allPagesSelected, onSelectAl
                 )}
             </div>
             <div style={{ marginLeft: "auto", display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                <button onClick={onBulkHide} disabled={busy}
+                <button onClick={someHidden ? onBulkShow : onBulkHide} disabled={busy}
                     style={{ display: "flex", alignItems: "center", gap: "5px", height: "30px", padding: "0 12px", borderRadius: "4px", border: "1px solid rgba(234,179,8,0.4)", background: "rgba(234,179,8,0.08)", color: "#ca8a04", fontSize: "12px", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: busy ? 0.5 : 1 }}>
-                    <EyeOff size={12} /> Masquer
+                    {someHidden ? <><Eye size={12} /> Afficher</> : <><EyeOff size={12} /> Masquer</>}
                 </button>
                 <button onClick={onBulkDiscount} disabled={busy}
                     style={{ display: "flex", alignItems: "center", gap: "5px", height: "30px", padding: "0 12px", borderRadius: "4px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, fontSize: "12px", cursor: busy ? "not-allowed" : "pointer", fontFamily: "inherit", opacity: busy ? 0.5 : 1 }}>
@@ -652,7 +653,7 @@ function MobileProductCard({ product, mode, busy, selected, onToggleSelect, onAs
                 </div>
             </div>
             <div style={{ display: "flex", gap: "6px", padding: "0 12px 12px" }}>
-                <button onClick={onView} style={{ flex: 1, height: "34px", borderRadius: "6px", border: `1px solid ${t.line}`, background: t.bg, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }}><Eye size={12} /> Voir</button>
+                <button onClick={onView} style={{ flex: 1, height: "34px", borderRadius: "6px", border: `1px solid ${t.line}`, background: t.bg, color: t.muted, fontSize: "12px", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }}><ScanEye size={12} /> Voir</button>
                 <button onClick={onEdit} style={{ flex: 1, height: "34px", borderRadius: "6px", border: `1px solid ${t.line}`, background: t.bg, color: t.text, fontSize: "12px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }}><Pencil size={12} /> Modifier</button>
                 <button onClick={onToggleHidden} title={product.isHidden ? "Afficher" : "Masquer"} style={{ width: "34px", height: "34px", borderRadius: "6px", border: `1px solid ${product.isHidden ? "rgba(234,179,8,0.4)" : t.line}`, background: product.isHidden ? "rgba(234,179,8,0.1)" : t.bg, color: product.isHidden ? "#ca8a04" : t.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     {product.isHidden ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -793,7 +794,7 @@ function ProductCard({ product, mode, busy, selected, onToggleSelect, onAskDelet
             </div>
             {mode === "idle" && (
                 <div style={{ display: "flex", gap: "4px", padding: "8px 12px", borderTop: `1px solid ${t.line}`, justifyContent: "flex-end" }}>
-                    <Btn title="Voir" onClick={onView} disabled={busy} t={t}><Eye size={12} /></Btn>
+                    <Btn title="Voir" onClick={onView} disabled={busy} t={t}><ScanEye size={12} /></Btn>
                     <Btn title="Modifier" onClick={onEdit} disabled={busy} t={t} accent><Pencil size={12} /></Btn>
                     <Btn title={product.isHidden ? "Afficher le produit" : "Masquer le produit"} onClick={onToggleHidden} disabled={busy} t={t} warning>{product.isHidden ? <Eye size={12} /> : <EyeOff size={12} />}</Btn>
                     <Btn title={product.inStock ? "Marquer épuisé" : "Remettre en stock"} onClick={onToggleStock} disabled={busy} t={t}>{product.inStock ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}</Btn>
@@ -1627,6 +1628,9 @@ export default function ProductsPage() {
     const [allPagesSelected, setAllPagesSelected] = useState(false);
     const [bulkBusy, setBulkBusy] = useState(false);
     const [showBulkDiscount, setShowBulkDiscount] = useState(false);
+    const someSelectedHidden = allPagesSelected
+        ? products.some(p => p.isHidden)  // approximate from current page
+        : products.filter(p => selectedIds.has(p.id)).some(p => p.isHidden);
 
     const totalCount = pagination?.total ?? 0;
 
@@ -1658,7 +1662,7 @@ export default function ProductsPage() {
         if (!allPagesSelected) {
             setSelectedIds(new Set());
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page, search]);
 
     function handleSearch(val: string) {
@@ -1710,16 +1714,37 @@ export default function ProductsPage() {
     }
 
     // ── Fetch all IDs for bulk ops when allPagesSelected ──────────────────────
+    async function doGlobalHide(hidden: boolean) {
+        setBulkBusy(true);
+        try {
+            await api.patch('/api/products/bulk-hidden', { isHidden: hidden });
+            await load(page, search);
+        } finally { setBulkBusy(false); }
+    }
 
     async function getAllIds(): Promise<number[]> {
         if (!allPagesSelected) return Array.from(selectedIds);
         try {
-            const params = new URLSearchParams({ "pagination[page]": "1", "pagination[pageSize]": String(totalCount) });
-            if (search.trim()) params.set("search", search.trim());
-            params.set("admin", "1");
-            const res = await api.get<{ success: boolean; data: RawProduct[] }>(`/api/products?${params}`);
-            return (res.data ?? []).map((p: RawProduct) => p.id);
-        } catch { return Array.from(selectedIds); }
+            const allIds: number[] = [];
+            let p = 1;
+            const size = 100;
+            while (true) {
+                const params = new URLSearchParams({
+                    "pagination[page]": String(p),
+                    "pagination[pageSize]": String(size),
+                });
+                if (search.trim()) params.set("search", search.trim());
+                params.set("admin", "1");
+                const res = await api.get<{ success: boolean; data: RawProduct[]; pagination: Pagination }>(`/api/products?${params}`);
+                const batch = (res.data ?? []).map((pr: RawProduct) => pr.id);
+                allIds.push(...batch);
+                if (batch.length < size) break;
+                p++;
+            }
+            return allIds;
+        } catch {
+            return Array.from(selectedIds);
+        }
     }
 
     // ── Bulk actions ──────────────────────────────────────────────────────────
@@ -1727,22 +1752,35 @@ export default function ProductsPage() {
     async function doBulkHide(hidden: boolean) {
         setBulkBusy(true);
         try {
-            const ids = await getAllIds();
-            await Promise.all(ids.map(id => api.patch(`/api/products/${id}/hidden`, { isHidden: hidden }).catch(() => {})));
-            setProducts(prev => prev.map(p => ids.includes(p.id) ? { ...p, isHidden: hidden } : p));
+            if (allPagesSelected) {
+                // Use the fast global endpoint
+                await api.patch('/api/products/bulk-hidden', { isHidden: hidden });
+            } else {
+                const ids = Array.from(selectedIds);
+                await Promise.all(ids.map(id =>
+                    api.patch(`/api/products/${id}/hidden`, { isHidden: hidden }).catch(() => { })
+                ));
+            }
+            await load(page, search);
             clearSelection();
         } finally { setBulkBusy(false); }
     }
-
     async function doBulkDiscount(mode: DiscountMode, value: number) {
         setBulkBusy(true);
         setShowBulkDiscount(false);
         try {
-            const ids = await getAllIds();
-            const body = mode === "euro"
-                ? { discountMode: "euro", discountEuro: value }
-                : { discountMode: "percent", discountPercent: value };
-            await Promise.all(ids.map(id => api.patch(`/api/products/${id}/discount`, body).catch(() => {})));
+            const body = mode === 'euro'
+                ? { discountMode: 'euro', discountEuro: value }
+                : { discountMode: 'percent', discountPercent: value };
+
+            if (allPagesSelected) {
+                // No ids = apply to all
+                await api.patch('/api/products/bulk-discount', body);
+            } else {
+                const ids = Array.from(selectedIds);
+                await api.patch('/api/products/bulk-discount', { ...body, ids });
+            }
+
             await load(page, search);
             clearSelection();
         } finally { setBulkBusy(false); }
@@ -1753,7 +1791,7 @@ export default function ProductsPage() {
         setBulkBusy(true);
         try {
             const ids = await getAllIds();
-            await Promise.all(ids.map(id => api.delete(`/api/products/${id}`).catch(() => {})));
+            await Promise.all(ids.map(id => api.delete(`/api/products/${id}`).catch(() => { })));
             const np = products.length <= ids.filter(id => pageIds.includes(id)).length && page > 1 ? page - 1 : page;
             setPage(np);
             await load(np, search);
@@ -1877,6 +1915,14 @@ export default function ProductsPage() {
                                     </button>
                                 ))}
                             </div>
+                            <button onClick={() => doGlobalHide(true)} disabled={bulkBusy} title="Tout masquer"
+                                style={{ width: "36px", height: "36px", borderRadius: "6px", border: "1px solid rgba(234,179,8,0.4)", background: "rgba(234,179,8,0.08)", color: "#ca8a04", cursor: bulkBusy ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                <EyeOff size={14} />
+                            </button>
+                            <button onClick={() => doGlobalHide(false)} disabled={bulkBusy} title="Tout afficher"
+                                style={{ width: "36px", height: "36px", borderRadius: "6px", border: `1px solid ${t.line}`, background: t.surface, color: t.muted, cursor: bulkBusy ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                <Eye size={14} />
+                            </button>
                             <button onClick={() => setView("create")} style={{ height: "36px", padding: "0 12px", borderRadius: "6px", border: "none", background: t.text, color: t.surface, fontSize: "12px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "5px" }}>
                                 <Plus size={13} /> Nouveau
                             </button>
@@ -1909,6 +1955,36 @@ export default function ProductsPage() {
                                 </button>
                             ))}
                         </div>
+                        <button
+                            onClick={() => doGlobalHide(true)}
+                            disabled={bulkBusy}
+                            title="Masquer tous les produits"
+                            style={{
+                                display: "flex", alignItems: "center", gap: "6px",
+                                height: "34px", padding: "0 12px", borderRadius: "4px",
+                                border: "1px solid rgba(234,179,8,0.4)",
+                                background: "rgba(234,179,8,0.08)", color: "#ca8a04",
+                                fontSize: "12px", fontWeight: 600, cursor: bulkBusy ? "not-allowed" : "pointer",
+                                opacity: bulkBusy ? 0.5 : 1,
+                            }}
+                        >
+                            <EyeOff size={13} /> Tout masquer
+                        </button>
+                        <button
+                            onClick={() => doGlobalHide(false)}
+                            disabled={bulkBusy}
+                            title="Afficher tous les produits"
+                            style={{
+                                display: "flex", alignItems: "center", gap: "6px",
+                                height: "34px", padding: "0 12px", borderRadius: "4px",
+                                border: `1px solid ${t.line}`,
+                                background: t.surface, color: t.muted,
+                                fontSize: "12px", cursor: bulkBusy ? "not-allowed" : "pointer",
+                                opacity: bulkBusy ? 0.5 : 1,
+                            }}
+                        >
+                            <Eye size={13} /> Tout afficher
+                        </button>
                         <button onClick={() => setView("create")} style={{ display: "flex", alignItems: "center", gap: "6px", height: "34px", padding: "0 14px", borderRadius: "4px", border: "none", background: t.text, color: t.surface, fontSize: "13px", fontWeight: 600, cursor: "pointer", flexShrink: 0, transition: "opacity 0.15s" }}
                             onMouseEnter={e => (e.currentTarget as HTMLElement).style.opacity = "0.82"}
                             onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity = "1"}>
@@ -1926,6 +2002,7 @@ export default function ProductsPage() {
                     allPagesSelected={allPagesSelected}
                     onSelectAllPages={selectAllPages}
                     onClearSelection={clearSelection}
+                    someHidden={someSelectedHidden}
                     onBulkHide={() => doBulkHide(true)}
                     onBulkShow={() => doBulkHide(false)}
                     onBulkDiscount={() => setShowBulkDiscount(true)}

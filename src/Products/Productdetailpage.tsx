@@ -58,7 +58,7 @@ function useWishlist(productId: number | null) {
         if (!user || !productId) { setWished(false); return; }
         api.get<{ success: boolean; data: { products: { id: number }[] } }>("/api/wishlists/me")
             .then(res => setWished((res.data?.products ?? []).map((p: { id: number }) => p.id).includes(productId)))
-            .catch(() => {});
+            .catch(() => { });
     }, [user, productId]);
     function toggle() {
         if (!productId) return;
@@ -78,7 +78,7 @@ function useWishlistMulti() {
         if (!user) { setWishedIds(new Set()); return; }
         api.get<{ success: boolean; data: { products: { id: number }[] } }>("/api/wishlists/me")
             .then(res => setWishedIds(new Set((res.data?.products ?? []).map((p: { id: number }) => p.id))))
-            .catch(() => {});
+            .catch(() => { });
     }, [user]);
     function toggle(productId: number) {
         if (!user) { navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
@@ -96,7 +96,7 @@ interface Product {
     id: number; title: string; slug: string; reference: string | null;
     price: number | null; originalPrice: number | null; discountPercent: number;
     images: string[]; variantImages: string[]; inStock: boolean;
-    isForSell: boolean; ficheTechnique: string | null;
+    isForSell: boolean; isHidden: boolean; ficheTechnique: string | null;
     category: CategoryNode | null; description: string | null;
     dimensions: Record<string, unknown> | null;
     isInVariant: boolean; variantId: string | null;
@@ -128,14 +128,15 @@ function PriceFull({ p }: { p: number | null }) {
 function normalise(raw: any): Product {
     return {
         ...raw,
-        price:           raw.price != null ? parseFloat(String(raw.price)) : null,
-        originalPrice:   raw.originalPrice != null ? parseFloat(String(raw.originalPrice)) : null,
+        price: raw.price != null ? parseFloat(String(raw.price)) : null,
+        originalPrice: raw.originalPrice != null ? parseFloat(String(raw.originalPrice)) : null,
         discountPercent: parseInt(String(raw.discountPercent ?? 0), 10),
-        images:          Array.isArray(raw.images) ? raw.images : typeof raw.images === "string" ? (() => { try { return JSON.parse(raw.images); } catch { return []; } })() : [],
-        variantImages:   Array.isArray(raw.variantImages) ? raw.variantImages : [],
-        inStock:         Boolean(Number(raw.inStock)),
-        isForSell:       raw.isForSell !== undefined ? Boolean(Number(raw.isForSell)) : false,
-        ficheTechnique:  raw.ficheTechnique ?? null,
+        images: Array.isArray(raw.images) ? raw.images : typeof raw.images === "string" ? (() => { try { return JSON.parse(raw.images); } catch { return []; } })() : [],
+        variantImages: Array.isArray(raw.variantImages) ? raw.variantImages : [],
+        inStock: Boolean(Number(raw.inStock)),
+        isForSell: raw.isForSell !== undefined ? Boolean(Number(raw.isForSell)) : false,
+        isHidden: Boolean(Number(raw.isHidden ?? 0)),
+        ficheTechnique: raw.ficheTechnique ?? null,
     };
 }
 
@@ -187,7 +188,7 @@ function Lightbox({ images, index, onClose, onChange }: { images: string[]; inde
 
 function DesktopGallery({ images }: { images: string[] }) {
     const { t } = useTheme();
-    const [active, setActive]     = useState(0);
+    const [active, setActive] = useState(0);
     const [lightbox, setLightbox] = useState<number | null>(null);
     return (
         <>
@@ -203,7 +204,7 @@ function DesktopGallery({ images }: { images: string[] }) {
                     </div>
                 )}
                 <div style={{ flex: 1, position: "relative" }}>
-                    <div style={{ paddingBottom: "100%", position: "relative", background: t.bg, borderRadius: "16px", overflow: "hidden"}} >
+                    <div style={{ paddingBottom: "100%", position: "relative", background: t.bg, borderRadius: "16px", overflow: "hidden" }} >
                         {images[active]
                             ? <img src={withBase(images[active])} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
                             : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Package size={60} color={t.muted} /></div>}
@@ -222,7 +223,7 @@ function DesktopGallery({ images }: { images: string[] }) {
 
 function MobileGallery({ images }: { images: string[] }) {
     const { t } = useTheme();
-    const [active, setActive]     = useState(0);
+    const [active, setActive] = useState(0);
     const [lightbox, setLightbox] = useState<number | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const handleScroll = useCallback(() => {
@@ -336,7 +337,7 @@ function FicheTechniqueLink({ url }: { url: string | null }) {
     if (!url) return null;
     return (
         <a href={url} target="_blank" rel="noopener noreferrer"
-            style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "12px 16px",  color: t.text, fontSize: "13px", fontWeight: 500, textDecoration: "none", marginBottom: "12px", transition: "border-color 0.15s, background 0.15s" }}>
+            style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "12px 16px", color: t.text, fontSize: "13px", fontWeight: 500, textDecoration: "none", marginBottom: "12px", transition: "border-color 0.15s, background 0.15s" }}>
             <FileText size={16} color="#ef4444" />
             <span>Voir la fiche technique</span>
             <ChevronRight size={13} color={t.muted} style={{ marginLeft: "auto" }} />
@@ -351,7 +352,7 @@ function Skeleton({ w = "100%", h = "16px", radius = "6px" }: { w?: string; h?: 
 
 function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const { t } = useTheme();
-    const img     = withBase(product.images[0]);
+    const img = withBase(product.images[0]);
     const hearted = wishedIds.has(product.id);
     const [inCart, setInCart] = useState(false);
     return (
@@ -390,7 +391,7 @@ function ProductCard({ product, wishedIds, onWishToggle }: { product: Product; w
 
 function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Product; wishedIds: Set<number>; onWishToggle: (id: number) => void; }) {
     const { t } = useTheme();
-    const img     = withBase(product.images[0]);
+    const img = withBase(product.images[0]);
     const hearted = wishedIds.has(product.id);
     return (
         <div style={{ position: "relative", background: t.surface, borderRadius: "12px", overflow: "hidden", border: `1px solid ${t.line}` }}>
@@ -421,7 +422,7 @@ function MobileProductCard({ product, wishedIds, onWishToggle }: { product: Prod
 function RelatedProducts({ categorySlug, currentProductId, isMobile }: { categorySlug: string | null; currentProductId: number; isMobile: boolean; }) {
     const { t } = useTheme();
     const [products, setProducts] = useState<Product[]>([]);
-    const [loading, setLoading]   = useState(false);
+    const [loading, setLoading] = useState(false);
     const { wishedIds, toggle: wishToggle } = useWishlistMulti();
     useEffect(() => {
         if (!categorySlug) return;
@@ -429,7 +430,7 @@ function RelatedProducts({ categorySlug, currentProductId, isMobile }: { categor
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         api.get<{ success: boolean; data: any[] }>(`/api/products?filters[category][slug][$eq]=${categorySlug}&pagination[pageSize]=6`)
             .then(res => setProducts((res.data ?? []).map(normalise).filter((p: Product) => p.id !== currentProductId).slice(0, isMobile ? 4 : 5)))
-            .catch(() => {})
+            .catch(() => { })
             .finally(() => setLoading(false));
     }, [categorySlug, currentProductId, isMobile]);
     if (!categorySlug || (!loading && products.length === 0)) return null;
@@ -469,16 +470,16 @@ export default function ProductDetailPage() {
     const { t } = useTheme();
     const { toast: cartToast, showCartToast, clearToast } = useCartToast();
     const { slug } = useParams<{ slug: string }>();
-    const navigate  = useNavigate();
-    const isMobile  = useIsMobile();
+    const navigate = useNavigate();
+    const isMobile = useIsMobile();
     const { addItem } = useCart();
     const { zoom, isMobile: zoomIsMobile, innerRef, scaledHeight } = useZoom();
 
-    const [product,  setProduct]  = useState<Product | null>(null);
+    const [product, setProduct] = useState<Product | null>(null);
     const [variants, setVariants] = useState<Variant[]>([]);
-    const [loading,  setLoading]  = useState(true);
-    const [inCart,   setInCart]   = useState(false);
-    const [copied,   setCopied]   = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [inCart, setInCart] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     const { wished, toggle: wishToggle } = useWishlist(product?.id ?? null);
 
@@ -490,17 +491,21 @@ export default function ProductDetailPage() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         api.get<{ success: boolean; data: any }>(`/api/products/${slug}`)
             .then(res => {
-                const p = normalise(res.data); setProduct(p);
+                const p = normalise(res.data);
+                // If product is hidden, redirect guest/client to catalogue
+                if (p.isHidden) { navigate("/products", { replace: true }); return; }
+                setProduct(p);
                 if (p.isInVariant) {
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     api.get<{ success: boolean; data: any[] }>(`/api/products/${slug}/variants`)
                         .then(vres => setVariants((vres.data ?? []).map(normalise)))
-                        .catch(() => {});
+                        .catch(() => { });
                 }
             })
-            .catch(() => navigate("/products"))
+            .catch(() => navigate("/products", { replace: true }))
             .finally(() => setLoading(false));
     }, [slug, navigate]);
+
 
     function handleShare() { navigator.clipboard.writeText(window.location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); }
     function handleAddToCart() {
