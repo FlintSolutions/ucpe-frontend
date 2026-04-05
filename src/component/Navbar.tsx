@@ -383,7 +383,7 @@ function MobileMenu({ open, onClose, cats }: { open: boolean; onClose: () => voi
                 {/* Top bar */}
                 <div style={{ height: "56px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 6%", borderBottom: `1px solid ${t.line}` }}>
                     <Link to="/" onClick={onClose} style={{ lineHeight: 0 }}>
-                        <img src={logo} alt="logo" style={{ height: "26px", width: "auto" }} />
+                        <img src={logo} alt="logo" width={130} height={26} style={{ height: "26px", width: "auto" }} />
                     </Link>
                     <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                         <ThemeToggle />
@@ -595,7 +595,7 @@ export default function Navbar() {
                     style={{ width: "72.91%",  margin: "0 auto", height: "56px" }}>
 
                     <Link to="/" style={{ lineHeight: 0 }}>
-                        <img src={logo} alt="logo" style={{ height: "28px", width: "auto" }} />
+                        <img src={logo} alt="logo" width={130} height={28} style={{ height: "28px", width: "auto" }} />
                     </Link>
 
                     <div className="flex items-center gap-1">
@@ -653,7 +653,7 @@ export default function Navbar() {
                 <div className="flex lg:hidden items-center justify-between"
                     style={{ width: "90%", margin: "0 auto", height: "56px" }}>
                     <Link to="/" style={{ lineHeight: 0 }}>
-                        <img src={logo} alt="logo" style={{ height: "28px", width: "auto" }} />
+                        <img src={logo} alt="logo" width={130} height={28} style={{ height: "28px", width: "auto" }} />
                     </Link>
                     <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
                         <ThemeToggle />

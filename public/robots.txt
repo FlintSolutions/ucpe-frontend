@@ -3,18 +3,6 @@
 
 User-agent: *
 
-Allow: /
-Allow: /products
-Allow: /produit/
-Allow: /catalogue/
-Allow: /inspiration
-Allow: /contact
-Allow: /blog
-Allow: /blog/
-Allow: /cart
-Allow: /login
-Allow: /mentions-legales
-
 Disallow: /users
 Disallow: /categories
 Disallow: /variants
@@ -23,11 +11,9 @@ Disallow: /coupons
 Disallow: /overview
 Disallow: /team
 Disallow: /emails
-Disallow: /dashboard/profile
-Disallow: /dashboard/devis
-Disallow: /dashboard/favoris
+Disallow: /dashboard/
 
 Disallow: /api/
 Disallow: /admin/
-Disallow: /*.json$
+Disallow: /*.json
 Disallow: /src/

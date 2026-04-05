@@ -74,7 +74,7 @@ function CarouselUp({ images }: { images: string[] }) {
   return (
     <div style={{ overflow: "hidden", height: "100%", position: "relative" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "32px", animation: "scrollUp 22s linear infinite" }}>
-        {doubled.map((src, i) => <img key={i} src={src} alt="" style={carouselImg} />)}
+        {doubled.map((src, i) => <img key={i} src={src} alt="" width={300} height={400} loading={i < 4 ? "eager" : "lazy"} fetchPriority="high" style={carouselImg} />)}
       </div>
     </div>
   );
@@ -85,7 +85,7 @@ function CarouselDown({ images }: { images: string[] }) {
   return (
     <div style={{ overflow: "hidden", height: "100%", position: "relative" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "32px", animation: "scrollDown 22s linear infinite" }}>
-        {doubled.map((src, i) => <img key={i} src={src} alt="" style={carouselImg} />)}
+        {doubled.map((src, i) => <img key={i} src={src} alt="" width={300} height={400} loading={i < 4 ? "eager" : "lazy"} fetchPriority="high" style={carouselImg} />)}
       </div>
     </div>
   );
@@ -97,7 +97,7 @@ function CarouselHorizLeft({ images }: { images: string[] }) {
     <div style={{ overflow: "hidden", width: "100%", position: "relative" }}>
       <div style={{ display: "flex", flexDirection: "row", gap: "16px", animation: "scrollLeft 18s linear infinite" }}>
         {doubled.map((src, i) => (
-          <img key={i} src={src} alt="" style={{ height: "140px", width: "auto", borderRadius: "16px", objectFit: "cover", flexShrink: 0, display: "block" }} />
+          <img key={i} src={src} alt="" width={140} height={140} loading={i < 3 ? "eager" : "lazy"} fetchPriority="high" style={{ height: "140px", width: "auto", borderRadius: "16px", objectFit: "cover", flexShrink: 0, display: "block" }} />
         ))}
       </div>
     </div>
@@ -110,7 +110,7 @@ function CarouselHorizRight({ images }: { images: string[] }) {
     <div style={{ overflow: "hidden", width: "100%", position: "relative" }}>
       <div style={{ display: "flex", flexDirection: "row", gap: "16px", animation: "scrollRight 18s linear infinite" }}>
         {doubled.map((src, i) => (
-          <img key={i} src={src} alt="" style={{ height: "140px", width: "auto", borderRadius: "16px", objectFit: "cover", flexShrink: 0, display: "block" }} />
+          <img key={i} src={src} alt="" width={140} height={140} loading="lazy" fetchPriority="high" style={{ height: "140px", width: "auto", borderRadius: "16px", objectFit: "cover", flexShrink: 0, display: "block" }} />
         ))}
       </div>
     </div>
@@ -269,10 +269,10 @@ export default function Hero() {
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
               {/* Zone 1 */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "32px", padding: "0 8px", alignItems: "start" }}>
-                <img src={hero9} alt="" style={centerImg} />
+                <img src={hero9} alt="" width={400} height={500} loading="eager" fetchPriority="high" style={centerImg} />
                 <div style={{ width: "100%", marginLeft: "auto", marginRight: "auto", display: "flex", flexDirection: "column", gap: "32px" }}>
-                  <img src={hero13} alt="" style={{ width: "100%", height: "auto", display: "block", borderRadius: "20px" }} />
-                  <img src={theme === "dark" ? hero14dark : hero14light} alt="" style={{ width: "100%", height: "auto", display: "block", borderRadius: "20px" }} />
+                  <img src={hero13} alt="" width={400} height={300} loading="eager" style={{ width: "100%", height: "auto", display: "block", borderRadius: "20px" }} />
+                  <img src={theme === "dark" ? hero14dark : hero14light} alt="" width={400} height={300} loading="lazy" style={{ width: "100%", height: "auto", display: "block", borderRadius: "20px" }} />
                 </div>
               </div>
 
@@ -331,9 +331,9 @@ export default function Hero() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "32px", padding: "0 8px", alignItems: "start" }}>
                 <div style={{ width: "100%", marginLeft: "auto", marginRight: "auto", display: "flex", flexDirection: "column", gap: "32px" }}>
                   <img src={theme === "dark" ? hero11dark : hero11light} alt="" style={{ width: "100%", height: "auto", display: "block", borderRadius: "20px" }} />
-                  <img src={hero12} alt="" style={{ width: "100%", height: "auto", display: "block", borderRadius: "20px" }} />
+                  <img src={hero12} alt="" width={400} height={300} loading="lazy" style={{ width: "100%", height: "auto", display: "block", borderRadius: "20px" }} />
                 </div>
-                <img src={hero16} alt="" style={centerImg} />
+                <img src={hero16} alt="" width={400} height={500} loading="lazy" style={centerImg} />
               </div>
             </div>
             {/* <CarouselDown images={[hero5, hero6, hero7, hero8]} /> */}

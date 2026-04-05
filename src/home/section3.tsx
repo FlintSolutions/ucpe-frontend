@@ -56,6 +56,10 @@ function AutoCarousel({ fadeColor }: { fadeColor: string }) {
             key={i}
             src={src}
             alt=""
+            width={327}
+            height={400}
+            loading={i < 5 ? "eager" : "lazy"}
+            fetchPriority={i === 0 ? "high" : "low"}
             style={{ width: `${CARD_W}px`, height: "auto", borderRadius: "20px", display: "block", flexShrink: 0 }}
           />
         ))}

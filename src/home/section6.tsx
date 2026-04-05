@@ -74,8 +74,8 @@ export default function Section6() {
                             Contactez notre équipe pour un devis personnalisé et une consultation sans engagement.
                         </p>
                         <div className="text-[14px]" style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                            <Link to="/contact" className="hero-btn-primary" style={{ textDecoration: "none" }}>Demander un devis</Link>
-                            <Link to="/products" className="hero-btn-secondary" style={{ textDecoration: "none" }}>Voir le catalogue</Link>
+                            <Link to="/contact" className="hero-btn-primary" style={{ textDecoration: "none" , textAlign: "center" }}>Demander un devis</Link>
+                            <Link to="/products" className="hero-btn-secondary" style={{ textDecoration: "none" , textAlign: "center" }}>Voir le catalogue</Link>
                         </div>
                     </div>
 
@@ -84,6 +84,10 @@ export default function Section6() {
                         <img
                             src={heroCta}
                             alt="Parlons de votre événement"
+                            width={1200}
+                            height={560}
+                            loading="eager"
+                            fetchPriority="high"
                             style={{ width: "100%", height: "560px", objectFit: "cover", display: "block" }}
                         />
                     </div>
@@ -101,6 +105,9 @@ export default function Section6() {
                     src={rose}
                     alt=""
                     aria-hidden
+                    width={983}
+                    height={983}
+                    loading="lazy"
                     style={{
                         position: "absolute",
                         top: 0,
@@ -153,8 +160,8 @@ export default function Section6() {
                         Contactez notre équipe pour un devis personnalisé et une consultation sans engagement.
                     </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: "12px", width: "auto" }}>
-                        <Link to="/contact" className="hero-btn-primary" style={{ textDecoration: "none" }}>Demander un devis</Link>
-                        <Link to="/products" className="hero-btn-secondary" style={{ textDecoration: "none" }}>Voir le catalogue</Link>
+                        <Link to="/contact" className="hero-btn-primary" style={{ textDecoration: "none" , textAlign: "center" }}>Demander un devis</Link>
+                        <Link to="/products" className="hero-btn-secondary" style={{ textDecoration: "none" , textAlign: "center" }}>Voir le catalogue</Link>
                     </div>
                 </div>
 
@@ -164,6 +171,9 @@ export default function Section6() {
                         <img
                             src={heroCta}
                             alt="Parlons de votre événement"
+                            width={800}
+                            height={260}
+                            loading="lazy"
                             style={{ width: "100%", height: "260px", objectFit: "cover", display: "block" }}
                         />
                     </div>

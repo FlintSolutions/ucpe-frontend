@@ -669,7 +669,7 @@ const Section4 = () => {
             </svg>
           </div>
 
-          <img src={mainimg} alt="" className="mx-auto" style={{ width: "90%", height: "auto", display: "block" }} />
+          <img src={mainimg} alt="" width={1200} height={770} loading="lazy" className="mx-auto" style={{ width: "90%", height: "auto", display: "block" }} />
 
           <div style={{ position: "absolute", bottom: "15%", left: "11%", display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
             <svg width="14" height="34" viewBox="0 0 14 34" fill="none">
