@@ -1,5 +1,5 @@
 # robots.txt – UCPE
-# https://www.ucpe.fr
+# https://ucpe.fr/
 
 User-agent: *
 
@@ -12,8 +12,12 @@ Disallow: /overview
 Disallow: /team
 Disallow: /emails
 Disallow: /dashboard/
+Disallow: /cart
+Disallow: /login
 
 Disallow: /api/
 Disallow: /admin/
 Disallow: /*.json
 Disallow: /src/
+
+Sitemap: https://ucpe.fr/sitemap.xml

@@ -39,6 +39,7 @@ import CodePromoAdminPage from "./AdminDashboard/pages/CodePromoAdminPage";
 import TeamPage from "./AdminDashboard/pages/TeamAdminPage";
 import { type NavKey } from "./AdminDashboard/Adminlayout";
 import DevisNotifEmailsPage from "./AdminDashboard/pages/NotificationEmailsAdminPage";
+import SitemapViewer from "./sitemap/SitemapViewer";
 
 const MOBILE_BREAKPOINT = 768;
 const BASE_WIDTH = 1440;
@@ -453,6 +454,7 @@ function AppInner() {
                 <CartPage />
               </ZoomNavFooterWrapper>
             } />
+            <Route path="/sitemap-viewer" element={<SitemapViewer />} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </>

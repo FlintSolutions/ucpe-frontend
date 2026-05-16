@@ -5,6 +5,12 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: '0.0.0.0',
+    proxy: {
+      '/sitemap.xml': {
+        target: 'https://ucpe.fr', // your Express port
+        changeOrigin: true,
+      }
+    }
   },
   build: {
     rollupOptions: {
