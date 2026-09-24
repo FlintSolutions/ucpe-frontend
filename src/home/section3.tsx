@@ -49,7 +49,7 @@ function AutoCarousel({ fadeColor }: { fadeColor: string }) {
 
       <div
         ref={trackRef}
-        style={{ display: "flex", gap: `${GAP}px`, width: "max-content", willChange: "transform" }}
+        style={{ display: "flex", alignItems: "flex-start", gap: `${GAP}px`, width: "max-content", willChange: "transform" }}
       >
         {doubled.map((src, i) => (
           <img
