@@ -6,7 +6,6 @@ import type { AuthUser, RegisterData } from "./context/AuthContext";
 import { isNotActivatedError } from "./utils/authErrors";
 import { api } from "./services/api";
 import Navbar from "./component/Navbar";
-import Footer from "./home/Footer";
 
 type Tab = "login" | "register";
 type ForgotStep = "email" | "otp" | "newpass" | "done";
